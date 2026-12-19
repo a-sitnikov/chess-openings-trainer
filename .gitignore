@@ -12,6 +12,7 @@ dist
 dist-ssr
 *.local
 public/stockfish
+docs
 
 # Editor directories and files
 .vscode/*
