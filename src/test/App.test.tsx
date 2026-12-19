@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { createRepertoire, saveLine } from '../utils/repertoire/tree'
 import { clearAppStore } from '../utils/storage/db'
-import { saveRepertoires } from '../utils/storage/local'
+import { saveRepertoireTree } from '../utils/storage/local'
 import { renderUi } from './render'
 
 vi.mock('../ui/Board', () => ({
@@ -50,7 +50,7 @@ describe('App page titles', () => {
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
     })
-    await saveRepertoires([repertoire])
+    await saveRepertoireTree(repertoire)
 
     window.history.replaceState({}, '', `/edit/${repertoire.id}`)
     const edit = renderUi(<App />)
@@ -84,7 +84,7 @@ describe('App page titles', () => {
       startSans: ['d4', 'd5', 'c4'],
     })
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
-    await saveRepertoires([repertoire])
+    await saveRepertoireTree(repertoire)
 
     window.history.replaceState({}, '', `/train/${repertoire.id}`)
     renderUi(<App />)

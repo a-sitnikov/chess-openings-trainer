@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Center, Loader } from '@mantine/core'
 import { Board } from '../../ui/Board'
 import { listUserPositions, startFen } from '../../utils/repertoire/tree'
-import type { Repertoire } from '../../utils/repertoire/types'
+import type { RepertoireMeta } from '../../utils/repertoire/types'
+import { useRepertoireTree } from '../../utils/repertoire/useRepertoireTree'
 import { TrainerSession } from '../../utils/trainer/session'
 import { ensureCards, type SrsCard } from '../../utils/srs/schedule'
 import type { TrainerStats } from '../../utils/storage/local'
 import { TrainPanel } from './TrainPanel'
 
 interface IProps {
-  repertoire: Repertoire
+  repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
   stats: TrainerStats
   onSave: (cards: Record<string, SrsCard>, stats: TrainerStats) => void
@@ -23,32 +25,34 @@ export function TrainScreen({
   onEdit,
 }: IProps) {
   const [startedAt] = useState(() => Date.now())
-  const prepared = useMemo(
-    () => ensureCards(cards, listUserPositions(repertoire), startedAt),
-    [cards, repertoire, startedAt],
-  )
-  const [session] = useState(
-    () =>
-      new TrainerSession({
-        repertoire,
-        cards: prepared,
-        now: () => Date.now(),
-        drillAllBranches: true,
-      }),
-  )
-  const [state, setState] = useState(session.getState())
+  const { tree, loading } = useRepertoireTree(repertoire.id)
+  const [session, setSession] = useState<TrainerSession | null>(null)
+  const [state, setState] = useState<ReturnType<TrainerSession['getState']> | null>(null)
   const [localStats, setLocalStats] = useState(stats)
-  const showMoves = state.opponentChoices.length > 0 && state.message !== 'Wrong move'
+  const showMoves = Boolean(
+    state && state.opponentChoices.length > 0 && state.message !== 'Wrong move',
+  )
 
   useEffect(() => {
-    void session.start().then(setState)
-  }, [session])
+    if (!tree) return
+    const prepared = ensureCards(cards, listUserPositions(tree), startedAt)
+    const next = new TrainerSession({
+      repertoire: tree,
+      cards: prepared,
+      now: () => Date.now(),
+      drillAllBranches: true,
+    })
+    setSession(next)
+    void next.start().then(setState)
+  }, [tree, repertoire.id, startedAt])
 
   function persist(nextStats = localStats) {
+    if (!session) return
     onSave(session.getCards(), nextStats)
   }
 
   async function afterCorrect(nextStats = localStats) {
+    if (!session) return
     const current = session.getState()
     if (current.lineComplete) {
       setState(current)
@@ -64,46 +68,61 @@ export function TrainScreen({
   }
 
   function moveHandle(san: string) {
-    const result = session.playUserMove(san)
-    setState(result)
-    if (result.lastResult === 'wrong') {
-      const nextStats = { ...localStats, misses: localStats.misses + 1 }
-      setLocalStats(nextStats)
-      persist(nextStats)
-      return
-    }
-    if (result.failedRetry) {
-      const nextStats = { ...localStats, failedRetries: localStats.failedRetries + 1 }
-      setLocalStats(nextStats)
-      persist(nextStats)
-      void afterCorrect(nextStats)
-      return
-    }
-    void afterCorrect()
+    if (!session) return
+    void session.playUserMove(san).then((result) => {
+      setState(result)
+      if (result.lastResult === 'wrong') {
+        const nextStats = { ...localStats, misses: localStats.misses + 1 }
+        setLocalStats(nextStats)
+        persist(nextStats)
+        return
+      }
+      if (result.failedRetry) {
+        const nextStats = { ...localStats, failedRetries: localStats.failedRetries + 1 }
+        setLocalStats(nextStats)
+        persist(nextStats)
+        void afterCorrect(nextStats)
+        return
+      }
+      void afterCorrect()
+    })
   }
 
   function hintHandle() {
-    const next = session.hint()
-    setState(next)
-    const nextStats = { ...localStats, hints: localStats.hints + 1 }
-    setLocalStats(nextStats)
-    persist(nextStats)
+    if (!session) return
+    void session.hint().then((next) => {
+      setState(next)
+      const nextStats = { ...localStats, hints: localStats.hints + 1 }
+      setLocalStats(nextStats)
+      persist(nextStats)
+    })
   }
 
   function solveHandle() {
-    const next = session.solve()
-    setState(next)
-    const nextStats = { ...localStats, solves: localStats.solves + 1 }
-    setLocalStats(nextStats)
-    persist(nextStats)
+    if (!session) return
+    void session.solve().then((next) => {
+      setState(next)
+      const nextStats = { ...localStats, solves: localStats.solves + 1 }
+      setLocalStats(nextStats)
+      persist(nextStats)
+    })
   }
 
   function nextCardHandle() {
+    if (!session) return
     void session.nextBranch().then(setState)
   }
 
   function editHandle() {
-    onEdit(state.sans)
+    onEdit(state?.sans ?? [])
+  }
+
+  if (loading || !tree || !session || !state) {
+    return (
+      <Center py="xl">
+        <Loader aria-label="Loading repertoire" />
+      </Center>
+    )
   }
 
   return (

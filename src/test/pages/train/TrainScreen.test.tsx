@@ -1,11 +1,14 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TrainScreen } from '../../../pages/train/TrainScreen'
 import { renderUi } from '../../render'
 import { positionKey } from '../../../utils/chess/position'
 import { createRepertoire, saveLine } from '../../../utils/repertoire/tree'
 import { createCard } from '../../../utils/srs/schedule'
+import { clearAppStore } from '../../../utils/storage/db'
+import { saveRepertoireTree } from '../../../utils/storage/local'
+import type { Repertoire } from '../../../utils/repertoire/types'
 import { Chess } from 'chess.js'
 
 vi.mock('../../../ui/Board', () => ({
@@ -34,9 +37,18 @@ function fenAfter(sans: string[]): string {
   return chess.fen()
 }
 
+beforeEach(async () => {
+  await clearAppStore()
+})
+
 afterEach(() => {
   cleanup()
 })
+
+async function persist(repertoire: Repertoire) {
+  await saveRepertoireTree(repertoire)
+  return repertoire
+}
 
 describe('TrainScreen', () => {
   it('keeps the final board and shows the success icon after a line is complete', async () => {
@@ -48,6 +60,8 @@ describe('TrainScreen', () => {
     })
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
+
+    await persist(repertoire)
 
     renderUi(
       <TrainScreen
@@ -83,6 +97,8 @@ describe('TrainScreen', () => {
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3'])
     const deep = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
 
+    await persist(repertoire)
+
     renderUi(
       <TrainScreen
         repertoire={repertoire}
@@ -111,6 +127,8 @@ describe('TrainScreen', () => {
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
     saveLine(repertoire, ['d4', 'd5', 'c4', 'c6', 'Nc3'])
     const startKey = positionKey(fenAfter(['d4', 'd5', 'c4']))
+
+    await persist(repertoire)
 
     renderUi(
       <TrainScreen
@@ -166,6 +184,8 @@ describe('TrainScreen', () => {
     const afterNf6 = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
     const afterNc6 = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nc6']))
 
+    await persist(repertoire)
+
     renderUi(
       <TrainScreen
         repertoire={repertoire}
@@ -211,8 +231,8 @@ describe('TrainScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'play Nc3' }))
 
+    expect(await screen.findByText('Correct')).toBeInTheDocument()
     const replies = await screen.findByTestId('opponent-choices')
-    expect(screen.getByText('Correct')).toBeInTheDocument()
     expect(screen.queryByTestId('my-move-info')).not.toBeInTheDocument()
     expect(
       replies.compareDocumentPosition(screen.getByText('Correct')) &
@@ -255,6 +275,8 @@ describe('TrainScreen', () => {
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
 
+    await persist(repertoire)
+
     renderUi(
       <TrainScreen
         repertoire={repertoire}
@@ -291,6 +313,8 @@ describe('TrainScreen', () => {
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
 
+    await persist(repertoire)
+
     renderUi(
       <TrainScreen
         repertoire={repertoire}
@@ -320,6 +344,8 @@ describe('TrainScreen', () => {
     })
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
+
+    await persist(repertoire)
 
     renderUi(
       <TrainScreen
@@ -360,6 +386,8 @@ describe('TrainScreen', () => {
     })
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
+
+    await persist(repertoire)
 
     renderUi(
       <TrainScreen

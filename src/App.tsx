@@ -13,15 +13,16 @@ import { EditScreen } from './pages/edit/EditScreen'
 import { ListScreen } from './pages/list/ListScreen'
 import { TrainScreen } from './pages/train/TrainScreen'
 import { ViewScreen } from './pages/view/ViewScreen'
-import { createRepertoire, listUserPositions, pruneUnreachable } from './utils/repertoire/tree'
-import type { Repertoire } from './utils/repertoire/types'
+import { createRepertoire } from './utils/repertoire/tree'
+import type { RepertoireMeta } from './utils/repertoire/types'
 import type { SrsCard } from './utils/srs/schedule'
 import {
+  deleteRepertoire,
+  listRepertoires,
   loadCards,
-  loadRepertoires,
   loadStats,
+  putRepertoire,
   saveCards,
-  saveRepertoires,
   saveStats,
   type TrainerStats,
 } from './utils/storage/local'
@@ -38,7 +39,7 @@ function parseStart(text: string): string[] {
 
 export default function App() {
   const [ready, setReady] = useState(false)
-  const [repertoires, setRepertoires] = useState<Repertoire[]>([])
+  const [repertoires, setRepertoires] = useState<RepertoireMeta[]>([])
   const [cardsByRep, setCardsByRep] = useState<Record<string, Record<string, SrsCard>>>({})
   const [stats, setStats] = useState<TrainerStats>({
     misses: 0,
@@ -66,19 +67,8 @@ export default function App() {
 
   useEffect(() => {
     void (async () => {
-      const loaded = await loadRepertoires()
-      for (const repertoire of loaded) pruneUnreachable(repertoire)
-      const loadedCards = await loadCards()
-      const nextCards: Record<string, Record<string, SrsCard>> = {}
-      for (const repertoire of loaded) {
-        const keep = new Set(listUserPositions(repertoire))
-        const cards = loadedCards[repertoire.id] ?? {}
-        nextCards[repertoire.id] = Object.fromEntries(
-          Object.entries(cards).filter(([key]) => keep.has(key)),
-        )
-      }
-      setRepertoires(loaded)
-      setCardsByRep(nextCards)
+      setRepertoires(await listRepertoires())
+      setCardsByRep(await loadCards())
       setStats(await loadStats())
       setReady(true)
     })()
@@ -86,15 +76,12 @@ export default function App() {
 
   useEffect(() => {
     if (!ready) return
-    void saveRepertoires(repertoires)
     void saveCards(cardsByRep)
-  }, [ready, repertoires, cardsByRep])
+  }, [ready, cardsByRep])
 
-  function persist(nextReps: Repertoire[], nextCards = cardsByRep, nextStats = stats) {
-    setRepertoires(nextReps)
+  function persistCards(nextCards = cardsByRep, nextStats = stats) {
     setCardsByRep(nextCards)
     setStats(nextStats)
-    void saveRepertoires(nextReps)
     void saveCards(nextCards)
     void saveStats(nextStats)
   }
@@ -109,25 +96,28 @@ export default function App() {
       color,
       startSans: parseStart(startText),
     })
-    persist([repertoire, ...repertoires])
+    void putRepertoire(repertoire)
+    setRepertoires([repertoire, ...repertoires])
     open(repertoire.id, 'edit')
   }
 
   function deleteHandle(id: string) {
-    persist(repertoires.filter((item) => item.id !== id))
+    void deleteRepertoire(id)
+    setRepertoires(repertoires.filter((item) => item.id !== id))
+    const nextCards = { ...cardsByRep }
+    delete nextCards[id]
+    persistCards(nextCards)
     if (page.id === id) setLocation('/')
   }
 
-  function editSaveHandle(repertoire: Repertoire, nextCards: Record<string, SrsCard>) {
-    persist(
-      repertoires.map((item) => (item.id === repertoire.id ? repertoire : item)),
-      { ...cardsByRep, [repertoire.id]: nextCards },
-    )
+  function editSaveHandle(_repertoire: RepertoireMeta, nextCards: Record<string, SrsCard>) {
+    if (!routeRepertoire) return
+    persistCards({ ...cardsByRep, [routeRepertoire.id]: nextCards })
   }
 
   function trainSaveHandle(nextCards: Record<string, SrsCard>, nextStats: TrainerStats) {
     if (!routeRepertoire) return
-    persist(repertoires, { ...cardsByRep, [routeRepertoire.id]: nextCards }, nextStats)
+    persistCards({ ...cardsByRep, [routeRepertoire.id]: nextCards }, nextStats)
   }
 
   function trainEditHandle(sans: string[]) {

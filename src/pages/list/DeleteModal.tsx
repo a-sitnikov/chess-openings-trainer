@@ -1,8 +1,8 @@
 import { Button, Group, Modal, Stack, Text } from '@mantine/core'
-import type { Repertoire } from '../../utils/repertoire/types'
+import type { RepertoireMeta } from '../../utils/repertoire/types'
 
 interface IProps {
-  repertoire: Repertoire | null
+  repertoire: RepertoireMeta | null
   onClose: () => void
   onConfirm: () => void
 }

@@ -6,9 +6,9 @@ import {
   sideToMove,
   type Color,
 } from '../chess/position'
-import type { CreateRepertoireInput, Repertoire, RepertoireNode } from './types'
+import type { CreateRepertoireInput, Repertoire, RepertoireMeta, RepertoireNode } from './types'
 
-export type { CreateRepertoireInput, Repertoire, RepertoireNode }
+export type { CreateRepertoireInput, Repertoire, RepertoireMeta, RepertoireNode }
 
 function newId(): string {
   return crypto.randomUUID()
@@ -36,11 +36,11 @@ export function createRepertoire(input: CreateRepertoireInput): Repertoire {
   return repertoire
 }
 
-export function startFen(repertoire: Repertoire): string {
+export function startFen(repertoire: RepertoireMeta): string {
   return applySans(repertoire.startSans).fen()
 }
 
-export function startKey(repertoire: Repertoire): string {
+export function startKey(repertoire: RepertoireMeta): string {
   return positionKey(startFen(repertoire))
 }
 

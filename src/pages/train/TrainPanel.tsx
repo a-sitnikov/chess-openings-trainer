@@ -1,11 +1,11 @@
 import { Button, Group, Stack, Text } from '@mantine/core'
 import { MoveLine } from '../../ui/MoveLine'
 import { SidePanel } from '../../ui/SidePanel'
-import type { Repertoire } from '../../utils/repertoire/types'
+import type { RepertoireMeta } from '../../utils/repertoire/types'
 import type { OpponentChoice } from '../../utils/trainer/session'
 
 interface IProps {
-  repertoire: Repertoire
+  repertoire: RepertoireMeta
   sans: string[]
   message: string
   lineComplete: boolean

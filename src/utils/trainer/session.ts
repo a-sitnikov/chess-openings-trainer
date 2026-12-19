@@ -18,6 +18,7 @@ import {
   gradeGood,
   type SrsCard,
 } from '../srs/schedule'
+import { getMovesAt } from '../storage/local'
 
 export interface OpponentChoice {
   san: string
@@ -123,9 +124,9 @@ export class TrainerSession {
     return this.startPromise
   }
 
-  playUserMove(san: string): TrainerState {
+  async playUserMove(san: string): Promise<TrainerState> {
     const key = positionKey(this.chess.fen())
-    const accepted = acceptedMoves(this.repertoire, key)
+    const accepted = await this.acceptedSans(key)
     if (accepted.length === 0) {
       this.message = 'Line complete'
       this.lineComplete = true
@@ -149,14 +150,14 @@ export class TrainerSession {
     this.gradeTarget(key)
 
     this.awaitingReplay = false
-    this.opponentChoices = this.rankedOpponentMoves(positionKey(this.chess.fen()))
-    this.completeIfNoOpponentMoves()
+    this.opponentChoices = await this.rankedOpponentMoves(positionKey(this.chess.fen()))
+    await this.completeIfNoOpponentMoves()
     return this.getState()
   }
 
-  hint(): TrainerState {
+  async hint(): Promise<TrainerState> {
     const key = positionKey(this.chess.fen())
-    const accepted = acceptedMoves(this.repertoire, key)
+    const accepted = await this.acceptedSans(key)
     this.usedHelp = true
     this.failedRetry = true
     this.hintSquares = accepted.map((san) => {
@@ -167,9 +168,9 @@ export class TrainerSession {
     return this.getState()
   }
 
-  solve(): TrainerState {
+  async solve(): Promise<TrainerState> {
     const key = positionKey(this.chess.fen())
-    const accepted = acceptedMoves(this.repertoire, key)
+    const accepted = await this.acceptedSans(key)
     this.usedHelp = true
     this.failedRetry = true
     this.solveMoves = accepted.map((san) => {
@@ -190,14 +191,14 @@ export class TrainerSession {
   async continueLine(): Promise<TrainerState> {
     if (this.lineComplete) return this.getState()
     if (sideToMove(this.chess.fen()) !== this.repertoire.color) {
-      if (opponentMoves(this.repertoire, positionKey(this.chess.fen())).length === 0) {
+      if ((await this.opponentSans(positionKey(this.chess.fen()))).length === 0) {
         this.lineComplete = true
         this.message = 'Line complete'
         return this.getState()
       }
       await this.playOpponent()
     }
-    this.completeIfNoUserMoves()
+    await this.completeIfNoUserMoves()
     if (!this.lineComplete && sideToMove(this.chess.fen()) === this.repertoire.color) {
       this.message = 'Your move'
     }
@@ -245,7 +246,7 @@ export class TrainerSession {
       if (this.lineComplete || this.chess.fen() === before) break
     }
     if (sideToMove(this.chess.fen()) === this.repertoire.color) {
-      const accepted = acceptedMoves(this.repertoire, positionKey(this.chess.fen()))
+      const accepted = await this.acceptedSans(positionKey(this.chess.fen()))
       if (accepted.length === 0) {
         this.message = 'Line complete'
         this.lineComplete = true
@@ -258,7 +259,7 @@ export class TrainerSession {
 
   private async playOpponent(): Promise<void> {
     const key = positionKey(this.chess.fen())
-    const choices = this.rankedOpponentMoves(key)
+    const choices = await this.rankedOpponentMoves(key)
     this.opponentChoices = choices
     const san = this.pickOpponentMove(choices)
 
@@ -272,15 +273,14 @@ export class TrainerSession {
     this.lastOpponentSan = san
   }
 
-  private rankedOpponentMoves(key: string): OpponentChoice[] {
-    const saved = opponentMoves(this.repertoire, key)
-    const moves = this.repertoire.nodes[key]?.moves ?? {}
+  private async rankedOpponentMoves(key: string): Promise<OpponentChoice[]> {
+    const saved = await this.opponentMovesAt(key)
     return saved
-      .map((san) => {
-        const dest = moves[san] ?? ''
+      .map((move) => {
+        const dest = move.destFenKey
         const card = dest ? this.cards[dest] : undefined
         return {
-          san,
+          san: move.san,
           key: dest,
           rank: card?.rank ?? 0,
           ease: card?.ease ?? 2.5,
@@ -291,6 +291,30 @@ export class TrainerSession {
       })
       .sort((a, b) => a.reps - b.reps || a.san.localeCompare(b.san))
       .slice(0, 5)
+  }
+
+  private async acceptedSans(key: string): Promise<string[]> {
+    const rows = await getMovesAt(this.repertoire.id, key)
+    if (rows.length > 0) {
+      return rows.filter((row) => row.role === 'user').map((row) => row.san)
+    }
+    return acceptedMoves(this.repertoire, key)
+  }
+
+  private async opponentSans(key: string): Promise<string[]> {
+    return (await this.opponentMovesAt(key)).map((move) => move.san)
+  }
+
+  private async opponentMovesAt(key: string): Promise<Array<{ san: string; destFenKey: string }>> {
+    const rows = await getMovesAt(this.repertoire.id, key)
+    if (rows.length > 0) {
+      return rows
+        .filter((row) => row.role === 'opponent')
+        .map((row) => ({ san: row.san, destFenKey: row.destFenKey }))
+    }
+    const saved = opponentMoves(this.repertoire, key)
+    const moves = this.repertoire.nodes[key]?.moves ?? {}
+    return saved.map((san) => ({ san, destFenKey: moves[san] ?? '' }))
   }
 
   private pickOpponentMove(choices: OpponentChoice[]): string | null {
@@ -307,19 +331,19 @@ export class TrainerSession {
       this.failedRetry || this.usedHelp ? gradeAgain(card, this.now()) : gradeGood(card, this.now())
   }
 
-  private completeIfNoUserMoves(): void {
+  private async completeIfNoUserMoves(): Promise<void> {
     if (this.lineComplete) return
     if (sideToMove(this.chess.fen()) !== this.repertoire.color) return
-    if (acceptedMoves(this.repertoire, positionKey(this.chess.fen())).length === 0) {
+    if ((await this.acceptedSans(positionKey(this.chess.fen()))).length === 0) {
       this.lineComplete = true
       this.message = 'Line complete'
     }
   }
 
-  private completeIfNoOpponentMoves(): void {
+  private async completeIfNoOpponentMoves(): Promise<void> {
     if (this.lineComplete) return
     if (sideToMove(this.chess.fen()) === this.repertoire.color) return
-    if (opponentMoves(this.repertoire, positionKey(this.chess.fen())).length === 0) {
+    if ((await this.opponentSans(positionKey(this.chess.fen()))).length === 0) {
       this.lineComplete = true
       this.message = 'Line complete'
     }

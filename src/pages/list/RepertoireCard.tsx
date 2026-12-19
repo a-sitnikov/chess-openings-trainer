@@ -1,13 +1,13 @@
 import { Button, Card, Group, Text } from '@mantine/core'
 import type { PageScreen } from '../../utils/nav/routes'
-import type { Repertoire } from '../../utils/repertoire/types'
+import type { RepertoireMeta } from '../../utils/repertoire/types'
 import type { SrsCard } from '../../utils/srs/schedule'
 
 interface IProps {
-  repertoire: Repertoire
+  repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
   onOpen: (id: string, screen: PageScreen) => void
-  onDelete: (repertoire: Repertoire) => void
+  onDelete: (repertoire: RepertoireMeta) => void
 }
 
 export function RepertoireCard({

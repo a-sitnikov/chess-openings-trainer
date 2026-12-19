@@ -8,13 +8,13 @@ import {
   TextInput,
 } from '@mantine/core'
 import type { PageScreen } from '../../utils/nav/routes'
-import type { Repertoire } from '../../utils/repertoire/types'
+import type { RepertoireMeta } from '../../utils/repertoire/types'
 import type { SrsCard } from '../../utils/srs/schedule'
 import { DeleteModal } from './DeleteModal'
 import { RepertoireCard } from './RepertoireCard'
 
 interface IProps {
-  repertoires: Repertoire[]
+  repertoires: RepertoireMeta[]
   cardsByRep: Record<string, Record<string, SrsCard>>
   name: string
   color: 'white' | 'black'
@@ -28,7 +28,7 @@ interface IProps {
 }
 
 export function ListScreen(props: IProps) {
-  const [pendingDelete, setPendingDelete] = useState<Repertoire | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<RepertoireMeta | null>(null)
 
   function nameHandle(event: ChangeEvent<HTMLInputElement>) {
     props.onName(event.currentTarget.value)
@@ -42,7 +42,7 @@ export function ListScreen(props: IProps) {
     props.onStart(event.currentTarget.value)
   }
 
-  function deleteHandle(repertoire: Repertoire) {
+  function deleteHandle(repertoire: RepertoireMeta) {
     setPendingDelete(repertoire)
   }
 

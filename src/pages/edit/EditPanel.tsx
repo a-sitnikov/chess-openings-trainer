@@ -5,10 +5,10 @@ import { SidePanel } from '../../ui/SidePanel'
 import { ENGINE_NAME } from '../../utils/engine/stockfish'
 import type { RankedMove } from '../../utils/engine/types'
 import type { ExplorerMove } from '../../utils/explorer/lichess'
-import type { Repertoire } from '../../utils/repertoire/types'
+import type { RepertoireMeta } from '../../utils/repertoire/types'
 
 interface IProps {
-  repertoire: Repertoire
+  repertoire: RepertoireMeta
   sans: string[]
   rank: number | undefined
   savedMoves: string[]

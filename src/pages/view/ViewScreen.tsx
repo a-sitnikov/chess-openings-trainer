@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { Paper, Stack, Text } from '@mantine/core'
+import { Center, Loader, Paper, Stack, Text } from '@mantine/core'
 import { VirtuosoGrid } from 'react-virtuoso'
 import { listUserPositions } from '../../utils/repertoire/tree'
-import type { Repertoire } from '../../utils/repertoire/types'
+import type { RepertoireMeta } from '../../utils/repertoire/types'
+import { useRepertoireTree } from '../../utils/repertoire/useRepertoireTree'
 import type { SrsCard } from '../../utils/srs/schedule'
 import { PositionCard } from './PositionCard'
 
 interface IProps {
-  repertoire: Repertoire
+  repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
 }
 
@@ -15,8 +16,19 @@ export function ViewScreen({
   repertoire,
   cards,
 }: IProps) {
-  const positions = listUserPositions(repertoire)
+  const { tree, loading } = useRepertoireTree(repertoire.id)
   const [now] = useState(() => Date.now())
+
+  if (loading || !tree) {
+    return (
+      <Center py="xl">
+        <Loader aria-label="Loading repertoire" />
+      </Center>
+    )
+  }
+
+  const loaded = tree
+  const positions = listUserPositions(loaded)
 
   if (positions.length === 0) {
     return (
@@ -27,7 +39,7 @@ export function ViewScreen({
   }
 
   function itemContent(_index: number, key: string) {
-    return <PositionCard positionKey={key} repertoire={repertoire} cards={cards} now={now} />
+    return <PositionCard positionKey={key} repertoire={loaded} cards={cards} now={now} />
   }
 
   function itemKey(_index: number, key: string) {

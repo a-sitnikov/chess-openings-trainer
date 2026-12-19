@@ -1,7 +1,7 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Chess } from 'chess.js'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditScreen } from '../../../pages/edit/EditScreen'
 import { renderUi } from '../../render'
 import { positionKey } from '../../../utils/chess/position'
@@ -15,6 +15,9 @@ import {
   startKey,
 } from '../../../utils/repertoire/tree'
 import type { Repertoire } from '../../../utils/repertoire/types'
+import type { SrsCard } from '../../../utils/srs/schedule'
+import { clearAppStore } from '../../../utils/storage/db'
+import { saveRepertoireTree } from '../../../utils/storage/local'
 
 const { rankMoves, fetchMostPlayed } = vi.hoisted(() => ({
   rankMoves: vi.fn(async (_fen?: string, _multipv?: number): Promise<RankedMove[]> => []),
@@ -82,10 +85,39 @@ function whiteRepertoire() {
   })
 }
 
+async function persist(repertoire: Repertoire) {
+  await saveRepertoireTree(repertoire)
+  return repertoire
+}
+
+async function renderEdit(
+  repertoire: Repertoire,
+  props: {
+    cards?: Record<string, SrsCard>
+    initialSans?: string[]
+    onSave?: (repertoire: Repertoire, cards: Record<string, SrsCard>) => void
+  } = {},
+) {
+  await persist(repertoire)
+  renderUi(
+    <EditScreen
+      repertoire={repertoire}
+      cards={props.cards ?? {}}
+      initialSans={props.initialSans}
+      onSave={props.onSave ?? vi.fn()}
+    />,
+  )
+  await screen.findByText("Queen's Gambit")
+}
+
 async function saveCurrentLine(user: ReturnType<typeof userEvent.setup>) {
   const add = screen.queryByRole('button', { name: 'Add line' })
   if (add) await user.click(add)
 }
+
+beforeEach(async () => {
+  await clearAppStore()
+})
 
 afterEach(() => {
   cleanup()
@@ -96,10 +128,10 @@ afterEach(() => {
 })
 
 describe('EditScreen', () => {
-  it('shows the repertoire name as the first panel text', () => {
+  it('shows the repertoire name as the first panel text', async () => {
     const repertoire = whiteRepertoire()
 
-    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+    await renderEdit(repertoire)
 
     const name = screen.getByText("Queen's Gambit")
     const start = screen.getByText('Start d4 d5 c4 · white')
@@ -107,17 +139,10 @@ describe('EditScreen', () => {
     expect(name.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('opens on the given line instead of the start position', () => {
+  it('opens on the given line instead of the start position', async () => {
     const repertoire = whiteRepertoire()
 
-    renderUi(
-      <EditScreen
-        repertoire={repertoire}
-        cards={{}}
-        initialSans={['e6', 'Nc3']}
-        onSave={vi.fn()}
-      />,
-    )
+    await renderEdit(repertoire, { initialSans: ['e6', 'Nc3'] })
 
     expect(screen.getByText('e6')).toHaveClass('move-san')
     expect(screen.getByText('Nc3')).toHaveClass('move-san')
@@ -130,7 +155,7 @@ describe('EditScreen', () => {
     const repertoire = whiteRepertoire()
     const onSave = vi.fn()
 
-    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={onSave} />)
+    await renderEdit(repertoire, { onSave })
 
     await user.click(screen.getByRole('button', { name: 'play Bf5' }))
     await saveCurrentLine(user)
@@ -147,7 +172,7 @@ describe('EditScreen', () => {
     const repertoire = whiteRepertoire()
     const onSave = vi.fn()
 
-    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={onSave} />)
+    await renderEdit(repertoire, { onSave })
 
     await user.click(screen.getByRole('button', { name: 'play Bf5' }))
     await user.click(screen.getByRole('button', { name: 'play cxd5' }))
@@ -165,7 +190,7 @@ describe('EditScreen', () => {
     const repertoire = whiteRepertoire()
     const onSave = vi.fn()
 
-    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={onSave} />)
+    await renderEdit(repertoire, { onSave })
 
     await user.click(screen.getByRole('button', { name: 'play e6' }))
     await user.click(screen.getByRole('button', { name: 'play Nc3' }))
@@ -186,7 +211,7 @@ describe('EditScreen', () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
 
-    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+    await renderEdit(repertoire)
 
     expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled()
 
@@ -204,7 +229,7 @@ describe('EditScreen', () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
 
-    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+    await renderEdit(repertoire)
 
     expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c2', 'c4']))
 
@@ -222,15 +247,17 @@ describe('EditScreen', () => {
     const repertoire = whiteRepertoire()
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
 
-    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+    await renderEdit(repertoire)
 
     expect(screen.getByTestId('edit-arrows')).toHaveTextContent('[]')
 
     await user.click(screen.getByRole('button', { name: 'play e6' }))
 
-    expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
-      JSON.stringify([{ from: 'b1', to: 'c3' }]),
-    )
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'b1', to: 'c3' }]),
+      )
+    })
     expect(screen.getByTestId('edit-arrow-brush')).toHaveTextContent('gray')
   })
 
@@ -240,7 +267,7 @@ describe('EditScreen', () => {
     rankMoves.mockResolvedValue([{ san: 'e6', uci: 'e7e6', rank: 1, evalText: '+0.2' }])
     fetchMostPlayed.mockResolvedValue([{ san: 'c6', uci: 'c7c6', games: 1200 }])
 
-    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+    await renderEdit(repertoire)
 
     const engineChip = await screen.findByRole('button', { name: '1. e6 +0.2' })
     const lichessChip = await screen.findByRole('button', { name: 'c6 · 1200' })
@@ -273,7 +300,7 @@ describe('EditScreen', () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
 
-    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+    await renderEdit(repertoire)
 
     await user.click(screen.getByRole('button', { name: 'play e6' }))
 
@@ -311,7 +338,7 @@ describe('EditScreen', () => {
       ]
     })
 
-    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+    await renderEdit(repertoire)
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '1. e6 +0.2' })).toHaveClass('repertoire-move')

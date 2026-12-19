@@ -37,7 +37,7 @@ describe('trainer session', () => {
     const afterWrongSetup = session.getState()
     expect(afterWrongSetup.fenKey).toBe(target)
 
-    const result = session.playUserMove('Nf3')
+    const result = await session.playUserMove('Nf3')
     expect(result.lastResult).toBe('correct')
     expect(result.message).not.toBe('Wrong move')
   })
@@ -52,13 +52,13 @@ describe('trainer session', () => {
     })
 
     await session.start()
-    const wrong = session.playUserMove('e4')
+    const wrong = await session.playUserMove('e4')
     expect(wrong.message).toBe('Wrong move')
     expect(wrong.fenKey).toBe(target)
     expect(wrong.awaitingReplay).toBe(true)
 
-    session.hint()
-    const solved = session.playUserMove('Nc3')
+    await session.hint()
+    const solved = await session.playUserMove('Nc3')
     expect(solved.failedRetry).toBe(true)
     expect(session.getCards()[target]?.rank).toBe(0)
     expect(session.getCards()[target]?.lapses).toBe(1)
@@ -84,9 +84,9 @@ describe('trainer session', () => {
     })
 
     await session.start()
-    session.playUserMove('Nc3')
+    await session.playUserMove('Nc3')
     await session.continueLine()
-    session.playUserMove('Nf3')
+    await session.playUserMove('Nf3')
 
     expect(session.getCards()[first]?.reps).toBe(1)
     expect(session.getCards()[second]?.reps).toBe(1)
@@ -104,7 +104,7 @@ describe('trainer session', () => {
     const first = await session.start()
     expect(['e6', 'c6']).toContain(first.lastOpponentSan)
 
-    session.playUserMove('Nc3')
+    await session.playUserMove('Nc3')
     const second = await session.nextBranch()
     expect(['e6', 'c6']).toContain(second.lastOpponentSan)
     expect(second.lastOpponentSan).not.toBe(first.lastOpponentSan)
@@ -166,7 +166,7 @@ describe('trainer session', () => {
     })
 
     await session.start()
-    const afterUser = session.playUserMove('Nc3')
+    const afterUser = await session.playUserMove('Nc3')
     expect(afterUser.opponentChoices.map((choice) => choice.san)).toEqual([
       'e5',
       'Nc6',
@@ -228,7 +228,7 @@ describe('trainer session', () => {
     })
 
     await session.start()
-    const afterUser = session.playUserMove('Nc3')
+    const afterUser = await session.playUserMove('Nc3')
     expect(afterUser.lineComplete).toBe(true)
     expect(afterUser.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
     expect(afterUser.lastMove).toEqual(['b1', 'c3'])
@@ -257,7 +257,7 @@ describe('trainer session', () => {
     })
 
     await session.start()
-    const afterUser = session.playUserMove('Nc3')
+    const afterUser = await session.playUserMove('Nc3')
     expect(afterUser.lineComplete).toBe(false)
 
     const afterOpponent = await session.continueLine()
@@ -280,13 +280,13 @@ describe('trainer session', () => {
     })
 
     await session.start()
-    session.playUserMove('Nc3')
+    await session.playUserMove('Nc3')
     const afterOpponent = await session.continueLine()
     expect(afterOpponent.lineComplete).toBe(false)
     expect(afterOpponent.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
     expect(afterOpponent.message).toBe('Your move')
 
-    const result = session.playUserMove('Nf3')
+    const result = await session.playUserMove('Nf3')
     expect(result.lineComplete).toBe(true)
     expect(result.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3']))
     expect(result.lastMove).toEqual(['g1', 'f3'])
@@ -310,7 +310,7 @@ describe('trainer session', () => {
     const started = await session.start()
     expect(started.sans).toEqual(['e6'])
 
-    session.playUserMove('Nc3')
+    await session.playUserMove('Nc3')
     const continued = await session.continueLine()
     expect(continued.sans).toEqual(['e6', 'Nc3', 'Nf6'])
   })
@@ -331,12 +331,12 @@ describe('trainer session', () => {
     })
 
     await session.start()
-    session.playUserMove('Nc3')
+    await session.playUserMove('Nc3')
     const afterOpponent = await session.continueLine()
     expect(afterOpponent.lineComplete).toBe(false)
     expect(afterOpponent.lastOpponentSan).toBe('Nf6')
 
-    session.playUserMove('Nf3')
+    await session.playUserMove('Nf3')
     const result = await session.continueLine()
     expect(result.lineComplete).toBe(true)
     expect(result.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3']))

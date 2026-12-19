@@ -1,13 +1,15 @@
 import { cleanup, screen } from '@testing-library/react'
 import { Chess } from 'chess.js'
 import { StrictMode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditScreen } from '../../../pages/edit/EditScreen'
 import { renderUi } from '../../render'
 import { positionKey } from '../../../utils/chess/position'
 import { resetExplorerCache } from '../../../utils/explorer/lichess'
 import { createRepertoire, startFen } from '../../../utils/repertoire/tree'
+import { clearAppStore } from '../../../utils/storage/db'
 import { clearExplorerMoves, writeExplorerMoves } from '../../../utils/storage/explorerDb'
+import { saveRepertoireTree } from '../../../utils/storage/local'
 
 vi.mock('../../../ui/Board', () => ({
   Board: () => <div data-testid="board" />,
@@ -28,6 +30,10 @@ function whiteRepertoire() {
     startSans: ['d4', 'd5', 'c4'],
   })
 }
+
+beforeEach(async () => {
+  await clearAppStore()
+})
 
 afterEach(async () => {
   cleanup()
@@ -60,6 +66,7 @@ describe('EditScreen explorer moves', () => {
       }),
     )
     const repertoire = whiteRepertoire()
+    await saveRepertoireTree(repertoire)
 
     renderUi(
       <StrictMode>
@@ -76,6 +83,7 @@ describe('EditScreen explorer moves', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     const repertoire = whiteRepertoire()
+    await saveRepertoireTree(repertoire)
     await writeExplorerMoves(positionKey(startFen(repertoire)), [
       { uci: 'e7e6', san: 'e6', games: 44 },
     ])
@@ -96,6 +104,7 @@ describe('EditScreen explorer moves', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     const repertoire = whiteRepertoire()
+    await saveRepertoireTree(repertoire)
     const chess = new Chess(startFen(repertoire))
     chess.move('e6')
     await writeExplorerMoves(positionKey(chess.fen()), [{ uci: 'b1c3', san: 'Nc3', games: 90 }])
