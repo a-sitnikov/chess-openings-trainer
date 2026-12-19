@@ -12,8 +12,8 @@ import {
   saveFromStart,
   saveLine,
   startKey,
-} from './tree'
-import { positionKey } from '../chess/position'
+} from '../../../utils/repertoire/tree'
+import { positionKey } from '../../../utils/chess/position'
 
 function fenAfter(sans: string[]): string {
   const chess = new Chess()

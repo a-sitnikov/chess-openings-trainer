@@ -1,14 +1,14 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { TrainScreen } from '../App'
-import { renderUi } from '../test/render'
-import { positionKey } from '../chess/position'
-import { createRepertoire, saveLine } from '../repertoire/tree'
-import { createCard } from '../srs/schedule'
+import { TrainScreen } from '../../../pages/train/TrainScreen'
+import { renderUi } from '../../render'
+import { positionKey } from '../../../utils/chess/position'
+import { createRepertoire, saveLine } from '../../../utils/repertoire/tree'
+import { createCard } from '../../../utils/srs/schedule'
 import { Chess } from 'chess.js'
 
-vi.mock('./Board', () => ({
+vi.mock('../../../ui/Board', () => ({
   Board: ({
     fen,
     onMove,
@@ -28,7 +28,7 @@ vi.mock('./Board', () => ({
   ),
 }))
 
-vi.mock('../engine/stockfish', () => ({
+vi.mock('../../../utils/engine/stockfish', () => ({
   ENGINE_NAME: 'Stockfish',
   getEngine: () => ({
     bestMove: async () => 'g8f6',

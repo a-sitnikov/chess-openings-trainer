@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { renderUi } from '../test/render'
-import { TopNav } from './TopNav'
+import { renderUi } from '../render'
+import { TopNav } from '../../ui/TopNav'
 
 afterEach(() => {
   cleanup()

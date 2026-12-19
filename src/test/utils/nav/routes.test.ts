@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pagePath, parsePagePath } from './routes'
+import { pagePath, parsePagePath } from '../../../utils/nav/routes'
 
 describe('page routes', () => {
   it('builds list and repertoire page paths', () => {

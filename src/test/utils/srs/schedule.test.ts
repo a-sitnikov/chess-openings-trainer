@@ -4,7 +4,7 @@ import {
   dueQueue,
   gradeAgain,
   gradeGood,
-} from './schedule'
+} from '../../../utils/srs/schedule'
 
 const now = Date.parse('2026-12-19T08:00:00.000Z')
 

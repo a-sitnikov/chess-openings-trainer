@@ -1,0 +1,178 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Chess } from 'chess.js'
+import { Button, Group, Loader, Paper, Stack, Text } from '@mantine/core'
+import { Board } from '../../ui/Board'
+import { MoveLine } from '../../ui/MoveLine'
+import { SaveButton } from '../../ui/SaveButton'
+import { positionKey } from '../../utils/chess/position'
+import { ENGINE_NAME, getEngine } from '../../utils/engine/stockfish'
+import type { RankedMove } from '../../utils/engine/types'
+import { fetchMostPlayed, type ExplorerMove } from '../../utils/explorer/lichess'
+import {
+  acceptedMoves,
+  isLineSaved,
+  listUserPositions,
+  opponentMoves,
+  pruneUnreachable,
+  saveFromStart,
+  startFen,
+} from '../../utils/repertoire/tree'
+import type { Repertoire } from '../../utils/repertoire/types'
+import { ensureCards, type SrsCard } from '../../utils/srs/schedule'
+
+export function EditScreen({
+  repertoire,
+  cards,
+  onSave,
+}: {
+  repertoire: Repertoire
+  cards: Record<string, SrsCard>
+  onSave: (repertoire: Repertoire, cards: Record<string, SrsCard>) => void
+}) {
+  const engine = useMemo(() => getEngine(), [])
+  const [chess, setChess] = useState(() => new Chess(startFen(repertoire)))
+  const [line, setLine] = useState<string[]>([])
+  const [ply, setPly] = useState(0)
+  const [rankedMoves, setRankedMoves] = useState<RankedMove[]>([])
+  const [explorerMoves, setExplorerMoves] = useState<ExplorerMove[]>([])
+  const [explorerBusy, setExplorerBusy] = useState(true)
+  const fen = chess.fen()
+  const key = positionKey(fen)
+  const sans = line.slice(0, ply)
+
+  function showPly(nextLine: string[], nextPly: number) {
+    const next = new Chess(startFen(repertoire))
+    for (const san of nextLine.slice(0, nextPly)) next.move(san)
+    setChess(next)
+    setLine(nextLine)
+    setPly(nextPly)
+  }
+
+  function playSan(san: string) {
+    const nextLine = [...line.slice(0, ply), san]
+    showPly(nextLine, nextLine.length)
+  }
+
+  function goBack() {
+    if (ply === 0) return
+    showPly(line, ply - 1)
+  }
+
+  function goForward() {
+    if (ply >= line.length) return
+    showPly(line, ply + 1)
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    setExplorerBusy(true)
+    setRankedMoves([])
+    setExplorerMoves([])
+
+    void engine.rankMoves(fen, 5).then((moves) => {
+      if (!cancelled) setRankedMoves(moves)
+    })
+
+    void fetchMostPlayed(fen)
+      .then((moves) => {
+        if (!cancelled) setExplorerMoves(moves)
+      })
+      .catch(() => {
+        if (!cancelled) setExplorerMoves([])
+      })
+      .finally(() => {
+        if (!cancelled) setExplorerBusy(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [engine, fen])
+
+  return (
+    <div className="layout">
+      <Board
+        fen={fen}
+        orientation={repertoire.color}
+        movableColor="both"
+        onMove={playSan}
+      />
+      <Paper p="md" withBorder>
+        <Stack gap="sm">
+          <Text c="dimmed" size="sm">
+            Start {repertoire.startSans.join(' ')} · {repertoire.color}
+          </Text>
+          <MoveLine sans={[...repertoire.startSans, ...sans]} />
+          <Text c="dimmed" size="sm">
+            Rank {cards[key]?.rank ?? '—'} · saved {acceptedMoves(repertoire, key).concat(opponentMoves(repertoire, key)).join(', ') || 'none'}
+          </Text>
+          <Text c="dimmed" size="sm">
+            Best moves
+          </Text>
+          <Text c="dimmed" size="sm">
+            {ENGINE_NAME}
+          </Text>
+          <Group gap="xs" mih={24}>
+            {rankedMoves.map((move) => (
+              <Button
+                key={move.uci}
+                size="compact-xs"
+                radius="xl"
+                variant="default"
+                onClick={() => playSan(move.san)}
+              >
+                {move.rank}. {move.san} {move.evalText}
+              </Button>
+            ))}
+          </Group>
+          <Text c="dimmed" size="sm">
+            Lichess
+          </Text>
+          <Group gap="xs">
+            {explorerBusy ? (
+              <Loader size="sm" aria-label="Loading Lichess moves" />
+            ) : (
+              explorerMoves.map((move) => (
+                <Button
+                  key={move.uci}
+                  size="compact-xs"
+                  radius="xl"
+                  variant="default"
+                  onClick={() => playSan(move.san)}
+                >
+                  {move.san} · {move.games}
+                </Button>
+              ))
+            )}
+          </Group>
+          <Group gap="xs">
+            <Button variant="default" onClick={goBack} disabled={ply === 0}>
+              Back
+            </Button>
+            <Button variant="default" onClick={goForward} disabled={ply >= line.length}>
+              Forward
+            </Button>
+            <SaveButton
+              label="Add line"
+              saved={isLineSaved(repertoire, sans)}
+              onSave={() => {
+                saveFromStart(repertoire, sans)
+                pruneUnreachable(repertoire)
+                const nextCards = ensureCards(cards, listUserPositions(repertoire), Date.now())
+                onSave({ ...repertoire }, nextCards)
+              }}
+            />
+            <Button
+              variant="default"
+              onClick={() => {
+                showPly([], 0)
+              }}
+            >
+              Reset
+            </Button>
+          </Group>
+        </Stack>
+      </Paper>
+    </div>
+  )
+}

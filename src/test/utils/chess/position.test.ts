@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { arrowsForSans, formatLastMoves, formatMoveList, lastMoveSquares } from './position'
+import { arrowsForSans, formatLastMoves, formatMoveList, lastMoveSquares } from '../../../utils/chess/position'
 
 function fenAfter(sans: string[]): string {
   const chess = new Chess()

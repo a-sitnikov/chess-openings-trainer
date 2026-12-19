@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react'
 import { Chessground } from '@lichess-org/chessground'
 import type { Api } from '@lichess-org/chessground/api'
 import type { Key } from '@lichess-org/chessground/types'
-import type { Color } from '../chess/position'
+import type { Color } from '../utils/chess/position'
 import { glyphToSvg } from '@lichess-org/chessground/glyph'
-import { legalDests, sanFromSquares, sideToMove } from '../chess/position'
+import { legalDests, sanFromSquares, sideToMove } from '../utils/chess/position'
 
 const puzzleSuccessSvg = glyphToSvg(1)['✓']!(0)
 

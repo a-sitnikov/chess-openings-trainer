@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { clearExplorerMoves } from '../storage/explorerDb'
-import { fetchMostPlayed, parseExplorerMoves, resetExplorerCache } from './lichess'
+import { clearExplorerMoves } from '../../../utils/storage/explorerDb'
+import { fetchMostPlayed, parseExplorerMoves, resetExplorerCache } from '../../../utils/explorer/lichess'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'

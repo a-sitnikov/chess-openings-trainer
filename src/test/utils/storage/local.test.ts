@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createRepertoire, saveLine } from '../repertoire/tree'
-import { clearAppStore } from './db'
-import { loadCards, loadRepertoires, loadStats, saveCards, saveRepertoires, saveStats } from './local'
+import { createRepertoire, saveLine } from '../../../utils/repertoire/tree'
+import { clearAppStore } from '../../../utils/storage/db'
+import { loadCards, loadRepertoires, loadStats, saveCards, saveRepertoires, saveStats } from '../../../utils/storage/local'
 
 describe('IndexedDB persistence', () => {
   beforeEach(async () => {

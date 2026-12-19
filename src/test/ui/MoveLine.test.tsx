@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { MoveLine } from './MoveLine'
+import { MoveLine } from '../../ui/MoveLine'
 
 describe('MoveLine', () => {
   it('renders the move SAN separately from the move number', () => {

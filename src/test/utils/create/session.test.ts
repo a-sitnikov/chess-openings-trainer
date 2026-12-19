@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { acceptedMoves, createRepertoire, opponentMoves } from '../repertoire/tree'
-import { CreateSession } from './session'
-import { positionKey } from '../chess/position'
+import { acceptedMoves, createRepertoire, opponentMoves } from '../../../utils/repertoire/tree'
+import { CreateSession } from '../../../utils/create/session'
+import { positionKey } from '../../../utils/chess/position'
 
 function fenAfter(sans: string[]): string {
   const chess = new Chess()

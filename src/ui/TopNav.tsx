@@ -1,6 +1,6 @@
 import { Burger, Button, Group, Title } from '@mantine/core'
 import { Link } from 'wouter'
-import { pagePath, type PageScreen } from '../nav/routes'
+import { pagePath, type PageScreen } from '../utils/nav/routes'
 import { ColorSchemeToggle } from './ColorSchemeToggle'
 
 const LINKS: Array<{ screen: PageScreen; label: string }> = [
