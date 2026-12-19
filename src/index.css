@@ -65,16 +65,16 @@
   pointer-events: none;
 }
 
-.edit-panel {
+.side-panel {
   display: flex;
   flex-direction: column;
 }
 
-.edit-panel-body {
+.side-panel-body {
   flex: 1;
 }
 
-.edit-actions {
+.panel-actions {
   margin-top: auto;
 }
 
@@ -118,7 +118,7 @@
     grid-template-columns: 1fr;
   }
 
-  .edit-actions {
+  .panel-actions {
     margin-top: 0;
   }
 }

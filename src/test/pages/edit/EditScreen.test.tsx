@@ -107,6 +107,24 @@ describe('EditScreen', () => {
     expect(name.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('opens on the given line instead of the start position', () => {
+    const repertoire = whiteRepertoire()
+
+    renderUi(
+      <EditScreen
+        repertoire={repertoire}
+        cards={{}}
+        initialSans={['e6', 'Nc3']}
+        onSave={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('e6')).toHaveClass('move-san')
+    expect(screen.getByText('Nc3')).toHaveClass('move-san')
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['b1', 'c3']))
+    expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
+  })
+
   it('does not add the last position when save happens before a user move', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()

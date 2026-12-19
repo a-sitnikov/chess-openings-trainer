@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Group, Paper, Stack, Text } from '@mantine/core'
 import { Board } from '../../ui/Board'
 import { getEngine } from '../../utils/engine/stockfish'
 import { listUserPositions, startFen } from '../../utils/repertoire/tree'
@@ -7,17 +6,20 @@ import type { Repertoire } from '../../utils/repertoire/types'
 import { TrainerSession } from '../../utils/trainer/session'
 import { ensureCards, type SrsCard } from '../../utils/srs/schedule'
 import type { TrainerStats } from '../../utils/storage/local'
+import { TrainPanel } from './TrainPanel'
 
 export function TrainScreen({
   repertoire,
   cards,
   stats,
   onSave,
+  onEdit,
 }: {
   repertoire: Repertoire
   cards: Record<string, SrsCard>
   stats: TrainerStats
   onSave: (cards: Record<string, SrsCard>, stats: TrainerStats) => void
+  onEdit: (sans: string[]) => void
 }) {
   const engine = useMemo(() => getEngine(), [])
   const [startedAt] = useState(() => Date.now())
@@ -97,6 +99,10 @@ export function TrainScreen({
     void session.nextBranch().then(setState)
   }
 
+  function editHandle() {
+    onEdit(state.sans)
+  }
+
   return (
     <div className="layout">
       <Board
@@ -110,35 +116,19 @@ export function TrainScreen({
         viewOnly={state.lineComplete}
         onMove={moveHandle}
       />
-      <Paper p="md" withBorder>
-        <Stack gap="sm">
-          <Text fw={700} c={state.message === 'Wrong move' ? 'red' : undefined}>
-            {state.message}
-          </Text>
-          <Text c="dimmed" size="sm">
-            Rank {prepared[state.fenKey]?.rank ?? 0} · due left {state.dueLeft} · misses {localStats.misses}
-          </Text>
-          <Group gap="xs">
-            <Button
-              variant="default"
-              disabled={state.lineComplete}
-              onClick={hintHandle}
-            >
-              Hint
-            </Button>
-            <Button
-              variant="default"
-              disabled={state.lineComplete}
-              onClick={solveHandle}
-            >
-              Solve
-            </Button>
-            <Button onClick={nextCardHandle}>
-              Next card
-            </Button>
-          </Group>
-        </Stack>
-      </Paper>
+      <TrainPanel
+        repertoire={repertoire}
+        sans={state.sans}
+        message={state.message}
+        lineComplete={state.lineComplete}
+        rank={prepared[state.fenKey]?.rank ?? 0}
+        dueLeft={state.dueLeft}
+        misses={localStats.misses}
+        onHint={hintHandle}
+        onSolve={solveHandle}
+        onNextCard={nextCardHandle}
+        onEdit={editHandle}
+      />
     </div>
   )
 }

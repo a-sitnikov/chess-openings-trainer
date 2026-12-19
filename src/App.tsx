@@ -6,9 +6,9 @@ import {
   Loader,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { Redirect, useLocation } from 'wouter'
+import { Redirect, useLocation, useSearch } from 'wouter'
 import { NavLinks, TopNav } from './ui/TopNav'
-import { pagePath, pageTitle, parsePagePath, type PageScreen } from './utils/nav/routes'
+import { pagePath, pageTitle, parseEditLine, parsePagePath, type PageScreen } from './utils/nav/routes'
 import { EditScreen } from './pages/edit/EditScreen'
 import { ListScreen } from './pages/list/ListScreen'
 import { TrainScreen } from './pages/train/TrainScreen'
@@ -47,6 +47,7 @@ export default function App() {
     hints: 0,
   })
   const [location, setLocation] = useLocation()
+  const search = useSearch()
   const [name, setName] = useState("Queen's Gambit")
   const [color, setColor] = useState<'white' | 'black'>('white')
   const [startText, setStartText] = useState('d4 d5 c4')
@@ -129,6 +130,11 @@ export default function App() {
     persist(repertoires, { ...cardsByRep, [routeRepertoire.id]: nextCards }, nextStats)
   }
 
+  function trainEditHandle(sans: string[]) {
+    if (!routeRepertoire) return
+    setLocation(pagePath('edit', routeRepertoire.id, sans))
+  }
+
   return (
     <AppShell
       header={{ height: 60 }}
@@ -197,8 +203,10 @@ export default function App() {
 
         {ready && routeRepertoire && screen === 'edit' && (
           <EditScreen
+            key={`${routeRepertoire.id}:${search}`}
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
+            initialSans={parseEditLine(search)}
             onSave={editSaveHandle}
           />
         )}
@@ -209,6 +217,7 @@ export default function App() {
             cards={cardsByRep[routeRepertoire.id] ?? {}}
             stats={stats}
             onSave={trainSaveHandle}
+            onEdit={trainEditHandle}
           />
         )}
         </Container>

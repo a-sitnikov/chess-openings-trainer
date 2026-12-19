@@ -186,4 +186,27 @@ describe('trainer session', () => {
     expect(result.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
     expect(result.lastMove).toEqual(['g8', 'f6'])
   })
+
+  it('exposes the moves played after the start position', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
+    const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    const session = new TrainerSession({
+      repertoire,
+      cards: { [target]: createCard(target, 0) },
+      now: () => 0,
+      engine: { bestMove: async () => 'g8f6', rankMoves: async () => [] },
+    })
+
+    const started = await session.start()
+    expect(started.sans).toEqual(['e6'])
+
+    session.playUserMove('Nc3')
+    const continued = await session.continueLine()
+    expect(continued.sans).toEqual(['e6', 'Nc3', 'Nf6'])
+  })
 })

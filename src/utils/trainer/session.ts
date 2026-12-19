@@ -24,6 +24,7 @@ import {
 export interface TrainerState {
   fen: string
   fenKey: string
+  sans: string[]
   message: string
   lastResult: 'correct' | 'wrong' | null
   awaitingReplay: boolean
@@ -84,6 +85,7 @@ export class TrainerSession {
     return {
       fen: this.chess.fen(),
       fenKey: positionKey(this.chess.fen()),
+      sans: this.chess.history(),
       message: this.message,
       lastResult: this.lastResult,
       awaitingReplay: this.awaitingReplay,
