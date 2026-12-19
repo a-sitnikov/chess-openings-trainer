@@ -1,12 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
-import { Button, Group, Loader, Text } from '@mantine/core'
 import { Board } from '../../ui/Board'
-import { MoveLine } from '../../ui/MoveLine'
-import { SaveButton } from '../../ui/SaveButton'
-import { SidePanel } from '../../ui/SidePanel'
 import { arrowsForSans, lastMoveSquares, positionKey } from '../../utils/chess/position'
-import { ENGINE_NAME, getEngine } from '../../utils/engine/stockfish'
+import { getEngine } from '../../utils/engine/stockfish'
 import type { RankedMove } from '../../utils/engine/types'
 import { isAbortError } from '../../utils/error'
 import { fetchMostPlayed, type ExplorerMove } from '../../utils/explorer/lichess'
@@ -22,6 +18,7 @@ import {
 } from '../../utils/repertoire/tree'
 import type { Repertoire } from '../../utils/repertoire/types'
 import { ensureCards, type SrsCard } from '../../utils/srs/schedule'
+import { EditPanel } from './EditPanel'
 
 function chessAfter(repertoire: Repertoire, sans: string[]): Chess {
   const next = new Chess(startFen(repertoire))
@@ -138,113 +135,25 @@ export function EditScreen({
         arrowBrush="gray"
         onMove={playSan}
       />
-      <SidePanel
-        actionsGap="xs"
-        actions={
-          <>
-            <Button variant="default" onClick={backHandle} disabled={ply === 0}>
-              Back
-            </Button>
-            <Button variant="default" onClick={forwardHandle} disabled={ply >= line.length}>
-              Forward
-            </Button>
-            <SaveButton
-              label="Add line"
-              saved={isLineSaved(repertoire, savableSans)}
-              onSave={saveHandle}
-            />
-            <Button variant="default" onClick={resetHandle} disabled={ply === 0}>
-              Reset
-            </Button>
-          </>
-        }
-      >
-        <Text fw={700}>{repertoire.name}</Text>
-        <Text c="dimmed" size="sm">
-          Start {repertoire.startSans.join(' ')} · {repertoire.color}
-        </Text>
-        <MoveLine sans={[...repertoire.startSans, ...sans]} />
-        <Text c="dimmed" size="sm">
-          Rank {cards[key]?.rank ?? '—'} · saved {savedMoves.join(', ') || 'none'}
-        </Text>
-        <Text c="dimmed" size="sm">
-          Best moves
-        </Text>
-        <Text c="dimmed" size="sm">
-          {ENGINE_NAME}
-        </Text>
-        <Group gap="xs" mih={24}>
-          {rankedMoves.map((move) => {
-            function playSanHandle() {
-              playSan(move.san)
-            }
-
-            function hoverHandle() {
-              setHoverSan(move.san)
-            }
-
-            function leaveHandle() {
-              setHoverSan(null)
-            }
-
-            const inRepertoire = repertoireMoves.has(move.san)
-
-            return (
-              <Button
-                key={move.uci}
-                className={inRepertoire ? 'repertoire-move' : undefined}
-                size="compact-xs"
-                radius="xl"
-                variant="default"
-                onClick={playSanHandle}
-                onMouseEnter={hoverHandle}
-                onMouseLeave={leaveHandle}
-              >
-                {move.rank}. {move.san} {move.evalText}
-              </Button>
-            )
-          })}
-        </Group>
-        <Text c="dimmed" size="sm">
-          Lichess
-        </Text>
-        <Group gap="xs">
-          {explorerBusy ? (
-            <Loader size="sm" aria-label="Loading Lichess moves" />
-          ) : (
-            explorerMoves.map((move) => {
-              function playSanHandle() {
-                playSan(move.san)
-              }
-
-              function hoverHandle() {
-                setHoverSan(move.san)
-              }
-
-              function leaveHandle() {
-                setHoverSan(null)
-              }
-
-              const inRepertoire = repertoireMoves.has(move.san)
-
-              return (
-                <Button
-                  key={move.uci}
-                  className={inRepertoire ? 'repertoire-move' : undefined}
-                  size="compact-xs"
-                  radius="xl"
-                  variant="default"
-                  onClick={playSanHandle}
-                  onMouseEnter={hoverHandle}
-                  onMouseLeave={leaveHandle}
-                >
-                  {move.san} · {move.games}
-                </Button>
-              )
-            })
-          )}
-        </Group>
-      </SidePanel>
+      <EditPanel
+        repertoire={repertoire}
+        sans={sans}
+        rank={cards[key]?.rank}
+        savedMoves={savedMoves}
+        lineSaved={isLineSaved(repertoire, savableSans)}
+        canBack={ply > 0}
+        canForward={ply < line.length}
+        rankedMoves={rankedMoves}
+        explorerMoves={explorerMoves}
+        explorerBusy={explorerBusy}
+        repertoireMoves={repertoireMoves}
+        onBack={backHandle}
+        onForward={forwardHandle}
+        onSave={saveHandle}
+        onReset={resetHandle}
+        onPlaySan={playSan}
+        onHoverSan={setHoverSan}
+      />
     </div>
   )
 }
