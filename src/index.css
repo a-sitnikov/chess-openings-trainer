@@ -18,6 +18,40 @@
   width: 100%;
 }
 
+.view-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+}
+
+.view-grid-item {
+  min-width: 0;
+  display: flex;
+}
+
+.view-position-card {
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 36em) {
+  .view-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 62em) {
+  .view-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 75em) {
+  .view-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .cg-wrap {
   width: 100%;
   height: 100%;
