@@ -147,8 +147,7 @@ export function EditScreen({
                   className={inRepertoire ? 'repertoire-move' : undefined}
                   size="compact-xs"
                   radius="xl"
-                  variant={inRepertoire ? 'filled' : 'default'}
-                  color={inRepertoire ? 'gray' : undefined}
+                  variant="default"
                   onClick={playSanHandle}
                 >
                   {move.rank}. {move.san} {move.evalText}
@@ -176,8 +175,7 @@ export function EditScreen({
                     className={inRepertoire ? 'repertoire-move' : undefined}
                     size="compact-xs"
                     radius="xl"
-                    variant={inRepertoire ? 'filled' : 'default'}
-                    color={inRepertoire ? 'gray' : undefined}
+                    variant="default"
                     onClick={playSanHandle}
                   >
                     {move.san} · {move.games}

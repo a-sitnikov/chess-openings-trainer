@@ -30,23 +30,31 @@
   color: var(--mantine-color-text);
 }
 
+.accepted-move {
+  background: var(--mantine-color-gray-2);
+  border-color: var(--mantine-color-gray-4);
+  color: var(--mantine-color-dark-8);
+}
+
 [data-mantine-color-scheme='dark'] .accepted-move {
   background: var(--mantine-color-dark-5);
   border-color: var(--mantine-color-dark-4);
+  color: #fff;
 }
 
 .repertoire-move {
-  --button-bg: var(--mantine-color-gray-6);
-  --button-hover: var(--mantine-color-gray-5);
-  --button-color: #fff;
-  --button-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-gray-5);
+  --button-bg: var(--mantine-color-gray-2) !important;
+  --button-hover: var(--mantine-color-gray-3) !important;
+  --button-color: var(--mantine-color-dark-8) !important;
+  --button-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-gray-4) !important;
+  font-weight: 600;
 }
 
-[data-mantine-color-scheme='light'] .repertoire-move {
-  --button-bg: var(--mantine-color-gray-4);
-  --button-hover: var(--mantine-color-gray-5);
-  --button-color: var(--mantine-color-dark-8);
-  --button-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-gray-5);
+[data-mantine-color-scheme='dark'] .repertoire-move {
+  --button-bg: var(--mantine-color-dark-5) !important;
+  --button-hover: var(--mantine-color-dark-4) !important;
+  --button-color: #fff !important;
+  --button-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-dark-4) !important;
 }
 
 @media (max-width: 860px) {

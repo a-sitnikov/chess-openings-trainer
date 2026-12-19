@@ -90,7 +90,7 @@ export function Board({
           red: { key: 'r', color: '#882020', opacity: 1, lineWidth: 10 },
           blue: { key: 'b', color: '#003088', opacity: 1, lineWidth: 10 },
           yellow: { key: 'y', color: '#e68f00', opacity: 1, lineWidth: 10 },
-          gray: { key: 'gray', color: '#9a9a9a', opacity: 0.9, lineWidth: 10 },
+          gray: { key: 'gray', color: '#3b3b3b', opacity: 1, lineWidth: 10 },
         },
         autoShapes: [
           ...hintSquares.map((square) => ({ orig: square as Key, brush: 'green' })),
