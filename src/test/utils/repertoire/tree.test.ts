@@ -9,6 +9,7 @@ import {
   opponentMoves,
   isLineSaved,
   pruneUnreachable,
+  sansEndingWithUserMove,
   saveFromStart,
   saveLine,
   startKey,
@@ -132,5 +133,17 @@ describe('repertoire tree', () => {
     expect(isLineSaved(repertoire, [])).toBe(true)
     expect(isLineSaved(repertoire, ['e6', 'Nc3'])).toBe(true)
     expect(isLineSaved(repertoire, ['e6', 'Nf3'])).toBe(false)
+  })
+
+  it('keeps only the prefix that ends with the user move', () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+
+    expect(sansEndingWithUserMove(repertoire, ['Bf5'])).toEqual([])
+    expect(sansEndingWithUserMove(repertoire, ['e6', 'Nc3', 'Nf6'])).toEqual(['e6', 'Nc3'])
+    expect(sansEndingWithUserMove(repertoire, ['e6', 'Nc3'])).toEqual(['e6', 'Nc3'])
   })
 })

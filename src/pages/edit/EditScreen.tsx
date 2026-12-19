@@ -14,6 +14,7 @@ import {
   listUserPositions,
   opponentMoves,
   pruneUnreachable,
+  sansEndingWithUserMove,
   saveFromStart,
   startFen,
 } from '../../utils/repertoire/tree'
@@ -39,6 +40,7 @@ export function EditScreen({
   const fen = chess.fen()
   const key = positionKey(fen)
   const sans = line.slice(0, ply)
+  const savableSans = sansEndingWithUserMove(repertoire, sans)
 
   function showPly(nextLine: string[], nextPly: number) {
     const next = new Chess(startFen(repertoire))
@@ -154,9 +156,9 @@ export function EditScreen({
             </Button>
             <SaveButton
               label="Add line"
-              saved={isLineSaved(repertoire, sans)}
+              saved={isLineSaved(repertoire, savableSans)}
               onSave={() => {
-                saveFromStart(repertoire, sans)
+                saveFromStart(repertoire, savableSans)
                 pruneUnreachable(repertoire)
                 const nextCards = ensureCards(cards, listUserPositions(repertoire), Date.now())
                 onSave({ ...repertoire }, nextCards)

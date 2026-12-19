@@ -70,6 +70,17 @@ export function saveFromStart(repertoire: Repertoire, sans: string[]): void {
   }
 }
 
+export function sansEndingWithUserMove(repertoire: Repertoire, sans: string[]): string[] {
+  const chess = new Chess(startFen(repertoire))
+  let end = 0
+  for (const [index, san] of sans.entries()) {
+    const mover = sideToMove(chess.fen())
+    chess.move(san)
+    if (mover === repertoire.color) end = index + 1
+  }
+  return sans.slice(0, end)
+}
+
 export function isLineSaved(repertoire: Repertoire, sans: string[]): boolean {
   const chess = new Chess(startFen(repertoire))
   for (const san of sans) {
