@@ -1,6 +1,6 @@
 import { Burger, Button, Group, Title } from '@mantine/core'
 import { Link } from 'wouter'
-import { pagePath, type PageScreen } from '../utils/nav/routes'
+import { navTitle, pagePath, type PageScreen } from '../utils/nav/routes'
 import { ColorSchemeToggle } from './ColorSchemeToggle'
 
 const LINKS: Array<{ screen: PageScreen; label: string }> = [
@@ -28,7 +28,7 @@ export function TopNav({
       <Group gap="sm" wrap="nowrap">
         <Burger opened={navOpened} onClick={onToggleNav} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
         <Title order={1} size="h3">
-          Chess Openings Trainer
+          {navTitle(screen)}
         </Title>
       </Group>
       <Group gap="sm" wrap="nowrap" visibleFrom="sm">

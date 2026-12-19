@@ -8,7 +8,7 @@ import {
 import { useDisclosure } from '@mantine/hooks'
 import { Redirect, useLocation } from 'wouter'
 import { NavLinks, TopNav } from './ui/TopNav'
-import { pagePath, parsePagePath, type PageScreen } from './utils/nav/routes'
+import { pagePath, pageTitle, parsePagePath, type PageScreen } from './utils/nav/routes'
 import { EditScreen } from './pages/edit/EditScreen'
 import { ListScreen } from './pages/list/ListScreen'
 import { TrainScreen } from './pages/train/TrainScreen'
@@ -58,6 +58,10 @@ export default function App() {
     ? (repertoires.find((item) => item.id === page.id) ?? null)
     : null
   const active = routeRepertoire ?? repertoires[0] ?? null
+
+  useEffect(() => {
+    document.title = pageTitle(screen)
+  }, [screen])
 
   useEffect(() => {
     void (async () => {

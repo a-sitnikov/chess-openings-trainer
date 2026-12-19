@@ -11,7 +11,7 @@ describe('TopNav', () => {
   it('shows the app header with URL links for each page', () => {
     renderUi(<TopNav screen="list" repertoireId="rep-1" />)
 
-    expect(screen.getByRole('heading', { name: 'Chess Openings Trainer' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Chess Openings Trainer: Repertoires' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Repertoires' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Repertoires' })).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('link', { name: 'Create' })).not.toBeInTheDocument()
@@ -28,5 +28,11 @@ describe('TopNav', () => {
     expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'View' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Train' })).toBeDisabled()
+  })
+
+  it('shows the current page title in the nav heading', () => {
+    renderUi(<TopNav screen="edit" repertoireId="rep-1" />)
+
+    expect(screen.getByRole('heading', { name: 'Chess Openings Trainer: Edit' })).toBeInTheDocument()
   })
 })

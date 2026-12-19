@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pagePath, parsePagePath } from '../../../utils/nav/routes'
+import { navTitle, pagePath, pageTitle, parsePagePath } from '../../../utils/nav/routes'
 
 describe('page routes', () => {
   it('builds list and repertoire page paths', () => {
@@ -20,5 +20,19 @@ describe('page routes', () => {
   it('falls back to the list for unknown paths', () => {
     expect(parsePagePath('/missing')).toEqual({ screen: 'list', id: null })
     expect(parsePagePath('/create')).toEqual({ screen: 'list', id: null })
+  })
+
+  it('formats each page title as title - app name', () => {
+    expect(pageTitle('list')).toBe('Repertoires - Chess Openings Trainer')
+    expect(pageTitle('edit')).toBe('Edit - Chess Openings Trainer')
+    expect(pageTitle('view')).toBe('View - Chess Openings Trainer')
+    expect(pageTitle('train')).toBe('Train - Chess Openings Trainer')
+  })
+
+  it('formats the nav heading as app: title', () => {
+    expect(navTitle('list')).toBe('Chess Openings Trainer: Repertoires')
+    expect(navTitle('edit')).toBe('Chess Openings Trainer: Edit')
+    expect(navTitle('view')).toBe('Chess Openings Trainer: View')
+    expect(navTitle('train')).toBe('Chess Openings Trainer: Train')
   })
 })
