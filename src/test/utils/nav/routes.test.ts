@@ -38,10 +38,7 @@ describe('page routes', () => {
     expect(pageTitle('train')).toBe('Train - Chess Openings Trainer')
   })
 
-  it('formats the nav heading as app: title', () => {
-    expect(navTitle('list')).toBe('Chess Openings Trainer: Repertoires')
-    expect(navTitle('edit')).toBe('Chess Openings Trainer: Edit')
-    expect(navTitle('view')).toBe('Chess Openings Trainer: View')
-    expect(navTitle('train')).toBe('Chess Openings Trainer: Train')
+  it('uses the app name as the nav heading', () => {
+    expect(navTitle()).toBe('Chess Openings Trainer')
   })
 })

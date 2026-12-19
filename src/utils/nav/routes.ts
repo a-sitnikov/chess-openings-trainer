@@ -15,8 +15,8 @@ export function pageTitle(screen: PageScreen): string {
   return `${PAGE_TITLES[screen]} - ${APP_NAME}`
 }
 
-export function navTitle(screen: PageScreen): string {
-  return `${APP_NAME}: ${PAGE_TITLES[screen]}`
+export function navTitle(): string {
+  return APP_NAME
 }
 
 export function pagePath(screen: PageScreen, id?: string, sans: string[] = []): string {

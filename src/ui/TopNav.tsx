@@ -30,7 +30,7 @@ export function TopNav({
       <Group gap="sm" wrap="nowrap">
         <Burger opened={navOpened} onClick={onToggleNav} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
         <Title order={1} size="h3">
-          {navTitle(screen)}
+          {navTitle()}
         </Title>
       </Group>
       <Group gap="sm" wrap="nowrap" visibleFrom="sm">
