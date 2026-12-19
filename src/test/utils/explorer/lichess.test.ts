@@ -82,3 +82,118 @@ describe('lichess explorer cache', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('lichess explorer abort', () => {
+  afterEach(async () => {
+    vi.unstubAllGlobals()
+    resetExplorerCache()
+    await clearExplorerMoves()
+  })
+
+  function hangingFetch() {
+    return vi.fn((_url: string, init?: RequestInit) => {
+      return new Promise<{ ok: boolean; json: () => Promise<unknown> }>((_resolve, reject) => {
+        const signal = init?.signal
+        if (!signal) return
+        const abort = () => {
+          reject(new DOMException('The operation was aborted.', 'AbortError'))
+        }
+        if (signal.aborted) {
+          abort()
+          return
+        }
+        signal.addEventListener('abort', abort, { once: true })
+      })
+    })
+  }
+
+  it('aborts the network request when the only caller aborts', async () => {
+    const fetchMock = hangingFetch()
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+
+    const pending = fetchMostPlayed(START, controller.signal)
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    controller.abort()
+
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
+  })
+
+  it('keeps the shared request alive when one of two callers aborts', async () => {
+    let resolveFetch: ((value: { ok: boolean; json: () => Promise<unknown> }) => void) | undefined
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<{ ok: boolean; json: () => Promise<unknown> }>((resolve, reject) => {
+          const signal = init?.signal
+          signal?.addEventListener(
+            'abort',
+            () => {
+              reject(new DOMException('The operation was aborted.', 'AbortError'))
+            },
+            { once: true },
+          )
+          resolveFetch = resolve
+        }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const firstController = new AbortController()
+    const secondController = new AbortController()
+    const first = fetchMostPlayed(START, firstController.signal)
+    const second = fetchMostPlayed(START, secondController.signal)
+
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    firstController.abort()
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' })
+    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(false)
+
+    resolveFetch?.({
+      ok: true,
+      json: async () => ({ moves: [{ uci: 'e2e4', san: 'e4', white: 3 }] }),
+    })
+
+    await expect(second).resolves.toEqual([{ uci: 'e2e4', san: 'e4', games: 3 }])
+  })
+
+  it('does not cache a position after every caller aborts', async () => {
+    const fetchMock = hangingFetch()
+    vi.stubGlobal('fetch', fetchMock)
+    const first = new AbortController()
+    const second = new AbortController()
+
+    const pendingFirst = fetchMostPlayed(START, first.signal)
+    const pendingSecond = fetchMostPlayed(START, second.signal)
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    first.abort()
+    second.abort()
+    await expect(pendingFirst).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(pendingSecond).rejects.toMatchObject({ name: 'AbortError' })
+
+    const retryFetch = mockExplorer([{ uci: 'e2e4', san: 'e4', white: 3 }])
+    vi.stubGlobal('fetch', retryFetch)
+    await expect(fetchMostPlayed(START)).resolves.toEqual([{ uci: 'e2e4', san: 'e4', games: 3 }])
+    expect(retryFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not start a network request when the signal is already aborted', async () => {
+    const fetchMock = mockExplorer([{ uci: 'e2e4', san: 'e4', white: 3 }])
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+    controller.abort()
+
+    await expect(fetchMostPlayed(START, controller.signal)).rejects.toMatchObject({
+      name: 'AbortError',
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

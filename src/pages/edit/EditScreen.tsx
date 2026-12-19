@@ -7,6 +7,7 @@ import { SaveButton } from '../../ui/SaveButton'
 import { positionKey } from '../../utils/chess/position'
 import { ENGINE_NAME, getEngine } from '../../utils/engine/stockfish'
 import type { RankedMove } from '../../utils/engine/types'
+import { isAbortError } from '../../utils/error'
 import { fetchMostPlayed, type ExplorerMove } from '../../utils/explorer/lichess'
 import {
   acceptedMoves,
@@ -77,28 +78,30 @@ export function EditScreen({
   }
 
   useEffect(() => {
-    let cancelled = false
+    const controller = new AbortController()
     setExplorerBusy(true)
     setRankedMoves([])
     setExplorerMoves([])
 
     void engine.rankMoves(fen, 5).then((moves) => {
-      if (!cancelled) setRankedMoves(moves)
+      if (!controller.signal.aborted) setRankedMoves(moves)
     })
 
-    void fetchMostPlayed(fen)
+    void fetchMostPlayed(fen, controller.signal)
       .then((moves) => {
-        if (!cancelled) setExplorerMoves(moves)
+        if (!controller.signal.aborted) setExplorerMoves(moves)
       })
-      .catch(() => {
-        if (!cancelled) setExplorerMoves([])
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        if (isAbortError(error)) return
+        setExplorerMoves([])
       })
       .finally(() => {
-        if (!cancelled) setExplorerBusy(false)
+        if (!controller.signal.aborted) setExplorerBusy(false)
       })
 
     return () => {
-      cancelled = true
+      controller.abort()
     }
   }, [engine, fen])
 
