@@ -3,7 +3,10 @@ import { Chessground } from '@lichess-org/chessground'
 import type { Api } from '@lichess-org/chessground/api'
 import type { Key } from '@lichess-org/chessground/types'
 import type { Color } from '../chess/position'
+import { glyphToSvg } from '@lichess-org/chessground/glyph'
 import { legalDests, sanFromSquares, sideToMove } from '../chess/position'
+
+const puzzleSuccessSvg = glyphToSvg(1)['✓']!(0)
 
 interface BoardProps {
   fen: string
@@ -13,6 +16,7 @@ interface BoardProps {
   hintSquares?: string[]
   solveMoves?: Array<{ from: string; to: string }>
   arrows?: Array<{ from: string; to: string }>
+  successSquare?: string
   viewOnly?: boolean
   mini?: boolean
   onMove?: (san: string) => void
@@ -26,6 +30,7 @@ export function Board({
   hintSquares = [],
   solveMoves = [],
   arrows = [],
+  successSquare,
   viewOnly = false,
   mini = false,
   onMove,
@@ -88,10 +93,19 @@ export function Board({
             dest: move.to as Key,
             brush: 'green',
           })),
+          ...(successSquare
+            ? [
+                {
+                  orig: successSquare as Key,
+                  brush: '',
+                  customSvg: { html: puzzleSuccessSvg },
+                },
+              ]
+            : []),
         ],
       },
     })
-  }, [fen, orientation, movableColor, lastMove, hintSquares, solveMoves, arrows, viewOnly, onMove, mini])
+  }, [fen, orientation, movableColor, lastMove, hintSquares, solveMoves, arrows, successSquare, viewOnly, onMove, mini])
 
   return (
     <div className={mini ? 'board-wrap mini' : 'board-wrap'}>

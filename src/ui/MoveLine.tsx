@@ -18,13 +18,12 @@ export function MoveLine({
         const index = start + offset
         const moveNo = Math.floor(index / 2) + 1
         const white = index % 2 === 0
-        const spaced = truncated
         return (
           <span key={`${index}-${san}`}>
             {offset > 0 ? ' ' : null}
             {white ? (
               <>
-                <span className="move-no">{spaced ? `${moveNo}. ` : `${moveNo}.`}</span>
+                <span className="move-no">{`${moveNo}. `}</span>
                 <span className="move-san">{san}</span>
               </>
             ) : (

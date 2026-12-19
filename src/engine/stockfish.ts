@@ -1,6 +1,8 @@
 import { Chess } from 'chess.js'
 import type { EngineApi, RankedMove } from './types'
 
+export const ENGINE_NAME = 'Stockfish'
+
 interface Pending {
   kind: 'best' | 'rank'
   fen: string

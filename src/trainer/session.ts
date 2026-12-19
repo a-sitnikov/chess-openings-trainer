@@ -30,6 +30,7 @@ export interface TrainerState {
   awaitingReplay: boolean
   failedRetry: boolean
   lastOpponentSan: string | null
+  lastMove: [string, string] | null
   targetKey: string | null
   hintSquares: string[]
   solveMoves: Array<{ from: string; to: string }>
@@ -89,11 +90,14 @@ export class TrainerSession {
       awaitingReplay: this.awaitingReplay,
       failedRetry: this.failedRetry,
       lastOpponentSan: this.lastOpponentSan,
+      lastMove: lastMoveSquares(this.chess),
       targetKey: this.targetKey,
       hintSquares: this.hintSquares,
       solveMoves: this.solveMoves,
       lineComplete: this.lineComplete,
-      dueLeft: this.queue.length,
+      dueLeft: this.drillAllBranches
+        ? Object.values(this.cards).filter((card) => card.dueAt <= this.now()).length
+        : this.queue.length,
     }
   }
 
@@ -131,9 +135,7 @@ export class TrainerSession {
     this.hintSquares = []
     this.solveMoves = []
 
-    if (key === this.targetKey) {
-      this.gradeTarget(key)
-    }
+    this.gradeTarget(key)
 
     this.awaitingReplay = false
     const nextKey = positionKey(this.chess.fen())
@@ -185,6 +187,7 @@ export class TrainerSession {
     if (sideToMove(this.chess.fen()) !== this.repertoire.color) {
       await this.playOpponent()
     }
+    this.completeIfNoUserMoves()
     return this.getState()
   }
 
@@ -246,7 +249,8 @@ export class TrainerSession {
     const saved = opponentMoves(this.repertoire, key)
     const used = this.usedOpponent.get(key) ?? new Set<string>()
     const remaining = saved.filter((san) => !used.has(san))
-    let san: string | null = remaining[0] ?? null
+    if (remaining.length === 0 && saved.length > 0) used.clear()
+    let san: string | null = (remaining[0] ?? saved[0]) ?? null
 
     if (!san && saved.length === 0) {
       const uci = await this.engine.bestMove(this.chess.fen())
@@ -272,6 +276,20 @@ export class TrainerSession {
       this.failedRetry || this.usedHelp ? gradeAgain(card, this.now()) : gradeGood(card, this.now())
   }
 
+  private completeIfNoUserMoves(): void {
+    if (this.lineComplete) return
+    if (this.reachedLimit()) {
+      this.lineComplete = true
+      this.message = 'Line complete'
+      return
+    }
+    if (sideToMove(this.chess.fen()) !== this.repertoire.color) return
+    if (acceptedMoves(this.repertoire, positionKey(this.chess.fen())).length === 0) {
+      this.lineComplete = true
+      this.message = 'Line complete'
+    }
+  }
+
   private reachedLimit(): boolean {
     return fullmoveNumber(this.chess.fen()) > this.repertoire.n
   }
@@ -286,6 +304,12 @@ export class TrainerSession {
     this.lineComplete = false
     this.message = ''
   }
+}
+
+function lastMoveSquares(chess: Chess): [string, string] | null {
+  const history = chess.history({ verbose: true })
+  const last = history[history.length - 1]
+  return last ? [last.from, last.to] : null
 }
 
 export { startKey }

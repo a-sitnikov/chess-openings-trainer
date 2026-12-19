@@ -6,14 +6,15 @@ import { MoveLine } from './ui/MoveLine'
 import { SaveButton } from './ui/SaveButton'
 import { TopNav } from './ui/TopNav'
 import { pagePath, parsePagePath, type PageScreen } from './nav/routes'
-import { arrowsForSans, positionKey } from './chess/position'
-import { getEngine } from './engine/stockfish'
+import { arrowsForSans, lastMoveSquares, positionKey } from './chess/position'
+import { ENGINE_NAME, getEngine } from './engine/stockfish'
 import type { RankedMove } from './engine/types'
 import { fetchMostPlayed, type ExplorerMove } from './explorer/lichess'
 import {
   acceptedMoves,
   createRepertoire,
   findPath,
+  isLineSaved,
   listUserPositions,
   opponentMoves,
   pruneUnreachable,
@@ -21,7 +22,6 @@ import {
   startFen,
 } from './repertoire/tree'
 import type { Repertoire } from './repertoire/types'
-import { CreateSession, type OpponentSource } from './create/session'
 import { TrainerSession } from './trainer/session'
 import { ensureCards, type SrsCard } from './srs/schedule'
 import {
@@ -118,7 +118,7 @@ export default function App() {
       n,
     })
     persist([repertoire, ...repertoires])
-    open(repertoire.id, 'create')
+    open(repertoire.id, 'edit')
   }
 
   return (
@@ -134,6 +134,10 @@ export default function App() {
       {ready && location !== '/' && screen === 'list' && <Redirect to="/" />}
 
       {ready && page.id && !routeRepertoire && <Redirect to="/" />}
+
+      {ready && location.startsWith('/create/') && page.id && routeRepertoire && (
+        <Redirect to={pagePath('edit', page.id)} />
+      )}
 
       {ready && screen === 'list' && location === '/' && (
         <ListScreen
@@ -152,19 +156,6 @@ export default function App() {
           onDelete={(id) => {
             persist(repertoires.filter((item) => item.id !== id))
             if (page.id === id) setLocation('/')
-          }}
-        />
-      )}
-
-      {ready && routeRepertoire && screen === 'create' && (
-        <CreateScreen
-          repertoire={routeRepertoire}
-          cards={cardsByRep[routeRepertoire.id] ?? {}}
-          onSave={(repertoire, cards) => {
-            persist(
-              repertoires.map((item) => (item.id === repertoire.id ? repertoire : item)),
-              { ...cardsByRep, [repertoire.id]: cards },
-            )
           }}
         />
       )}
@@ -203,7 +194,7 @@ export default function App() {
   )
 }
 
-function ListScreen(props: {
+export function ListScreen(props: {
   repertoires: Repertoire[]
   cardsByRep: Record<string, Record<string, SrsCard>>
   name: string
@@ -254,9 +245,6 @@ function ListScreen(props: {
                 </div>
               </div>
               <div className="row">
-                <button type="button" onClick={() => props.onOpen(repertoire.id, 'create')}>
-                  Create
-                </button>
                 <button type="button" onClick={() => props.onOpen(repertoire.id, 'edit')}>
                   Edit
                 </button>
@@ -266,188 +254,21 @@ function ListScreen(props: {
                 <button className="primary" type="button" onClick={() => props.onOpen(repertoire.id, 'train')}>
                   Train
                 </button>
-                <button className="danger" type="button" onClick={() => props.onDelete(repertoire.id)}>
+                <button
+                  className="danger"
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm(`Delete ${repertoire.name}?`)) {
+                      props.onDelete(repertoire.id)
+                    }
+                  }}
+                >
                   Delete
                 </button>
               </div>
             </div>
           )
         })}
-      </div>
-    </div>
-  )
-}
-
-function CreateScreen({
-  repertoire,
-  cards,
-  onSave,
-}: {
-  repertoire: Repertoire
-  cards: Record<string, SrsCard>
-  onSave: (repertoire: Repertoire, cards: Record<string, SrsCard>) => void
-}) {
-  const engine = useMemo(() => getEngine(), [])
-  const [source, setSource] = useState<OpponentSource>('engine')
-  const [session] = useState(
-    () =>
-      new CreateSession({
-        repertoire,
-        cards,
-        source: 'engine',
-        engine,
-        explorer: { mostPlayed: fetchMostPlayed },
-      }),
-  )
-  const [state, setState] = useState(session.getState())
-  const [busy, setBusy] = useState(true)
-  const [explorerMoves, setExplorerMoves] = useState<ExplorerMove[]>([])
-  const [explorerBusy, setExplorerBusy] = useState(true)
-
-  useEffect(() => {
-    void session.start().then((next) => {
-      setState(next)
-      setBusy(false)
-    })
-  }, [session])
-
-  useEffect(() => {
-    let cancelled = false
-    setExplorerBusy(true)
-    setExplorerMoves([])
-    void fetchMostPlayed(state.fen)
-      .then((moves) => {
-        if (!cancelled) setExplorerMoves(moves)
-      })
-      .catch(() => {
-        if (!cancelled) setExplorerMoves([])
-      })
-      .finally(() => {
-        if (!cancelled) setExplorerBusy(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [state.fen])
-
-  async function playUser(san: string) {
-    session.playUser(san)
-    setState(session.getState())
-    setBusy(true)
-    const after = await session.playOpponent()
-    setState(after)
-    setBusy(false)
-  }
-
-  return (
-    <div className="layout">
-      <Board
-        fen={state.fen}
-        orientation={repertoire.color}
-        movableColor={repertoire.color}
-        onMove={(san) => {
-          void playUser(san)
-        }}
-      />
-      <div className="panel">
-        <div className="row">
-          <button
-            type="button"
-            className={source === 'engine' ? 'primary' : ''}
-            onClick={() => {
-              setSource('engine')
-              session.setSource('engine')
-            }}
-          >
-            Engine
-          </button>
-          <button
-            type="button"
-            className={source === 'lichess' ? 'primary' : ''}
-            onClick={() => {
-              setSource('lichess')
-              session.setSource('lichess')
-            }}
-          >
-            Lichess
-          </button>
-        </div>
-        <MoveLine sans={[...repertoire.startSans, ...state.sans]} />
-        <div className="status">{busy ? 'Engine thinking…' : state.message}</div>
-        <div className="chips">
-          {state.rankedMoves.map((move) => (
-            <button
-              key={move.uci}
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                void playUser(move.san)
-              }}
-            >
-              {move.rank}. {move.san} {move.evalText}
-            </button>
-          ))}
-        </div>
-        <div className="muted">Lichess</div>
-        <div className="chips">
-          {explorerBusy ? (
-            <Spinner label="Loading Lichess moves" />
-          ) : (
-            explorerMoves.map((move) => (
-              <button
-                key={move.uci}
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  if (state.userTurn) {
-                    void playUser(move.san)
-                    return
-                  }
-                  setBusy(true)
-                  void session.playOpponent(move.san).then((after) => {
-                    setState(after)
-                    setBusy(false)
-                  })
-                }}
-              >
-                {move.san} · {move.games}
-              </button>
-            ))
-          )}
-        </div>
-        <div className="row">
-          <button
-            type="button"
-            onClick={() => {
-              setBusy(true)
-              void session.back().then((after) => {
-                setState(after)
-                setBusy(false)
-              })
-            }}
-          >
-            Back
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setBusy(true)
-              void session.playOpponent().then((after) => {
-                setState(after)
-                setBusy(false)
-              })
-            }}
-          >
-            Opponent move
-          </button>
-          <SaveButton
-            onSave={() => {
-              const next = session.save()
-              onSave(repertoire, session.getCards())
-              setState(next)
-            }}
-          />
-        </div>
       </div>
     </div>
   )
@@ -539,7 +360,7 @@ function EditScreen({
           Rank {cards[key]?.rank ?? '—'} · saved {acceptedMoves(repertoire, key).concat(opponentMoves(repertoire, key)).join(', ') || 'none'}
         </div>
         <div className="muted">Best moves</div>
-        <div className="muted">Engine</div>
+        <div className="muted">{ENGINE_NAME}</div>
         <div className="chips engine">
           {rankedMoves.map((move) => (
             <button key={move.uci} type="button" onClick={() => playSan(move.san)}>
@@ -567,7 +388,8 @@ function EditScreen({
             Forward
           </button>
           <SaveButton
-            label="Save line"
+            label="Add line"
+            saved={isLineSaved(repertoire, sans)}
             onSave={() => {
               saveFromStart(repertoire, sans)
               pruneUnreachable(repertoire)
@@ -622,6 +444,7 @@ function ViewScreen({
                 orientation={repertoire.color}
                 viewOnly
                 mini
+                lastMove={lastMoveSquares(lineSans)}
                 arrows={arrowsForSans(node?.fen ?? startFen(repertoire), acceptedMoves(repertoire, key))}
               />
               {lineSans.length > 0 ? (
@@ -651,7 +474,7 @@ function ViewScreen({
   )
 }
 
-function TrainScreen({
+export function TrainScreen({
   repertoire,
   cards,
   stats,
@@ -675,6 +498,7 @@ function TrainScreen({
         cards: prepared,
         now: () => Date.now(),
         engine,
+        drillAllBranches: true,
       }),
   )
   const [state, setState] = useState(session.getState())
@@ -691,8 +515,7 @@ function TrainScreen({
   async function afterCorrect(nextStats = localStats) {
     const current = session.getState()
     if (current.lineComplete) {
-      const next = await session.nextBranch()
-      setState(next)
+      setState(current)
       persist(nextStats)
       return
     }
@@ -707,8 +530,11 @@ function TrainScreen({
         fen={state.fen || startFen(repertoire)}
         orientation={repertoire.color}
         movableColor={repertoire.color}
+        lastMove={state.lastMove ?? undefined}
         hintSquares={state.hintSquares}
         solveMoves={state.solveMoves}
+        successSquare={state.lineComplete ? state.lastMove?.[1] : undefined}
+        viewOnly={state.lineComplete}
         onMove={(san) => {
           const result = session.playUserMove(san)
           setState(result)
@@ -736,6 +562,7 @@ function TrainScreen({
         <div className="row">
           <button
             type="button"
+            disabled={state.lineComplete}
             onClick={() => {
               const next = session.hint()
               setState(next)
@@ -748,6 +575,7 @@ function TrainScreen({
           </button>
           <button
             type="button"
+            disabled={state.lineComplete}
             onClick={() => {
               const next = session.solve()
               setState(next)

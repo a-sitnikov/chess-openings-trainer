@@ -4,7 +4,6 @@ import { pagePath, parsePagePath } from './routes'
 describe('page routes', () => {
   it('builds list and repertoire page paths', () => {
     expect(pagePath('list')).toBe('/')
-    expect(pagePath('create', 'rep-1')).toBe('/create/rep-1')
     expect(pagePath('edit', 'rep-1')).toBe('/edit/rep-1')
     expect(pagePath('view', 'rep-1')).toBe('/view/rep-1')
     expect(pagePath('train', 'rep-1')).toBe('/train/rep-1')
@@ -12,7 +11,7 @@ describe('page routes', () => {
 
   it('parses list and repertoire page paths', () => {
     expect(parsePagePath('/')).toEqual({ screen: 'list', id: null })
-    expect(parsePagePath('/create/rep-1')).toEqual({ screen: 'create', id: 'rep-1' })
+    expect(parsePagePath('/create/rep-1')).toEqual({ screen: 'edit', id: 'rep-1' })
     expect(parsePagePath('/edit/rep-1')).toEqual({ screen: 'edit', id: 'rep-1' })
     expect(parsePagePath('/view/rep-1')).toEqual({ screen: 'view', id: 'rep-1' })
     expect(parsePagePath('/train/rep-1')).toEqual({ screen: 'train', id: 'rep-1' })

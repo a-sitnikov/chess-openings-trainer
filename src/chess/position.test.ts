@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { arrowsForSans, formatLastMoves, formatMoveList } from './position'
+import { arrowsForSans, formatLastMoves, formatMoveList, lastMoveSquares } from './position'
 
 function fenAfter(sans: string[]): string {
   const chess = new Chess()
@@ -10,7 +10,7 @@ function fenAfter(sans: string[]): string {
 
 describe('formatMoveList', () => {
   it('adds move numbers in standard notation', () => {
-    expect(formatMoveList(['d4', 'd5', 'c4', 'e6'])).toBe('1.d4 d5 2.c4 e6')
+    expect(formatMoveList(['d4', 'd5', 'c4', 'e6'])).toBe('1. d4 d5 2. c4 e6')
   })
 })
 
@@ -25,7 +25,7 @@ describe('formatLastMoves', () => {
   })
 
   it('shows the full line when there are six or fewer half-moves', () => {
-    expect(formatLastMoves(['d4', 'd5', 'c4', 'e6'])).toBe('1.d4 d5 2.c4 e6')
+    expect(formatLastMoves(['d4', 'd5', 'c4', 'e6'])).toBe('1. d4 d5 2. c4 e6')
   })
 })
 
@@ -37,5 +37,12 @@ describe('arrowsForSans', () => {
       { from: 'g1', to: 'f3' },
       { from: 'e2', to: 'e4' },
     ])
+  })
+})
+
+describe('lastMoveSquares', () => {
+  it('returns the from and to squares of the previous opponent move', () => {
+    expect(lastMoveSquares(['d4', 'd5', 'c4', 'e6'])).toEqual(['e7', 'e6'])
+    expect(lastMoveSquares(['d4', 'd5', 'c4', 'dxc4'])).toEqual(['d5', 'c4'])
   })
 })

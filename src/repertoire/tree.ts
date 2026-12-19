@@ -71,6 +71,16 @@ export function saveFromStart(repertoire: Repertoire, sans: string[]): void {
   }
 }
 
+export function isLineSaved(repertoire: Repertoire, sans: string[]): boolean {
+  const chess = new Chess(startFen(repertoire))
+  for (const san of sans) {
+    const node = repertoire.nodes[positionKey(chess.fen())]
+    if (!node?.moves[san]) return false
+    chess.move(san)
+  }
+  return true
+}
+
 export function reachableKeys(repertoire: Repertoire): Set<string> {
   const start = startKey(repertoire)
   const seen = new Set<string>([start])

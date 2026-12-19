@@ -49,7 +49,7 @@ export function applySans(sans: string[]): Chess {
 
 export function formatMoveList(sans: string[]): string {
   return sans
-    .map((san, index) => (index % 2 === 0 ? `${Math.floor(index / 2) + 1}.${san}` : san))
+    .map((san, index) => (index % 2 === 0 ? `${Math.floor(index / 2) + 1}. ${san}` : san))
     .join(' ')
 }
 
@@ -61,7 +61,7 @@ export function formatLastMoves(sans: string[], count = 6): string {
       const index = start + offset
       const moveNo = Math.floor(index / 2) + 1
       if (start === 0) {
-        return index % 2 === 0 ? `${moveNo}.${san}` : san
+        return index % 2 === 0 ? `${moveNo}. ${san}` : san
       }
       if (index % 2 === 0) return `${moveNo}. ${san}`
       return san
@@ -103,4 +103,11 @@ export function moveFromSan(fen: string, san: string): { from: string; to: strin
 
 export function arrowsForSans(fen: string, sans: string[]): Array<{ from: string; to: string }> {
   return sans.map((san) => moveFromSan(fen, san))
+}
+
+export function lastMoveSquares(sans: string[]): [string, string] | undefined {
+  if (sans.length === 0) return undefined
+  const chess = applySans(sans.slice(0, -1))
+  const move = chess.move(sans[sans.length - 1]!)
+  return [move.from, move.to]
 }

@@ -3,7 +3,6 @@ import { pagePath, type PageScreen } from '../nav/routes'
 
 const LINKS: Array<{ screen: PageScreen; label: string }> = [
   { screen: 'list', label: 'Repertoires' },
-  { screen: 'create', label: 'Create' },
   { screen: 'edit', label: 'Edit' },
   { screen: 'view', label: 'View' },
   { screen: 'train', label: 'Train' },
@@ -18,7 +17,7 @@ export function TopNav({
 }) {
   return (
     <header className="topbar">
-      <h1>Openings Trainer</h1>
+      <h1>Chess Openings Trainer</h1>
       <nav className="topnav" aria-label="Main">
         {LINKS.map((link) => {
           const active = screen === link.screen

@@ -7,6 +7,8 @@ import {
   findPath,
   listUserPositions,
   opponentMoves,
+  isLineSaved,
+  pruneUnreachable,
   saveFromStart,
   saveLine,
   startKey,
@@ -102,5 +104,39 @@ describe('repertoire tree', () => {
     expect(acceptedMoves(repertoire, afterE6)).toEqual(['Nc3'])
     expect(acceptedMoves(repertoire, afterNf6)).toEqual(['Nf3'])
     expect(listUserPositions(repertoire).sort()).toEqual([afterE6, afterNf6].sort())
+  })
+
+  it('adds a new editor line without removing earlier positions', () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+      n: 10,
+    })
+
+    saveFromStart(repertoire, ['e6', 'Nc3'])
+    saveFromStart(repertoire, ['c6', 'Nc3'])
+    pruneUnreachable(repertoire)
+
+    const afterE6 = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    const afterC6 = positionKey(fenAfter(['d4', 'd5', 'c4', 'c6']))
+
+    expect(acceptedMoves(repertoire, afterE6)).toEqual(['Nc3'])
+    expect(acceptedMoves(repertoire, afterC6)).toEqual(['Nc3'])
+    expect(listUserPositions(repertoire).sort()).toEqual([afterE6, afterC6].sort())
+  })
+
+  it('reports whether the current editor line is already saved', () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+      n: 10,
+    })
+    saveFromStart(repertoire, ['e6', 'Nc3'])
+
+    expect(isLineSaved(repertoire, [])).toBe(true)
+    expect(isLineSaved(repertoire, ['e6', 'Nc3'])).toBe(true)
+    expect(isLineSaved(repertoire, ['e6', 'Nf3'])).toBe(false)
   })
 })

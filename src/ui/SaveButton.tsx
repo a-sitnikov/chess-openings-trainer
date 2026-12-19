@@ -3,31 +3,35 @@ import { useState } from 'react'
 export function SaveButton({
   label = 'Save',
   onSave,
+  saved: savedProp,
 }: {
   label?: string
   onSave: () => void
+  saved?: boolean
 }) {
-  const [saved, setSaved] = useState(false)
+  const [clicked, setClicked] = useState(false)
+  const editor = savedProp !== undefined
+  const saved = editor ? savedProp : clicked
+
+  if (editor && saved) {
+    return (
+      <button type="button" disabled>
+        Saved
+      </button>
+    )
+  }
 
   return (
-    <span className="save-wrap">
-      <button
-        className={saved ? 'primary active' : 'primary'}
-        type="button"
-        style={{ cursor: 'pointer' }}
-        title={saved ? 'saved' : undefined}
-        onClick={() => {
-          onSave()
-          setSaved(true)
-        }}
-      >
-        {label}
-      </button>
-      {saved ? (
-        <span className="save-tooltip" role="tooltip">
-          saved
-        </span>
-      ) : null}
-    </span>
+    <button
+      className={saved ? 'primary active' : 'primary'}
+      type="button"
+      style={{ cursor: 'pointer' }}
+      onClick={() => {
+        onSave()
+        if (!editor) setClicked(true)
+      }}
+    >
+      {label}
+    </button>
   )
 }
