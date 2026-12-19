@@ -1,0 +1,329 @@
+@import '@lichess-org/chessground/assets/chessground.base.css';
+@import '@lichess-org/chessground/assets/chessground.brown.css';
+@import '@lichess-org/chessground/assets/chessground.cburnett.css';
+
+:root {
+  color: #bababa;
+  background: #161512;
+  font-family: 'Noto Sans', 'Segoe UI', sans-serif;
+  line-height: 1.4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: #161512;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  background: #3c3934;
+  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+button:active {
+  background: #2f2c28;
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.primary {
+  background: #629924;
+  cursor: pointer;
+}
+
+button.primary:active,
+button.primary.active {
+  background: #3f6b16;
+  box-shadow: inset 0 0 0 2px #b6e07a;
+}
+
+.save-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.save-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  background: #161512;
+  color: #fff;
+  border: 1px solid #629924;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+button.danger {
+  background: #c33;
+}
+
+input,
+select {
+  background: #262421;
+  color: #fff;
+  border: 1px solid #3c3934;
+  border-radius: 4px;
+  padding: 8px;
+}
+
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: -16px -16px 16px;
+  padding: 12px 16px;
+  background: #262421;
+  border-bottom: 1px solid #3c3934;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 22px;
+  color: #fff;
+}
+
+.topnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topnav a {
+  display: inline-block;
+  background: #3c3934;
+  color: #fff;
+  border-radius: 4px;
+  padding: 8px 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.topnav a:active {
+  background: #2f2c28;
+  transform: translateY(1px);
+}
+
+.topnav a.active,
+.topnav button.active {
+  background: #3f6b16;
+  box-shadow: inset 0 0 0 2px #b6e07a;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 560px) minmax(280px, 1fr);
+  gap: 16px;
+}
+
+.board-wrap {
+  width: min(100%, 560px);
+  aspect-ratio: 1;
+}
+
+.board-wrap.mini {
+  width: 100%;
+}
+
+.view-title {
+  margin-bottom: 12px;
+}
+
+.board-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.board-card {
+  flex: 0 0 calc((100% - 48px) / 4);
+  max-width: calc((100% - 48px) / 4);
+  min-width: 0;
+  background: #262421;
+  border-radius: 6px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #3c3934;
+  color: #fff;
+  font-size: 13px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #8b8987;
+  font-size: 13px;
+}
+
+.cg-wrap {
+  width: 100%;
+  height: 100%;
+}
+
+.panel {
+  background: #262421;
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.muted {
+  color: #8b8987;
+}
+
+.move-no {
+  color: #bababa;
+}
+
+.move-san {
+  color: #d8d6d3;
+}
+
+.muted .move-no {
+  color: #8b8987;
+}
+
+.muted .move-san {
+  color: #b4b2af;
+}
+
+.status {
+  min-height: 24px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.status.wrong {
+  color: #e08080;
+}
+
+.list,
+.moves {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips.engine {
+  min-height: 24px;
+  align-items: center;
+}
+
+.chips button {
+  width: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #3c3934;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #3c3934;
+  border-top-color: #bababa;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.card,
+.move-row {
+  background: #302e2b;
+  border-radius: 4px;
+  padding: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+.move-row button {
+  background: transparent;
+  padding: 0;
+  color: #fff;
+}
+
+@media (max-width: 1100px) {
+  .board-card {
+    flex-basis: calc((100% - 32px) / 3);
+    max-width: calc((100% - 32px) / 3);
+  }
+}
+
+@media (max-width: 860px) {
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .board-card {
+    flex-basis: calc((100% - 16px) / 2);
+    max-width: calc((100% - 16px) / 2);
+  }
+}

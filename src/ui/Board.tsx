@@ -1,0 +1,101 @@
+import { useEffect, useRef } from 'react'
+import { Chessground } from '@lichess-org/chessground'
+import type { Api } from '@lichess-org/chessground/api'
+import type { Key } from '@lichess-org/chessground/types'
+import type { Color } from '../chess/position'
+import { legalDests, sanFromSquares, sideToMove } from '../chess/position'
+
+interface BoardProps {
+  fen: string
+  orientation: Color
+  movableColor?: Color | 'both'
+  lastMove?: [string, string]
+  hintSquares?: string[]
+  solveMoves?: Array<{ from: string; to: string }>
+  arrows?: Array<{ from: string; to: string }>
+  viewOnly?: boolean
+  mini?: boolean
+  onMove?: (san: string) => void
+}
+
+export function Board({
+  fen,
+  orientation,
+  movableColor,
+  lastMove,
+  hintSquares = [],
+  solveMoves = [],
+  arrows = [],
+  viewOnly = false,
+  mini = false,
+  onMove,
+}: BoardProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  const apiRef = useRef<Api | null>(null)
+
+  useEffect(() => {
+    if (!ref.current) return
+    apiRef.current = Chessground(ref.current, {
+      fen,
+      orientation,
+      animation: { enabled: !mini, duration: 200 },
+      coordinates: !mini,
+    })
+    return () => {
+      apiRef.current?.destroy()
+      apiRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const api = apiRef.current
+    if (!api) return
+    const turn = sideToMove(fen)
+    const dests = legalDests(fen)
+    const color = movableColor ?? turn
+    api.set({
+      fen,
+      orientation,
+      turnColor: turn,
+      lastMove: lastMove as Key[] | undefined,
+      viewOnly,
+      animation: { enabled: !mini, duration: 200 },
+      coordinates: !mini,
+      movable: {
+        free: false,
+        color: viewOnly ? undefined : color,
+        dests: dests as Map<Key, Key[]>,
+        showDests: true,
+        events: {
+          after: (orig, dest) => {
+            const san = sanFromSquares(fen, orig, dest)
+            if (san) onMove?.(san)
+          },
+        },
+      },
+      drawable: {
+        enabled: true,
+        visible: true,
+        autoShapes: [
+          ...hintSquares.map((square) => ({ orig: square as Key, brush: 'green' })),
+          ...solveMoves.map((move) => ({
+            orig: move.from as Key,
+            dest: move.to as Key,
+            brush: 'paleGreen',
+          })),
+          ...arrows.map((move) => ({
+            orig: move.from as Key,
+            dest: move.to as Key,
+            brush: 'green',
+          })),
+        ],
+      },
+    })
+  }, [fen, orientation, movableColor, lastMove, hintSquares, solveMoves, arrows, viewOnly, onMove, mini])
+
+  return (
+    <div className={mini ? 'board-wrap mini' : 'board-wrap'}>
+      <div ref={ref} className="cg-wrap" />
+    </div>
+  )
+}

@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest'
+import { Chess } from 'chess.js'
+import { addMove, createRepertoire, saveLine } from '../repertoire/tree'
+import { createCard } from '../srs/schedule'
+import { TrainerSession } from './session'
+import { positionKey } from '../chess/position'
+
+function fenAfter(sans: string[]): string {
+  const chess = new Chess()
+  for (const san of sans) chess.move(san)
+  return chess.fen()
+}
+
+function qgRepertoire() {
+  const repertoire = createRepertoire({
+    name: "Queen's Gambit",
+    color: 'white',
+    startSans: ['d4', 'd5', 'c4'],
+    n: 6,
+  })
+  saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
+  addMove(repertoire, fenAfter(['d4', 'd5', 'c4', 'e6']), 'Nf3')
+  saveLine(repertoire, ['d4', 'd5', 'c4', 'c6', 'Nc3'])
+  return repertoire
+}
+
+describe('trainer session', () => {
+  it('accepts any saved move at a position', async () => {
+    const repertoire = qgRepertoire()
+    const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    const session = new TrainerSession({
+      repertoire,
+      cards: { [target]: createCard(target, 0) },
+      now: () => 0,
+      engine: { bestMove: async () => 'g8f6', rankMoves: async () => [] },
+    })
+
+    await session.start()
+    const afterWrongSetup = session.getState()
+    expect(afterWrongSetup.fenKey).toBe(target)
+
+    const result = session.playUserMove('Nf3')
+    expect(result.lastResult).toBe('correct')
+    expect(result.message).not.toBe('Wrong move')
+  })
+
+  it('marks a non-repertoire move wrong and requires a replay', async () => {
+    const repertoire = qgRepertoire()
+    const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    const session = new TrainerSession({
+      repertoire,
+      cards: { [target]: createCard(target, 0) },
+      now: () => 0,
+      engine: { bestMove: async () => 'g8f6', rankMoves: async () => [] },
+    })
+
+    await session.start()
+    const wrong = session.playUserMove('e4')
+    expect(wrong.message).toBe('Wrong move')
+    expect(wrong.fenKey).toBe(target)
+    expect(wrong.awaitingReplay).toBe(true)
+
+    session.hint()
+    const solved = session.playUserMove('Nc3')
+    expect(solved.failedRetry).toBe(true)
+    expect(session.getCards()[target]?.rank).toBe(0)
+    expect(session.getCards()[target]?.lapses).toBe(1)
+  })
+
+  it('uses unused saved opponent replies that share the prefix', async () => {
+    const repertoire = qgRepertoire()
+    const session = new TrainerSession({
+      repertoire,
+      cards: {},
+      now: () => 0,
+      engine: { bestMove: async () => 'b8c6', rankMoves: async () => [] },
+      drillAllBranches: true,
+    })
+
+    const first = await session.start()
+    expect(['e6', 'c6']).toContain(first.lastOpponentSan)
+
+    session.playUserMove('Nc3')
+    const second = await session.nextBranch()
+    expect(['e6', 'c6']).toContain(second.lastOpponentSan)
+    expect(second.lastOpponentSan).not.toBe(first.lastOpponentSan)
+  })
+})
