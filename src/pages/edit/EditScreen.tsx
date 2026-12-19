@@ -4,16 +4,16 @@ import { Button, Group, Loader, Paper, Stack, Text } from '@mantine/core'
 import { Board } from '../../ui/Board'
 import { MoveLine } from '../../ui/MoveLine'
 import { SaveButton } from '../../ui/SaveButton'
-import { positionKey } from '../../utils/chess/position'
+import { arrowsForSans, positionKey } from '../../utils/chess/position'
 import { ENGINE_NAME, getEngine } from '../../utils/engine/stockfish'
 import type { RankedMove } from '../../utils/engine/types'
 import { isAbortError } from '../../utils/error'
 import { fetchMostPlayed, type ExplorerMove } from '../../utils/explorer/lichess'
 import {
   acceptedMoves,
+  childMoves,
   isLineSaved,
   listUserPositions,
-  opponentMoves,
   pruneUnreachable,
   sansEndingWithUserMove,
   saveFromStart,
@@ -42,6 +42,9 @@ export function EditScreen({
   const key = positionKey(fen)
   const sans = line.slice(0, ply)
   const savableSans = sansEndingWithUserMove(repertoire, sans)
+  const savedMoves = childMoves(repertoire, key)
+  const repertoireMoves = new Set(savedMoves)
+  const repertoireArrows = arrowsForSans(fen, acceptedMoves(repertoire, key))
 
   function showPly(nextLine: string[], nextPly: number) {
     const next = new Chess(startFen(repertoire))
@@ -111,6 +114,8 @@ export function EditScreen({
         fen={fen}
         orientation={repertoire.color}
         movableColor="both"
+        arrows={repertoireArrows}
+        arrowBrush="gray"
         onMove={playSan}
       />
       <Paper p="md" withBorder>
@@ -120,7 +125,7 @@ export function EditScreen({
           </Text>
           <MoveLine sans={[...repertoire.startSans, ...sans]} />
           <Text c="dimmed" size="sm">
-            Rank {cards[key]?.rank ?? '—'} · saved {acceptedMoves(repertoire, key).concat(opponentMoves(repertoire, key)).join(', ') || 'none'}
+            Rank {cards[key]?.rank ?? '—'} · saved {savedMoves.join(', ') || 'none'}
           </Text>
           <Text c="dimmed" size="sm">
             Best moves
@@ -134,12 +139,16 @@ export function EditScreen({
                 playSan(move.san)
               }
 
+              const inRepertoire = repertoireMoves.has(move.san)
+
               return (
                 <Button
                   key={move.uci}
+                  className={inRepertoire ? 'repertoire-move' : undefined}
                   size="compact-xs"
                   radius="xl"
-                  variant="default"
+                  variant={inRepertoire ? 'filled' : 'default'}
+                  color={inRepertoire ? 'gray' : undefined}
                   onClick={playSanHandle}
                 >
                   {move.rank}. {move.san} {move.evalText}
@@ -159,12 +168,16 @@ export function EditScreen({
                   playSan(move.san)
                 }
 
+                const inRepertoire = repertoireMoves.has(move.san)
+
                 return (
                   <Button
                     key={move.uci}
+                    className={inRepertoire ? 'repertoire-move' : undefined}
                     size="compact-xs"
                     radius="xl"
-                    variant="default"
+                    variant={inRepertoire ? 'filled' : 'default'}
+                    color={inRepertoire ? 'gray' : undefined}
                     onClick={playSanHandle}
                   >
                     {move.san} · {move.games}

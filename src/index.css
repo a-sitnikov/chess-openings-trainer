@@ -35,6 +35,20 @@
   border-color: var(--mantine-color-dark-4);
 }
 
+.repertoire-move {
+  --button-bg: var(--mantine-color-gray-6);
+  --button-hover: var(--mantine-color-gray-5);
+  --button-color: #fff;
+  --button-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-gray-5);
+}
+
+[data-mantine-color-scheme='light'] .repertoire-move {
+  --button-bg: var(--mantine-color-gray-4);
+  --button-hover: var(--mantine-color-gray-5);
+  --button-color: var(--mantine-color-dark-8);
+  --button-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-gray-5);
+}
+
 @media (max-width: 860px) {
   .layout {
     grid-template-columns: 1fr;
