@@ -1,18 +1,17 @@
 import { useState, type ChangeEvent } from 'react'
 import {
   Button,
-  Card,
   Group,
-  Modal,
   Paper,
   Select,
   Stack,
-  Text,
   TextInput,
 } from '@mantine/core'
 import type { PageScreen } from '../../utils/nav/routes'
 import type { Repertoire } from '../../utils/repertoire/types'
 import type { SrsCard } from '../../utils/srs/schedule'
+import { DeleteModal } from './DeleteModal'
+import { RepertoireCard } from './RepertoireCard'
 
 export function ListScreen(props: {
   repertoires: Repertoire[]
@@ -39,6 +38,10 @@ export function ListScreen(props: {
 
   function startHandle(event: ChangeEvent<HTMLInputElement>) {
     props.onStart(event.currentTarget.value)
+  }
+
+  function deleteHandle(repertoire: Repertoire) {
+    setPendingDelete(repertoire)
   }
 
   function closeHandle() {
@@ -79,70 +82,21 @@ export function ListScreen(props: {
         </Group>
       </Paper>
       <Stack gap="sm">
-        {props.repertoires.map((repertoire) => {
-          const cards = Object.values(props.cardsByRep[repertoire.id] ?? {})
-          const due = cards.filter((card) => card.dueAt <= Date.now()).length
-          const fresh = cards.filter((card) => card.rank === 0).length
-
-          function editHandle() {
-            props.onOpen(repertoire.id, 'edit')
-          }
-
-          function viewHandle() {
-            props.onOpen(repertoire.id, 'view')
-          }
-
-          function trainHandle() {
-            props.onOpen(repertoire.id, 'train')
-          }
-
-          function deleteHandle() {
-            setPendingDelete(repertoire)
-          }
-
-          return (
-            <Card key={repertoire.id} withBorder padding="md">
-              <Group justify="space-between" align="center" wrap="wrap">
-                <div>
-                  <Text fw={700}>{repertoire.name}</Text>
-                  <Text c="dimmed" size="sm">
-                    {repertoire.color} · due {due} · new {fresh}
-                  </Text>
-                </div>
-                <Group gap="xs">
-                  <Button variant="default" onClick={editHandle}>
-                    Edit
-                  </Button>
-                  <Button variant="default" onClick={viewHandle}>
-                    View
-                  </Button>
-                  <Button onClick={trainHandle}>Train</Button>
-                  <Button color="red" onClick={deleteHandle}>
-                    Delete
-                  </Button>
-                </Group>
-              </Group>
-            </Card>
-          )
-        })}
+        {props.repertoires.map((repertoire) => (
+          <RepertoireCard
+            key={repertoire.id}
+            repertoire={repertoire}
+            cards={props.cardsByRep[repertoire.id] ?? {}}
+            onOpen={props.onOpen}
+            onDelete={deleteHandle}
+          />
+        ))}
       </Stack>
-      <Modal
-        opened={pendingDelete !== null}
+      <DeleteModal
+        repertoire={pendingDelete}
         onClose={closeHandle}
-        title="Delete repertoire"
-      >
-        <Stack>
-          <Text>Delete {pendingDelete?.name}?</Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={closeHandle}>
-              Cancel
-            </Button>
-            <Button color="red" onClick={confirmDeleteHandle}>
-              Delete repertoire
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+        onConfirm={confirmDeleteHandle}
+      />
     </Stack>
   )
 }
