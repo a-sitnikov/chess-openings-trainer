@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import {
   Button,
   Card,
@@ -29,6 +29,28 @@ export function ListScreen(props: {
 }) {
   const [pendingDelete, setPendingDelete] = useState<Repertoire | null>(null)
 
+  function nameHandle(event: ChangeEvent<HTMLInputElement>) {
+    props.onName(event.currentTarget.value)
+  }
+
+  function colorHandle(value: string | null) {
+    if (value === 'white' || value === 'black') props.onColor(value)
+  }
+
+  function startHandle(event: ChangeEvent<HTMLInputElement>) {
+    props.onStart(event.currentTarget.value)
+  }
+
+  function closeHandle() {
+    setPendingDelete(null)
+  }
+
+  function confirmDeleteHandle() {
+    if (!pendingDelete) return
+    props.onDelete(pendingDelete.id)
+    setPendingDelete(null)
+  }
+
   return (
     <Stack>
       <Paper p="md" withBorder>
@@ -36,14 +58,12 @@ export function ListScreen(props: {
           <TextInput
             label="Name"
             value={props.name}
-            onChange={(event) => props.onName(event.target.value)}
+            onChange={nameHandle}
           />
           <Select
             label="Color"
             value={props.color}
-            onChange={(value) => {
-              if (value === 'white' || value === 'black') props.onColor(value)
-            }}
+            onChange={colorHandle}
             data={[
               { value: 'white', label: 'White' },
               { value: 'black', label: 'Black' },
@@ -53,7 +73,7 @@ export function ListScreen(props: {
           <TextInput
             label="Start moves"
             value={props.startText}
-            onChange={(event) => props.onStart(event.target.value)}
+            onChange={startHandle}
           />
           <Button onClick={props.onCreate}>Create repertoire</Button>
         </Group>
@@ -63,6 +83,23 @@ export function ListScreen(props: {
           const cards = Object.values(props.cardsByRep[repertoire.id] ?? {})
           const due = cards.filter((card) => card.dueAt <= Date.now()).length
           const fresh = cards.filter((card) => card.rank === 0).length
+
+          function editHandle() {
+            props.onOpen(repertoire.id, 'edit')
+          }
+
+          function viewHandle() {
+            props.onOpen(repertoire.id, 'view')
+          }
+
+          function trainHandle() {
+            props.onOpen(repertoire.id, 'train')
+          }
+
+          function deleteHandle() {
+            setPendingDelete(repertoire)
+          }
+
           return (
             <Card key={repertoire.id} withBorder padding="md">
               <Group justify="space-between" align="center" wrap="wrap">
@@ -73,14 +110,14 @@ export function ListScreen(props: {
                   </Text>
                 </div>
                 <Group gap="xs">
-                  <Button variant="default" onClick={() => props.onOpen(repertoire.id, 'edit')}>
+                  <Button variant="default" onClick={editHandle}>
                     Edit
                   </Button>
-                  <Button variant="default" onClick={() => props.onOpen(repertoire.id, 'view')}>
+                  <Button variant="default" onClick={viewHandle}>
                     View
                   </Button>
-                  <Button onClick={() => props.onOpen(repertoire.id, 'train')}>Train</Button>
-                  <Button color="red" onClick={() => setPendingDelete(repertoire)}>
+                  <Button onClick={trainHandle}>Train</Button>
+                  <Button color="red" onClick={deleteHandle}>
                     Delete
                   </Button>
                 </Group>
@@ -91,23 +128,16 @@ export function ListScreen(props: {
       </Stack>
       <Modal
         opened={pendingDelete !== null}
-        onClose={() => setPendingDelete(null)}
+        onClose={closeHandle}
         title="Delete repertoire"
       >
         <Stack>
           <Text>Delete {pendingDelete?.name}?</Text>
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setPendingDelete(null)}>
+            <Button variant="default" onClick={closeHandle}>
               Cancel
             </Button>
-            <Button
-              color="red"
-              onClick={() => {
-                if (!pendingDelete) return
-                props.onDelete(pendingDelete.id)
-                setPendingDelete(null)
-              }}
-            >
+            <Button color="red" onClick={confirmDeleteHandle}>
               Delete repertoire
             </Button>
           </Group>

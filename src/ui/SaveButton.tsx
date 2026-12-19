@@ -14,6 +14,11 @@ export function SaveButton({
   const editor = savedProp !== undefined
   const saved = editor ? savedProp : clicked
 
+  function clickHandle() {
+    onSave()
+    if (!editor) setClicked(true)
+  }
+
   if (editor && saved) {
     return (
       <Button type="button" disabled>
@@ -23,13 +28,7 @@ export function SaveButton({
   }
 
   return (
-    <Button
-      type="button"
-      onClick={() => {
-        onSave()
-        if (!editor) setClicked(true)
-      }}
-    >
+    <Button type="button" onClick={clickHandle}>
       {label}
     </Button>
   )

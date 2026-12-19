@@ -10,11 +10,13 @@ const LINKS: Array<{ screen: PageScreen; label: string }> = [
   { screen: 'train', label: 'Train' },
 ]
 
+function toggleNavHandle() {}
+
 export function TopNav({
   screen,
   repertoireId,
   navOpened = false,
-  onToggleNav = () => undefined,
+  onToggleNav = toggleNavHandle,
 }: {
   screen: PageScreen
   repertoireId: string | null

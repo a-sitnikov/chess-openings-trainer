@@ -58,6 +58,11 @@ export function Board({
     const turn = sideToMove(fen)
     const dests = legalDests(fen)
     const color = movableColor ?? turn
+    function afterHandle(orig: Key, dest: Key) {
+      const san = sanFromSquares(fen, orig, dest)
+      if (san) onMove?.(san)
+    }
+
     api.set({
       fen,
       orientation,
@@ -72,10 +77,7 @@ export function Board({
         dests: dests as Map<Key, Key[]>,
         showDests: true,
         events: {
-          after: (orig, dest) => {
-            const san = sanFromSquares(fen, orig, dest)
-            if (san) onMove?.(san)
-          },
+          after: afterHandle,
         },
       },
       drawable: {

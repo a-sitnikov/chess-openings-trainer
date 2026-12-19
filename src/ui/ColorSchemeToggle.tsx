@@ -5,12 +5,16 @@ export function ColorSchemeToggle() {
   const computed = useComputedColorScheme('dark')
   const next = computed === 'dark' ? 'light' : 'dark'
 
+  function clickHandle() {
+    setColorScheme(next)
+  }
+
   return (
     <ActionIcon
       variant="default"
       size="lg"
       aria-label="Toggle color scheme"
-      onClick={() => setColorScheme(next)}
+      onClick={clickHandle}
     >
       {computed === 'dark' ? '☀' : '☾'}
     </ActionIcon>

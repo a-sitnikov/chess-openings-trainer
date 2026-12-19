@@ -55,14 +55,25 @@ export function EditScreen({
     showPly(nextLine, nextLine.length)
   }
 
-  function goBack() {
+  function backHandle() {
     if (ply === 0) return
     showPly(line, ply - 1)
   }
 
-  function goForward() {
+  function forwardHandle() {
     if (ply >= line.length) return
     showPly(line, ply + 1)
+  }
+
+  function saveHandle() {
+    saveFromStart(repertoire, savableSans)
+    pruneUnreachable(repertoire)
+    const nextCards = ensureCards(cards, listUserPositions(repertoire), Date.now())
+    onSave({ ...repertoire }, nextCards)
+  }
+
+  function resetHandle() {
+    showPly([], 0)
   }
 
   useEffect(() => {
@@ -115,17 +126,23 @@ export function EditScreen({
             {ENGINE_NAME}
           </Text>
           <Group gap="xs" mih={24}>
-            {rankedMoves.map((move) => (
-              <Button
-                key={move.uci}
-                size="compact-xs"
-                radius="xl"
-                variant="default"
-                onClick={() => playSan(move.san)}
-              >
-                {move.rank}. {move.san} {move.evalText}
-              </Button>
-            ))}
+            {rankedMoves.map((move) => {
+              function playSanHandle() {
+                playSan(move.san)
+              }
+
+              return (
+                <Button
+                  key={move.uci}
+                  size="compact-xs"
+                  radius="xl"
+                  variant="default"
+                  onClick={playSanHandle}
+                >
+                  {move.rank}. {move.san} {move.evalText}
+                </Button>
+              )
+            })}
           </Group>
           <Text c="dimmed" size="sm">
             Lichess
@@ -134,42 +151,38 @@ export function EditScreen({
             {explorerBusy ? (
               <Loader size="sm" aria-label="Loading Lichess moves" />
             ) : (
-              explorerMoves.map((move) => (
-                <Button
-                  key={move.uci}
-                  size="compact-xs"
-                  radius="xl"
-                  variant="default"
-                  onClick={() => playSan(move.san)}
-                >
-                  {move.san} · {move.games}
-                </Button>
-              ))
+              explorerMoves.map((move) => {
+                function playSanHandle() {
+                  playSan(move.san)
+                }
+
+                return (
+                  <Button
+                    key={move.uci}
+                    size="compact-xs"
+                    radius="xl"
+                    variant="default"
+                    onClick={playSanHandle}
+                  >
+                    {move.san} · {move.games}
+                  </Button>
+                )
+              })
             )}
           </Group>
           <Group gap="xs">
-            <Button variant="default" onClick={goBack} disabled={ply === 0}>
+            <Button variant="default" onClick={backHandle} disabled={ply === 0}>
               Back
             </Button>
-            <Button variant="default" onClick={goForward} disabled={ply >= line.length}>
+            <Button variant="default" onClick={forwardHandle} disabled={ply >= line.length}>
               Forward
             </Button>
             <SaveButton
               label="Add line"
               saved={isLineSaved(repertoire, savableSans)}
-              onSave={() => {
-                saveFromStart(repertoire, savableSans)
-                pruneUnreachable(repertoire)
-                const nextCards = ensureCards(cards, listUserPositions(repertoire), Date.now())
-                onSave({ ...repertoire }, nextCards)
-              }}
+              onSave={saveHandle}
             />
-            <Button
-              variant="default"
-              onClick={() => {
-                showPly([], 0)
-              }}
-            >
+            <Button variant="default" onClick={resetHandle}>
               Reset
             </Button>
           </Group>

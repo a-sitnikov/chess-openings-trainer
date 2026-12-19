@@ -108,6 +108,23 @@ export default function App() {
     open(repertoire.id, 'edit')
   }
 
+  function deleteHandle(id: string) {
+    persist(repertoires.filter((item) => item.id !== id))
+    if (page.id === id) setLocation('/')
+  }
+
+  function editSaveHandle(repertoire: Repertoire, nextCards: Record<string, SrsCard>) {
+    persist(
+      repertoires.map((item) => (item.id === repertoire.id ? repertoire : item)),
+      { ...cardsByRep, [repertoire.id]: nextCards },
+    )
+  }
+
+  function trainSaveHandle(nextCards: Record<string, SrsCard>, nextStats: TrainerStats) {
+    if (!routeRepertoire) return
+    persist(repertoires, { ...cardsByRep, [routeRepertoire.id]: nextCards }, nextStats)
+  }
+
   return (
     <AppShell
       header={{ height: 60 }}
@@ -163,10 +180,7 @@ export default function App() {
             onStart={setStartText}
             onCreate={createNew}
             onOpen={open}
-            onDelete={(id) => {
-              persist(repertoires.filter((item) => item.id !== id))
-              if (page.id === id) setLocation('/')
-            }}
+            onDelete={deleteHandle}
           />
         )}
 
@@ -181,12 +195,7 @@ export default function App() {
           <EditScreen
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
-            onSave={(repertoire, cards) => {
-              persist(
-                repertoires.map((item) => (item.id === repertoire.id ? repertoire : item)),
-                { ...cardsByRep, [repertoire.id]: cards },
-              )
-            }}
+            onSave={editSaveHandle}
           />
         )}
 
@@ -195,9 +204,7 @@ export default function App() {
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
             stats={stats}
-            onSave={(cards, nextStats) => {
-              persist(repertoires, { ...cardsByRep, [routeRepertoire.id]: cards }, nextStats)
-            }}
+            onSave={trainSaveHandle}
           />
         )}
         </Container>

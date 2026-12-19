@@ -58,6 +58,45 @@ export function TrainScreen({
     persist(nextStats)
   }
 
+  function moveHandle(san: string) {
+    const result = session.playUserMove(san)
+    setState(result)
+    if (result.lastResult === 'wrong') {
+      const nextStats = { ...localStats, misses: localStats.misses + 1 }
+      setLocalStats(nextStats)
+      persist(nextStats)
+      return
+    }
+    if (result.failedRetry) {
+      const nextStats = { ...localStats, failedRetries: localStats.failedRetries + 1 }
+      setLocalStats(nextStats)
+      persist(nextStats)
+      void afterCorrect(nextStats)
+      return
+    }
+    void afterCorrect()
+  }
+
+  function hintHandle() {
+    const next = session.hint()
+    setState(next)
+    const nextStats = { ...localStats, hints: localStats.hints + 1 }
+    setLocalStats(nextStats)
+    persist(nextStats)
+  }
+
+  function solveHandle() {
+    const next = session.solve()
+    setState(next)
+    const nextStats = { ...localStats, solves: localStats.solves + 1 }
+    setLocalStats(nextStats)
+    persist(nextStats)
+  }
+
+  function nextCardHandle() {
+    void session.nextBranch().then(setState)
+  }
+
   return (
     <div className="layout">
       <Board
@@ -69,24 +108,7 @@ export function TrainScreen({
         solveMoves={state.solveMoves}
         successSquare={state.lineComplete ? state.lastMove?.[1] : undefined}
         viewOnly={state.lineComplete}
-        onMove={(san) => {
-          const result = session.playUserMove(san)
-          setState(result)
-          if (result.lastResult === 'wrong') {
-            const nextStats = { ...localStats, misses: localStats.misses + 1 }
-            setLocalStats(nextStats)
-            persist(nextStats)
-            return
-          }
-          if (result.failedRetry) {
-            const nextStats = { ...localStats, failedRetries: localStats.failedRetries + 1 }
-            setLocalStats(nextStats)
-            persist(nextStats)
-            void afterCorrect(nextStats)
-            return
-          }
-          void afterCorrect()
-        }}
+        onMove={moveHandle}
       />
       <Paper p="md" withBorder>
         <Stack gap="sm">
@@ -100,34 +122,18 @@ export function TrainScreen({
             <Button
               variant="default"
               disabled={state.lineComplete}
-              onClick={() => {
-                const next = session.hint()
-                setState(next)
-                const nextStats = { ...localStats, hints: localStats.hints + 1 }
-                setLocalStats(nextStats)
-                persist(nextStats)
-              }}
+              onClick={hintHandle}
             >
               Hint
             </Button>
             <Button
               variant="default"
               disabled={state.lineComplete}
-              onClick={() => {
-                const next = session.solve()
-                setState(next)
-                const nextStats = { ...localStats, solves: localStats.solves + 1 }
-                setLocalStats(nextStats)
-                persist(nextStats)
-              }}
+              onClick={solveHandle}
             >
               Solve
             </Button>
-            <Button
-              onClick={() => {
-                void session.nextBranch().then(setState)
-              }}
-            >
+            <Button onClick={nextCardHandle}>
               Next card
             </Button>
           </Group>
