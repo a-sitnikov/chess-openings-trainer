@@ -151,6 +151,100 @@ describe('TrainScreen', () => {
     expect(screen.getByTestId('success-square')).toHaveTextContent('')
   })
 
+  it('shows sorted opponent replies and view stats after a correct move', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3'])
+    saveLine(repertoire, ['d4', 'd5', 'c4', 'Nf6', 'Nc3'])
+    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nc6', 'Nf3'])
+    const afterE6 = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    const afterStartNf6 = positionKey(fenAfter(['d4', 'd5', 'c4', 'Nf6']))
+    const afterNf6 = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
+    const afterNc6 = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nc6']))
+
+    renderUi(
+      <TrainScreen
+        repertoire={repertoire}
+        cards={{
+          [afterE6]: {
+            ...createCard(afterE6, 0),
+            reps: 1,
+            rank: 1,
+            ease: 2.5,
+            dueAt: Date.now() + 86_400_000,
+          },
+          [afterStartNf6]: {
+            ...createCard(afterStartNf6, 0),
+            reps: 11,
+            rank: 1,
+            ease: 2.5,
+            dueAt: Date.now() + 86_400_000,
+          },
+          [afterNf6]: { ...createCard(afterNf6, 0), reps: 2, rank: 1, ease: 2.3, lapses: 1 },
+          [afterNc6]: { ...createCard(afterNc6, 0), reps: 0, rank: 0, ease: 2.5 },
+        }}
+        stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
+        onSave={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    })
+    expect(screen.getByText('Your move')).toBeInTheDocument()
+    expect(screen.getByText(/due left/)).toBeInTheDocument()
+    expect(screen.queryByTestId('my-move-info')).not.toBeInTheDocument()
+    const openingReplies = screen.getByTestId('opponent-choices')
+    expect(screen.getByText("Repertoire's moves")).toBeInTheDocument()
+    expect(
+      openingReplies.compareDocumentPosition(screen.getByText('Your move')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(openingReplies).toHaveTextContent('e6')
+    expect(openingReplies).toHaveTextContent('Nf6')
+    expect(openingReplies.querySelector('.train-choice-san')).toHaveStyle({ fontWeight: 700 })
+
+    await user.click(screen.getByRole('button', { name: 'play Nc3' }))
+
+    const replies = await screen.findByTestId('opponent-choices')
+    expect(screen.getByText('Correct')).toBeInTheDocument()
+    expect(screen.queryByTestId('my-move-info')).not.toBeInTheDocument()
+    expect(
+      replies.compareDocumentPosition(screen.getByText('Correct')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.getByText("Repertoire's moves")).toBeInTheDocument()
+    expect(replies).toHaveTextContent('Nc6')
+    expect(replies).toHaveTextContent('Nf6')
+    expect(replies.textContent?.indexOf('Nc6')).toBeLessThan(replies.textContent?.indexOf('Nf6') ?? -1)
+    const firstMove = replies.querySelector('.train-choice-san')
+    const secondMove = replies.querySelectorAll('.train-choice-san')[1]
+    expect(firstMove).toHaveTextContent('Nc6')
+    expect(firstMove).toHaveStyle({ fontWeight: 700 })
+    expect(secondMove).toHaveTextContent('Nf6')
+    expect(secondMove).not.toHaveStyle({ fontWeight: 700 })
+    expect(screen.getByTestId('opponent-choices')).toHaveTextContent(
+      'Nc6 rank 0 · ease 2.5 · reps 0 · lapses 0 · due',
+    )
+    expect(screen.getByTestId('opponent-choices')).toHaveTextContent(
+      'Nf6 rank 1 · ease 2.3 · reps 2 · lapses 1 · due',
+    )
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('Your move')).toBeInTheDocument()
+      },
+      { timeout: 2000 },
+    )
+    expect(screen.queryByTestId('my-move-info')).not.toBeInTheDocument()
+    expect(screen.getByTestId('opponent-choices')).toBeInTheDocument()
+  })
+
   it('shows the current line and updates it after a correct move', async () => {
     const user = userEvent.setup()
     const repertoire = createRepertoire({
@@ -177,7 +271,7 @@ describe('TrainScreen', () => {
     expect(screen.getByText('d4')).toHaveClass('move-san')
     expect(screen.getByText('d5')).toHaveClass('move-san')
     expect(screen.getByText('c4')).toHaveClass('move-san')
-    expect(screen.getByText('e6')).toHaveClass('move-san')
+    expect(screen.getByText('e6', { selector: '.move-san' })).toBeInTheDocument()
     expect(screen.queryByText('Nc3')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'play Nc3' }))

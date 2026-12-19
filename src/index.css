@@ -86,6 +86,10 @@
   color: var(--mantine-color-text);
 }
 
+.train-srs-info {
+  color: var(--mantine-color-dimmed);
+}
+
 .accepted-move {
   background: var(--mantine-color-gray-2);
   border-color: var(--mantine-color-gray-4);

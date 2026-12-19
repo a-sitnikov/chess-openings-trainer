@@ -19,6 +19,16 @@ import {
   type SrsCard,
 } from '../srs/schedule'
 
+export interface OpponentChoice {
+  san: string
+  key: string
+  rank: number
+  ease: number
+  reps: number
+  lapses: number
+  due: boolean
+}
+
 export interface TrainerState {
   fen: string
   fenKey: string
@@ -34,6 +44,7 @@ export interface TrainerState {
   solveMoves: Array<{ from: string; to: string }>
   lineComplete: boolean
   dueLeft: number
+  opponentChoices: OpponentChoice[]
 }
 
 interface TrainerOptions {
@@ -41,6 +52,7 @@ interface TrainerOptions {
   cards: Record<string, SrsCard>
   now: () => number
   drillAllBranches?: boolean
+  random?: () => number
 }
 
 export class TrainerSession {
@@ -48,9 +60,9 @@ export class TrainerSession {
   private cards: Record<string, SrsCard>
   private now: () => number
   private drillAllBranches: boolean
+  private random: () => number
   private chess: Chess
   private queue: string[]
-  private usedOpponent = new Map<string, Set<string>>()
   private targetKey: string | null = null
   private awaitingReplay = false
   private failedRetry = false
@@ -61,6 +73,7 @@ export class TrainerSession {
   private hintSquares: string[] = []
   private solveMoves: Array<{ from: string; to: string }> = []
   private lineComplete = false
+  private opponentChoices: OpponentChoice[] = []
   private startPromise: Promise<TrainerState> | null = null
 
   constructor(options: TrainerOptions) {
@@ -68,6 +81,7 @@ export class TrainerSession {
     this.cards = { ...options.cards }
     this.now = options.now
     this.drillAllBranches = Boolean(options.drillAllBranches)
+    this.random = options.random ?? Math.random
     this.chess = new Chess(startFen(this.repertoire))
     this.queue = []
   }
@@ -94,6 +108,7 @@ export class TrainerSession {
       dueLeft: this.drillAllBranches
         ? Object.values(this.cards).filter((card) => card.dueAt <= this.now()).length
         : this.queue.length,
+      opponentChoices: this.opponentChoices,
     }
   }
 
@@ -134,6 +149,7 @@ export class TrainerSession {
     this.gradeTarget(key)
 
     this.awaitingReplay = false
+    this.opponentChoices = this.rankedOpponentMoves(positionKey(this.chess.fen()))
     this.completeIfNoOpponentMoves()
     return this.getState()
   }
@@ -182,6 +198,9 @@ export class TrainerSession {
       await this.playOpponent()
     }
     this.completeIfNoUserMoves()
+    if (!this.lineComplete && sideToMove(this.chess.fen()) === this.repertoire.color) {
+      this.message = 'Your move'
+    }
     return this.getState()
   }
 
@@ -239,11 +258,9 @@ export class TrainerSession {
 
   private async playOpponent(): Promise<void> {
     const key = positionKey(this.chess.fen())
-    const saved = opponentMoves(this.repertoire, key)
-    const used = this.usedOpponent.get(key) ?? new Set<string>()
-    const remaining = saved.filter((san) => !used.has(san))
-    if (remaining.length === 0 && saved.length > 0) used.clear()
-    const san = (remaining[0] ?? saved[0]) ?? null
+    const choices = this.rankedOpponentMoves(key)
+    this.opponentChoices = choices
+    const san = this.pickOpponentMove(choices)
 
     if (!san) {
       this.lineComplete = true
@@ -251,10 +268,37 @@ export class TrainerSession {
       return
     }
 
-    used.add(san)
-    this.usedOpponent.set(key, used)
     this.chess.move(san)
     this.lastOpponentSan = san
+  }
+
+  private rankedOpponentMoves(key: string): OpponentChoice[] {
+    const saved = opponentMoves(this.repertoire, key)
+    const moves = this.repertoire.nodes[key]?.moves ?? {}
+    return saved
+      .map((san) => {
+        const dest = moves[san] ?? ''
+        const card = dest ? this.cards[dest] : undefined
+        return {
+          san,
+          key: dest,
+          rank: card?.rank ?? 0,
+          ease: card?.ease ?? 2.5,
+          reps: card?.reps ?? 0,
+          lapses: card?.lapses ?? 0,
+          due: !card || card.dueAt <= this.now(),
+        }
+      })
+      .sort((a, b) => a.reps - b.reps || a.san.localeCompare(b.san))
+      .slice(0, 5)
+  }
+
+  private pickOpponentMove(choices: OpponentChoice[]): string | null {
+    if (choices.length === 0) return null
+    const minReps = Math.min(...choices.map((choice) => choice.reps))
+    const tied = choices.filter((choice) => choice.reps === minReps)
+    const index = Math.min(tied.length - 1, Math.floor(this.random() * tied.length))
+    return tied[index]?.san ?? null
   }
 
   private gradeTarget(key: string): void {
@@ -289,6 +333,7 @@ export class TrainerSession {
     this.hintSquares = []
     this.solveMoves = []
     this.lineComplete = false
+    this.opponentChoices = []
     this.message = ''
   }
 }

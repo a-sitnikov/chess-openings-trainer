@@ -38,6 +38,7 @@ export function TrainScreen({
   )
   const [state, setState] = useState(session.getState())
   const [localStats, setLocalStats] = useState(stats)
+  const showMoves = state.opponentChoices.length > 0 && state.message !== 'Wrong move'
 
   useEffect(() => {
     void session.start().then(setState)
@@ -54,6 +55,9 @@ export function TrainScreen({
       persist(nextStats)
       return
     }
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 1200)
+    })
     const continued = await session.continueLine()
     setState(continued)
     persist(nextStats)
@@ -120,9 +124,9 @@ export function TrainScreen({
         sans={state.sans}
         message={state.message}
         lineComplete={state.lineComplete}
-        rank={prepared[state.fenKey]?.rank ?? 0}
         dueLeft={state.dueLeft}
         misses={localStats.misses}
+        opponentChoices={showMoves ? state.opponentChoices : []}
         onHint={hintHandle}
         onSolve={solveHandle}
         onNextCard={nextCardHandle}

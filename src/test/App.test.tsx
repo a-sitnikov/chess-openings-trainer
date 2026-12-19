@@ -93,7 +93,7 @@ describe('App page titles', () => {
       expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
     })
     await waitFor(() => {
-      expect(screen.getByText('e6')).toBeInTheDocument()
+      expect(screen.getByText('e6', { selector: '.move-san' })).toBeInTheDocument()
     })
 
     await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -102,7 +102,7 @@ describe('App page titles', () => {
       expect(window.location.pathname).toBe(`/edit/${repertoire.id}`)
     })
     expect(window.location.search).toBe('?line=e6')
-    expect(screen.getByText('e6')).toHaveClass('move-san')
+    expect(screen.getByText('e6', { selector: '.move-san' })).toHaveClass('move-san')
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
   })
 })
