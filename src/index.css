@@ -9,6 +9,7 @@
 }
 
 .board-wrap {
+  position: relative;
   width: min(100%, 560px);
   aspect-ratio: 1;
 }
@@ -20,6 +21,27 @@
 .cg-wrap {
   width: 100%;
   height: 100%;
+}
+
+.board-arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.edit-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.edit-panel-body {
+  flex: 1;
+}
+
+.edit-actions {
+  margin-top: auto;
 }
 
 .move-no {
@@ -60,5 +82,9 @@
 @media (max-width: 860px) {
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  .edit-actions {
+    margin-top: 0;
   }
 }

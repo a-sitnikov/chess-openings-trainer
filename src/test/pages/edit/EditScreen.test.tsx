@@ -26,14 +26,17 @@ vi.mock('../../../ui/Board', () => ({
     onMove,
     arrows,
     arrowBrush,
+    lastMove,
   }: {
     onMove?: (san: string) => void
     arrows?: Array<{ from: string; to: string }>
     arrowBrush?: string
+    lastMove?: [string, string]
   }) => (
     <div>
       <div data-testid="edit-arrows">{JSON.stringify(arrows ?? [])}</div>
       <div data-testid="edit-arrow-brush">{arrowBrush ?? ''}</div>
+      <div data-testid="edit-last-move">{JSON.stringify(lastMove ?? null)}</div>
       <button type="button" onClick={() => onMove?.('Bf5')}>
         play Bf5
       </button>
@@ -93,6 +96,17 @@ afterEach(() => {
 })
 
 describe('EditScreen', () => {
+  it('shows the repertoire name as the first panel text', () => {
+    const repertoire = whiteRepertoire()
+
+    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+
+    const name = screen.getByText("Queen's Gambit")
+    const start = screen.getByText('Start d4 d5 c4 · white')
+
+    expect(name.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('does not add the last position when save happens before a user move', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
@@ -150,6 +164,41 @@ describe('EditScreen', () => {
     expect(saved.nodes[afterNf6]).toBeUndefined()
   })
 
+  it('disables Reset at the start position', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+
+    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'play e6' }))
+
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled()
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c2', 'c4']))
+  })
+
+  it('highlights the last move on the board', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+
+    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c2', 'c4']))
+
+    await user.click(screen.getByRole('button', { name: 'play e6' }))
+
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['e7', 'e6']))
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c2', 'c4']))
+  })
+
   it('shows gray arrows for saved repertoire moves on the user turn', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
@@ -165,6 +214,41 @@ describe('EditScreen', () => {
       JSON.stringify([{ from: 'b1', to: 'c3' }]),
     )
     expect(screen.getByTestId('edit-arrow-brush')).toHaveTextContent('gray')
+  })
+
+  it('shows a gray arrow while hovering a move chip', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    rankMoves.mockResolvedValue([{ san: 'e6', uci: 'e7e6', rank: 1, evalText: '+0.2' }])
+    fetchMostPlayed.mockResolvedValue([{ san: 'c6', uci: 'c7c6', games: 1200 }])
+
+    renderUi(<EditScreen repertoire={repertoire} cards={{}} onSave={vi.fn()} />)
+
+    const engineChip = await screen.findByRole('button', { name: '1. e6 +0.2' })
+    const lichessChip = await screen.findByRole('button', { name: 'c6 · 1200' })
+
+    expect(screen.getByTestId('edit-arrows')).toHaveTextContent('[]')
+
+    await user.hover(engineChip)
+
+    expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+      JSON.stringify([{ from: 'e7', to: 'e6' }]),
+    )
+    expect(screen.getByTestId('edit-arrow-brush')).toHaveTextContent('gray')
+
+    await user.unhover(engineChip)
+
+    expect(screen.getByTestId('edit-arrows')).toHaveTextContent('[]')
+
+    await user.hover(lichessChip)
+
+    expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+      JSON.stringify([{ from: 'c7', to: 'c6' }]),
+    )
+
+    await user.unhover(lichessChip)
+
+    expect(screen.getByTestId('edit-arrows')).toHaveTextContent('[]')
   })
 
   it('hides repertoire arrows when the current position is not saved', async () => {

@@ -4,7 +4,7 @@ import { Button, Group, Loader, Paper, Stack, Text } from '@mantine/core'
 import { Board } from '../../ui/Board'
 import { MoveLine } from '../../ui/MoveLine'
 import { SaveButton } from '../../ui/SaveButton'
-import { arrowsForSans, positionKey } from '../../utils/chess/position'
+import { arrowsForSans, lastMoveSquares, positionKey } from '../../utils/chess/position'
 import { ENGINE_NAME, getEngine } from '../../utils/engine/stockfish'
 import type { RankedMove } from '../../utils/engine/types'
 import { isAbortError } from '../../utils/error'
@@ -38,6 +38,7 @@ export function EditScreen({
   const [rankedMoves, setRankedMoves] = useState<RankedMove[]>([])
   const [explorerMoves, setExplorerMoves] = useState<ExplorerMove[]>([])
   const [explorerBusy, setExplorerBusy] = useState(true)
+  const [hoverSan, setHoverSan] = useState<string | null>(null)
   const fen = chess.fen()
   const key = positionKey(fen)
   const sans = line.slice(0, ply)
@@ -45,6 +46,14 @@ export function EditScreen({
   const savedMoves = childMoves(repertoire, key)
   const repertoireMoves = new Set(savedMoves)
   const repertoireArrows = arrowsForSans(fen, acceptedMoves(repertoire, key))
+  const hoverArrows = hoverSan ? arrowsForSans(fen, [hoverSan]) : []
+  const boardArrows = [
+    ...repertoireArrows,
+    ...hoverArrows.filter(
+      (arrow) =>
+        !repertoireArrows.some((saved) => saved.from === arrow.from && saved.to === arrow.to),
+    ),
+  ]
 
   function showPly(nextLine: string[], nextPly: number) {
     const next = new Chess(startFen(repertoire))
@@ -52,6 +61,7 @@ export function EditScreen({
     setChess(next)
     setLine(nextLine)
     setPly(nextPly)
+    setHoverSan(null)
   }
 
   function playSan(san: string) {
@@ -114,12 +124,14 @@ export function EditScreen({
         fen={fen}
         orientation={repertoire.color}
         movableColor="both"
-        arrows={repertoireArrows}
+        lastMove={lastMoveSquares([...repertoire.startSans, ...sans])}
+        arrows={boardArrows}
         arrowBrush="gray"
         onMove={playSan}
       />
-      <Paper p="md" withBorder>
-        <Stack gap="sm">
+      <Paper className="edit-panel" p="md" withBorder>
+        <Stack className="edit-panel-body" gap="sm">
+          <Text fw={700}>{repertoire.name}</Text>
           <Text c="dimmed" size="sm">
             Start {repertoire.startSans.join(' ')} · {repertoire.color}
           </Text>
@@ -139,6 +151,14 @@ export function EditScreen({
                 playSan(move.san)
               }
 
+              function hoverHandle() {
+                setHoverSan(move.san)
+              }
+
+              function leaveHandle() {
+                setHoverSan(null)
+              }
+
               const inRepertoire = repertoireMoves.has(move.san)
 
               return (
@@ -149,6 +169,8 @@ export function EditScreen({
                   radius="xl"
                   variant="default"
                   onClick={playSanHandle}
+                  onMouseEnter={hoverHandle}
+                  onMouseLeave={leaveHandle}
                 >
                   {move.rank}. {move.san} {move.evalText}
                 </Button>
@@ -167,6 +189,14 @@ export function EditScreen({
                   playSan(move.san)
                 }
 
+                function hoverHandle() {
+                  setHoverSan(move.san)
+                }
+
+                function leaveHandle() {
+                  setHoverSan(null)
+                }
+
                 const inRepertoire = repertoireMoves.has(move.san)
 
                 return (
@@ -177,6 +207,8 @@ export function EditScreen({
                     radius="xl"
                     variant="default"
                     onClick={playSanHandle}
+                    onMouseEnter={hoverHandle}
+                    onMouseLeave={leaveHandle}
                   >
                     {move.san} · {move.games}
                   </Button>
@@ -184,7 +216,7 @@ export function EditScreen({
               })
             )}
           </Group>
-          <Group gap="xs">
+          <Group className="edit-actions" gap="xs">
             <Button variant="default" onClick={backHandle} disabled={ply === 0}>
               Back
             </Button>
@@ -196,7 +228,7 @@ export function EditScreen({
               saved={isLineSaved(repertoire, savableSans)}
               onSave={saveHandle}
             />
-            <Button variant="default" onClick={resetHandle}>
+            <Button variant="default" onClick={resetHandle} disabled={ply === 0}>
               Reset
             </Button>
           </Group>

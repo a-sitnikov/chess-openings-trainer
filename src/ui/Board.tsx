@@ -5,8 +5,15 @@ import type { Key } from '@lichess-org/chessground/types'
 import type { Color } from '../utils/chess/position'
 import { glyphToSvg } from '@lichess-org/chessground/glyph'
 import { legalDests, sanFromSquares, sideToMove } from '../utils/chess/position'
+import { arrowPath } from './arrowPath'
 
 const puzzleSuccessSvg = glyphToSvg(1)['✓']!(0)
+
+const ARROW_BRUSHES = {
+  green: { color: '#15781B', opacity: 1, width: 10 / 64 },
+  paleGreen: { color: '#15781B', opacity: 0.4, width: 15 / 64 },
+  gray: { color: '#8d8d8d', opacity: 0.7, width: 6 / 64 },
+} as const
 
 interface BoardProps {
   fen: string
@@ -39,6 +46,13 @@ export function Board({
 }: BoardProps) {
   const ref = useRef<HTMLDivElement>(null)
   const apiRef = useRef<Api | null>(null)
+  const overlayArrows = [
+    ...solveMoves.map((move) => ({ ...move, brush: 'paleGreen' as const })),
+    ...arrows.map((move) => ({
+      ...move,
+      brush: (arrowBrush === 'gray' ? 'gray' : 'green') as 'gray' | 'green',
+    })),
+  ]
 
   useEffect(() => {
     if (!ref.current) return
@@ -90,20 +104,10 @@ export function Board({
           red: { key: 'r', color: '#882020', opacity: 1, lineWidth: 10 },
           blue: { key: 'b', color: '#003088', opacity: 1, lineWidth: 10 },
           yellow: { key: 'y', color: '#e68f00', opacity: 1, lineWidth: 10 },
-          gray: { key: 'gray', color: '#3b3b3b', opacity: 1, lineWidth: 10 },
+          gray: { key: 'gray', color: '#8d8d8d', opacity: 0.7, lineWidth: 6 },
         },
         autoShapes: [
           ...hintSquares.map((square) => ({ orig: square as Key, brush: 'green' })),
-          ...solveMoves.map((move) => ({
-            orig: move.from as Key,
-            dest: move.to as Key,
-            brush: 'paleGreen',
-          })),
-          ...arrows.map((move) => ({
-            orig: move.from as Key,
-            dest: move.to as Key,
-            brush: arrowBrush,
-          })),
           ...(successSquare
             ? [
                 {
@@ -116,11 +120,24 @@ export function Board({
         ],
       },
     })
-  }, [fen, orientation, movableColor, lastMove, hintSquares, solveMoves, arrows, arrowBrush, successSquare, viewOnly, onMove, mini])
+  }, [fen, orientation, movableColor, lastMove, hintSquares, successSquare, viewOnly, onMove, mini])
 
   return (
     <div className={mini ? 'board-wrap mini' : 'board-wrap'}>
       <div ref={ref} className="cg-wrap" />
+      <svg className="board-arrows" viewBox="0 0 8 8" aria-hidden="true">
+        {overlayArrows.map((move) => {
+          const brush = ARROW_BRUSHES[move.brush]
+          return (
+            <path
+              key={`${move.from}-${move.to}-${move.brush}`}
+              d={arrowPath(move.from, move.to, orientation, brush.width)}
+              fill={brush.color}
+              opacity={brush.opacity}
+            />
+          )
+        })}
+      </svg>
     </div>
   )
 }
