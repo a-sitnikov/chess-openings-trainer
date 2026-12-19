@@ -37,10 +37,6 @@ export function sideToMove(fen: string): Color {
   return fen.split(' ')[1] === 'b' ? 'black' : 'white'
 }
 
-export function fullmoveNumber(fen: string): number {
-  return Number(fen.split(' ')[5] ?? '1')
-}
-
 export function applySans(sans: string[]): Chess {
   const chess = new Chess()
   for (const san of sans) chess.move(san)

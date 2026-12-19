@@ -1,7 +1,8 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TrainScreen } from '../App'
+import { renderUi } from '../test/render'
 import { positionKey } from '../chess/position'
 import { createRepertoire, saveLine } from '../repertoire/tree'
 import { createCard } from '../srs/schedule'
@@ -52,12 +53,11 @@ describe('TrainScreen', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 2,
     })
-    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
+    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
 
-    render(
+    renderUi(
       <TrainScreen
         repertoire={repertoire}
         cards={{ [target]: createCard(target, 0) }}
@@ -75,10 +75,10 @@ describe('TrainScreen', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('train-fen')).toHaveTextContent(
-        fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']),
+        fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']),
       )
     })
-    expect(screen.getByTestId('success-square')).toHaveTextContent('c3')
+    expect(screen.getByTestId('success-square')).toHaveTextContent('f6')
   })
 
   it('starts from the opening instead of a deep due position', async () => {
@@ -86,12 +86,11 @@ describe('TrainScreen', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3'])
     const deep = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
 
-    render(
+    renderUi(
       <TrainScreen
         repertoire={repertoire}
         cards={{ [deep]: createCard(deep, 0) }}
@@ -114,13 +113,12 @@ describe('TrainScreen', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
     saveLine(repertoire, ['d4', 'd5', 'c4', 'c6', 'Nc3'])
     const startKey = positionKey(fenAfter(['d4', 'd5', 'c4']))
 
-    render(
+    renderUi(
       <TrainScreen
         repertoire={repertoire}
         cards={{ [startKey]: createCard(startKey, 0) }}

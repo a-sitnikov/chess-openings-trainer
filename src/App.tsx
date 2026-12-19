@@ -1,10 +1,28 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
+import {
+  AppShell,
+  Badge,
+  Button,
+  Card,
+  Center,
+  Container,
+  Group,
+  Loader,
+  Modal,
+  Paper,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
 import { Redirect, useLocation } from 'wouter'
 import { Board } from './ui/Board'
 import { MoveLine } from './ui/MoveLine'
 import { SaveButton } from './ui/SaveButton'
-import { TopNav } from './ui/TopNav'
+import { NavLinks, TopNav } from './ui/TopNav'
 import { pagePath, parsePagePath, type PageScreen } from './nav/routes'
 import { arrowsForSans, lastMoveSquares, positionKey } from './chess/position'
 import { ENGINE_NAME, getEngine } from './engine/stockfish'
@@ -36,10 +54,6 @@ import {
 
 type Screen = PageScreen
 
-function Spinner({ label }: { label: string }) {
-  return <span className="spinner" role="status" aria-label={label} />
-}
-
 function parseStart(text: string): string[] {
   return text
     .replace(/\d+\./g, ' ')
@@ -62,7 +76,7 @@ export default function App() {
   const [name, setName] = useState("Queen's Gambit")
   const [color, setColor] = useState<'white' | 'black'>('white')
   const [startText, setStartText] = useState('d4 d5 c4')
-  const [n, setN] = useState(10)
+  const [navOpened, { toggle: toggleNav, close: closeNav }] = useDisclosure()
 
   const page = parsePagePath(location)
   const screen = page.screen
@@ -115,82 +129,106 @@ export default function App() {
       name,
       color,
       startSans: parseStart(startText),
-      n,
     })
     persist([repertoire, ...repertoires])
     open(repertoire.id, 'edit')
   }
 
   return (
-    <div className="app">
-      <TopNav screen={screen} repertoireId={page.id ?? active?.id ?? null} />
-
-      {!ready && (
-        <div className="panel">
-          <Spinner label="Loading saved data" />
-        </div>
-      )}
-
-      {ready && location !== '/' && screen === 'list' && <Redirect to="/" />}
-
-      {ready && page.id && !routeRepertoire && <Redirect to="/" />}
-
-      {ready && location.startsWith('/create/') && page.id && routeRepertoire && (
-        <Redirect to={pagePath('edit', page.id)} />
-      )}
-
-      {ready && screen === 'list' && location === '/' && (
-        <ListScreen
-          repertoires={repertoires}
-          cardsByRep={cardsByRep}
-          name={name}
-          color={color}
-          startText={startText}
-          n={n}
-          onName={setName}
-          onColor={setColor}
-          onStart={setStartText}
-          onN={setN}
-          onCreate={createNew}
-          onOpen={open}
-          onDelete={(id) => {
-            persist(repertoires.filter((item) => item.id !== id))
-            if (page.id === id) setLocation('/')
-          }}
+    <AppShell
+      header={{ height: 60 }}
+      navbar={{
+        width: 260,
+        breakpoint: 'sm',
+        collapsed: { desktop: true, mobile: !navOpened },
+      }}
+      padding="md"
+    >
+      <AppShell.Header>
+        <Container size={1280} h="100%" px="md">
+          <TopNav
+            screen={screen}
+            repertoireId={page.id ?? active?.id ?? null}
+            navOpened={navOpened}
+            onToggleNav={toggleNav}
+          />
+        </Container>
+      </AppShell.Header>
+      <AppShell.Navbar p="md">
+        <NavLinks
+          screen={screen}
+          repertoireId={page.id ?? active?.id ?? null}
+          onNavigate={closeNav}
         />
-      )}
+      </AppShell.Navbar>
+      <AppShell.Main>
+        <Container size={1280} px={0}>
+        {!ready && (
+          <Center py="xl">
+            <Loader aria-label="Loading saved data" />
+          </Center>
+        )}
 
-      {ready && routeRepertoire && screen === 'view' && (
-        <ViewScreen
-          repertoire={routeRepertoire}
-          cards={cardsByRep[routeRepertoire.id] ?? {}}
-        />
-      )}
+        {ready && location !== '/' && screen === 'list' && <Redirect to="/" />}
 
-      {ready && routeRepertoire && screen === 'edit' && (
-        <EditScreen
-          repertoire={routeRepertoire}
-          cards={cardsByRep[routeRepertoire.id] ?? {}}
-          onSave={(repertoire, cards) => {
-            persist(
-              repertoires.map((item) => (item.id === repertoire.id ? repertoire : item)),
-              { ...cardsByRep, [repertoire.id]: cards },
-            )
-          }}
-        />
-      )}
+        {ready && page.id && !routeRepertoire && <Redirect to="/" />}
 
-      {ready && routeRepertoire && screen === 'train' && (
-        <TrainScreen
-          repertoire={routeRepertoire}
-          cards={cardsByRep[routeRepertoire.id] ?? {}}
-          stats={stats}
-          onSave={(cards, nextStats) => {
-            persist(repertoires, { ...cardsByRep, [routeRepertoire.id]: cards }, nextStats)
-          }}
-        />
-      )}
-    </div>
+        {ready && location.startsWith('/create/') && page.id && routeRepertoire && (
+          <Redirect to={pagePath('edit', page.id)} />
+        )}
+
+        {ready && screen === 'list' && location === '/' && (
+          <ListScreen
+            repertoires={repertoires}
+            cardsByRep={cardsByRep}
+            name={name}
+            color={color}
+            startText={startText}
+            onName={setName}
+            onColor={setColor}
+            onStart={setStartText}
+            onCreate={createNew}
+            onOpen={open}
+            onDelete={(id) => {
+              persist(repertoires.filter((item) => item.id !== id))
+              if (page.id === id) setLocation('/')
+            }}
+          />
+        )}
+
+        {ready && routeRepertoire && screen === 'view' && (
+          <ViewScreen
+            repertoire={routeRepertoire}
+            cards={cardsByRep[routeRepertoire.id] ?? {}}
+          />
+        )}
+
+        {ready && routeRepertoire && screen === 'edit' && (
+          <EditScreen
+            repertoire={routeRepertoire}
+            cards={cardsByRep[routeRepertoire.id] ?? {}}
+            onSave={(repertoire, cards) => {
+              persist(
+                repertoires.map((item) => (item.id === repertoire.id ? repertoire : item)),
+                { ...cardsByRep, [repertoire.id]: cards },
+              )
+            }}
+          />
+        )}
+
+        {ready && routeRepertoire && screen === 'train' && (
+          <TrainScreen
+            repertoire={routeRepertoire}
+            cards={cardsByRep[routeRepertoire.id] ?? {}}
+            stats={stats}
+            onSave={(cards, nextStats) => {
+              persist(repertoires, { ...cardsByRep, [routeRepertoire.id]: cards }, nextStats)
+            }}
+          />
+        )}
+        </Container>
+      </AppShell.Main>
+    </AppShell>
   )
 }
 
@@ -200,77 +238,100 @@ export function ListScreen(props: {
   name: string
   color: 'white' | 'black'
   startText: string
-  n: number
   onName: (value: string) => void
   onColor: (value: 'white' | 'black') => void
   onStart: (value: string) => void
-  onN: (value: number) => void
   onCreate: () => void
   onOpen: (id: string, screen: Screen) => void
   onDelete: (id: string) => void
 }) {
+  const [pendingDelete, setPendingDelete] = useState<Repertoire | null>(null)
+
   return (
-    <div className="panel">
-      <div className="row">
-        <input value={props.name} onChange={(event) => props.onName(event.target.value)} />
-        <select
-          value={props.color}
-          onChange={(event) => props.onColor(event.target.value as 'white' | 'black')}
-        >
-          <option value="white">White</option>
-          <option value="black">Black</option>
-        </select>
-        <input value={props.startText} onChange={(event) => props.onStart(event.target.value)} />
-        <input
-          type="number"
-          min={1}
-          value={props.n}
-          onChange={(event) => props.onN(Number(event.target.value))}
-        />
-        <button className="primary" type="button" onClick={props.onCreate}>
-          Create repertoire
-        </button>
-      </div>
-      <div className="list">
+    <Stack>
+      <Paper p="md" withBorder>
+        <Group align="flex-end" wrap="wrap">
+          <TextInput
+            label="Name"
+            value={props.name}
+            onChange={(event) => props.onName(event.target.value)}
+          />
+          <Select
+            label="Color"
+            value={props.color}
+            onChange={(value) => {
+              if (value === 'white' || value === 'black') props.onColor(value)
+            }}
+            data={[
+              { value: 'white', label: 'White' },
+              { value: 'black', label: 'Black' },
+            ]}
+            allowDeselect={false}
+          />
+          <TextInput
+            label="Start moves"
+            value={props.startText}
+            onChange={(event) => props.onStart(event.target.value)}
+          />
+          <Button onClick={props.onCreate}>Create repertoire</Button>
+        </Group>
+      </Paper>
+      <Stack gap="sm">
         {props.repertoires.map((repertoire) => {
           const cards = Object.values(props.cardsByRep[repertoire.id] ?? {})
           const due = cards.filter((card) => card.dueAt <= Date.now()).length
           const fresh = cards.filter((card) => card.rank === 0).length
           return (
-            <div className="card" key={repertoire.id}>
-              <div>
-                <strong>{repertoire.name}</strong>
-                <div className="muted">
-                  {repertoire.color} · N={repertoire.n} · due {due} · new {fresh}
+            <Card key={repertoire.id} withBorder padding="md">
+              <Group justify="space-between" align="center" wrap="wrap">
+                <div>
+                  <Text fw={700}>{repertoire.name}</Text>
+                  <Text c="dimmed" size="sm">
+                    {repertoire.color} · due {due} · new {fresh}
+                  </Text>
                 </div>
-              </div>
-              <div className="row">
-                <button type="button" onClick={() => props.onOpen(repertoire.id, 'edit')}>
-                  Edit
-                </button>
-                <button type="button" onClick={() => props.onOpen(repertoire.id, 'view')}>
-                  View
-                </button>
-                <button className="primary" type="button" onClick={() => props.onOpen(repertoire.id, 'train')}>
-                  Train
-                </button>
-                <button
-                  className="danger"
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm(`Delete ${repertoire.name}?`)) {
-                      props.onDelete(repertoire.id)
-                    }
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
+                <Group gap="xs">
+                  <Button variant="default" onClick={() => props.onOpen(repertoire.id, 'edit')}>
+                    Edit
+                  </Button>
+                  <Button variant="default" onClick={() => props.onOpen(repertoire.id, 'view')}>
+                    View
+                  </Button>
+                  <Button onClick={() => props.onOpen(repertoire.id, 'train')}>Train</Button>
+                  <Button color="red" onClick={() => setPendingDelete(repertoire)}>
+                    Delete
+                  </Button>
+                </Group>
+              </Group>
+            </Card>
           )
         })}
-      </div>
-    </div>
+      </Stack>
+      <Modal
+        opened={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        title="Delete repertoire"
+      >
+        <Stack>
+          <Text>Delete {pendingDelete?.name}?</Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setPendingDelete(null)}>
+              Cancel
+            </Button>
+            <Button
+              color="red"
+              onClick={() => {
+                if (!pendingDelete) return
+                props.onDelete(pendingDelete.id)
+                setPendingDelete(null)
+              }}
+            >
+              Delete repertoire
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </Stack>
   )
 }
 
@@ -351,62 +412,82 @@ function EditScreen({
         movableColor="both"
         onMove={playSan}
       />
-      <div className="panel">
-        <div className="muted">
-          Start {repertoire.startSans.join(' ')} · {repertoire.color} · N={repertoire.n}
-        </div>
-        <MoveLine sans={[...repertoire.startSans, ...sans]} />
-        <div className="muted">
-          Rank {cards[key]?.rank ?? '—'} · saved {acceptedMoves(repertoire, key).concat(opponentMoves(repertoire, key)).join(', ') || 'none'}
-        </div>
-        <div className="muted">Best moves</div>
-        <div className="muted">{ENGINE_NAME}</div>
-        <div className="chips engine">
-          {rankedMoves.map((move) => (
-            <button key={move.uci} type="button" onClick={() => playSan(move.san)}>
-              {move.rank}. {move.san} {move.evalText}
-            </button>
-          ))}
-        </div>
-        <div className="muted">Lichess</div>
-        <div className="chips">
-          {explorerBusy ? (
-            <Spinner label="Loading Lichess moves" />
-          ) : (
-            explorerMoves.map((move) => (
-              <button key={move.uci} type="button" onClick={() => playSan(move.san)}>
-                {move.san} · {move.games}
-              </button>
-            ))
-          )}
-        </div>
-        <div className="row">
-          <button type="button" onClick={goBack} disabled={ply === 0}>
-            Back
-          </button>
-          <button type="button" onClick={goForward} disabled={ply >= line.length}>
-            Forward
-          </button>
-          <SaveButton
-            label="Add line"
-            saved={isLineSaved(repertoire, sans)}
-            onSave={() => {
-              saveFromStart(repertoire, sans)
-              pruneUnreachable(repertoire)
-              const nextCards = ensureCards(cards, listUserPositions(repertoire), Date.now())
-              onSave({ ...repertoire }, nextCards)
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => {
-              showPly([], 0)
-            }}
-          >
-            Reset
-          </button>
-        </div>
-      </div>
+      <Paper p="md" withBorder>
+        <Stack gap="sm">
+          <Text c="dimmed" size="sm">
+            Start {repertoire.startSans.join(' ')} · {repertoire.color}
+          </Text>
+          <MoveLine sans={[...repertoire.startSans, ...sans]} />
+          <Text c="dimmed" size="sm">
+            Rank {cards[key]?.rank ?? '—'} · saved {acceptedMoves(repertoire, key).concat(opponentMoves(repertoire, key)).join(', ') || 'none'}
+          </Text>
+          <Text c="dimmed" size="sm">
+            Best moves
+          </Text>
+          <Text c="dimmed" size="sm">
+            {ENGINE_NAME}
+          </Text>
+          <Group gap="xs" mih={24}>
+            {rankedMoves.map((move) => (
+              <Button
+                key={move.uci}
+                size="compact-xs"
+                radius="xl"
+                variant="default"
+                onClick={() => playSan(move.san)}
+              >
+                {move.rank}. {move.san} {move.evalText}
+              </Button>
+            ))}
+          </Group>
+          <Text c="dimmed" size="sm">
+            Lichess
+          </Text>
+          <Group gap="xs">
+            {explorerBusy ? (
+              <Loader size="sm" aria-label="Loading Lichess moves" />
+            ) : (
+              explorerMoves.map((move) => (
+                <Button
+                  key={move.uci}
+                  size="compact-xs"
+                  radius="xl"
+                  variant="default"
+                  onClick={() => playSan(move.san)}
+                >
+                  {move.san} · {move.games}
+                </Button>
+              ))
+            )}
+          </Group>
+          <Group gap="xs">
+            <Button variant="default" onClick={goBack} disabled={ply === 0}>
+              Back
+            </Button>
+            <Button variant="default" onClick={goForward} disabled={ply >= line.length}>
+              Forward
+            </Button>
+            <SaveButton
+              label="Add line"
+              saved={isLineSaved(repertoire, sans)}
+              onSave={() => {
+                saveFromStart(repertoire, sans)
+                pruneUnreachable(repertoire)
+                const nextCards = ensureCards(cards, listUserPositions(repertoire), Date.now())
+                onSave({ ...repertoire }, nextCards)
+              }}
+            />
+            <Button
+              variant="default"
+              onClick={() => {
+                showPly([], 0)
+              }}
+            >
+              Reset
+            </Button>
+          </Group>
+        </Stack>
+      </Paper>
     </div>
   )
 }
@@ -422,15 +503,19 @@ function ViewScreen({
   const [now] = useState(() => Date.now())
 
   if (positions.length === 0) {
-    return <div className="panel muted">No saved positions yet.</div>
+    return (
+      <Paper p="md" withBorder>
+        <Text c="dimmed">No saved positions yet.</Text>
+      </Paper>
+    )
   }
 
   return (
-    <div>
-      <div className="view-title muted">
+    <Stack>
+      <Text c="dimmed">
         {repertoire.name} · {positions.length} positions
-      </div>
-      <div className="board-grid">
+      </Text>
+      <SimpleGrid cols={{ base: 1, xs: 2, md: 3, lg: 4 }} spacing="md">
         {positions.map((key) => {
           const node = repertoire.nodes[key]
           const card = cards[key]
@@ -438,39 +523,48 @@ function ViewScreen({
           const lineSans = [...repertoire.startSans, ...path]
           const due = !card || card.dueAt <= now
           return (
-            <div className="board-card" key={key}>
-              <Board
-                fen={node?.fen ?? startFen(repertoire)}
-                orientation={repertoire.color}
-                viewOnly
-                mini
-                lastMove={lastMoveSquares(lineSans)}
-                arrows={arrowsForSans(node?.fen ?? startFen(repertoire), acceptedMoves(repertoire, key))}
-              />
-              {lineSans.length > 0 ? (
-                <MoveLine className="muted" sans={lineSans} lastCount={6} />
-              ) : (
-                <div className="muted">Start</div>
-              )}
-              <div className="chips">
-                {acceptedMoves(repertoire, key).map((san) => (
-                  <span className="chip" key={san}>
-                    {san}
-                  </span>
-                ))}
-              </div>
-              <div className="stats">
-                <span>rank {card?.rank ?? 0}</span>
-                <span>ease {card?.ease ?? 2.5}</span>
-                <span>reps {card?.reps ?? 0}</span>
-                <span>lapses {card?.lapses ?? 0}</span>
-                <span>{due ? 'due' : 'later'}</span>
-              </div>
-            </div>
+            <Card key={key} withBorder padding="sm">
+              <Stack gap="xs">
+                <Board
+                  fen={node?.fen ?? startFen(repertoire)}
+                  orientation={repertoire.color}
+                  viewOnly
+                  mini
+                  lastMove={lastMoveSquares(lineSans)}
+                  arrows={arrowsForSans(node?.fen ?? startFen(repertoire), acceptedMoves(repertoire, key))}
+                />
+                {lineSans.length > 0 ? (
+                  <MoveLine sans={lineSans} lastCount={6} />
+                ) : (
+                  <Text c="dimmed" size="sm">
+                    Start
+                  </Text>
+                )}
+                <Group gap={6}>
+                  {acceptedMoves(repertoire, key).map((san) => (
+                    <Badge
+                      key={san}
+                      className="accepted-move"
+                      variant="default"
+                      size="lg"
+                      radius="xl"
+                      tt="none"
+                      fw={500}
+                    >
+                      {san}
+                    </Badge>
+                  ))}
+                </Group>
+                <Text c="dimmed" size="sm">
+                  rank {card?.rank ?? 0} · ease {card?.ease ?? 2.5} · reps {card?.reps ?? 0} · lapses{' '}
+                  {card?.lapses ?? 0} · {due ? 'due' : 'later'}
+                </Text>
+              </Stack>
+            </Card>
           )
         })}
-      </div>
-    </div>
+      </SimpleGrid>
+    </Stack>
   )
 }
 
@@ -554,48 +648,51 @@ export function TrainScreen({
           void afterCorrect()
         }}
       />
-      <div className="panel">
-        <div className={`status ${state.message === 'Wrong move' ? 'wrong' : ''}`}>{state.message}</div>
-        <div className="muted">
-          Rank {prepared[state.fenKey]?.rank ?? 0} · due left {state.dueLeft} · misses {localStats.misses}
-        </div>
-        <div className="row">
-          <button
-            type="button"
-            disabled={state.lineComplete}
-            onClick={() => {
-              const next = session.hint()
-              setState(next)
-              const nextStats = { ...localStats, hints: localStats.hints + 1 }
-              setLocalStats(nextStats)
-              persist(nextStats)
-            }}
-          >
-            Hint
-          </button>
-          <button
-            type="button"
-            disabled={state.lineComplete}
-            onClick={() => {
-              const next = session.solve()
-              setState(next)
-              const nextStats = { ...localStats, solves: localStats.solves + 1 }
-              setLocalStats(nextStats)
-              persist(nextStats)
-            }}
-          >
-            Solve
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              void session.nextBranch().then(setState)
-            }}
-          >
-            Next card
-          </button>
-        </div>
-      </div>
+      <Paper p="md" withBorder>
+        <Stack gap="sm">
+          <Text fw={700} c={state.message === 'Wrong move' ? 'red' : undefined}>
+            {state.message}
+          </Text>
+          <Text c="dimmed" size="sm">
+            Rank {prepared[state.fenKey]?.rank ?? 0} · due left {state.dueLeft} · misses {localStats.misses}
+          </Text>
+          <Group gap="xs">
+            <Button
+              variant="default"
+              disabled={state.lineComplete}
+              onClick={() => {
+                const next = session.hint()
+                setState(next)
+                const nextStats = { ...localStats, hints: localStats.hints + 1 }
+                setLocalStats(nextStats)
+                persist(nextStats)
+              }}
+            >
+              Hint
+            </Button>
+            <Button
+              variant="default"
+              disabled={state.lineComplete}
+              onClick={() => {
+                const next = session.solve()
+                setState(next)
+                const nextStats = { ...localStats, solves: localStats.solves + 1 }
+                setLocalStats(nextStats)
+                persist(nextStats)
+              }}
+            >
+              Solve
+            </Button>
+            <Button
+              onClick={() => {
+                void session.nextBranch().then(setState)
+              }}
+            >
+              Next card
+            </Button>
+          </Group>
+        </Stack>
+      </Paper>
     </div>
   )
 }

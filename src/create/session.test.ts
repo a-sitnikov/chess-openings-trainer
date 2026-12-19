@@ -14,7 +14,6 @@ function makeSession(repertoire = createRepertoire({
   name: "Queen's Gambit",
   color: 'white',
   startSans: ['d4', 'd5', 'c4'],
-  n: 6,
 })) {
   const session = new CreateSession({
     repertoire,

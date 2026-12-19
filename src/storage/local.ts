@@ -27,7 +27,12 @@ const emptyStats = (): TrainerStats => ({
 })
 
 export async function loadRepertoires(): Promise<Repertoire[]> {
-  return (await readKv<Repertoire[]>(REPERTOIRES_KEY)) ?? []
+  const loaded = (await readKv<Array<Repertoire & { n?: number }>>(REPERTOIRES_KEY)) ?? []
+  return loaded.map((item) => {
+    const repertoire = { ...item }
+    delete repertoire.n
+    return repertoire
+  })
 }
 
 export async function saveRepertoires(repertoires: Repertoire[]): Promise<void> {

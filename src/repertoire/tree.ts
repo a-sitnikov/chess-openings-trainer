@@ -29,7 +29,6 @@ export function createRepertoire(input: CreateRepertoireInput): Repertoire {
     name: input.name,
     color: input.color,
     startSans: [...input.startSans],
-    n: input.n,
     nodes: {},
   }
   const start = applySans(input.startSans)

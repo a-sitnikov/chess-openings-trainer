@@ -1,6 +1,5 @@
 import { Chess } from 'chess.js'
 import {
-  fullmoveNumber,
   playUci,
   sideToMove,
 } from '../chess/position'
@@ -96,10 +95,6 @@ export class CreateSession {
 
   async playOpponent(san?: string): Promise<CreateState> {
     if (sideToMove(this.chess.fen()) === this.repertoire.color) return this.getState()
-    if (fullmoveNumber(this.chess.fen()) > this.repertoire.n) {
-      this.message = 'Reached N moves'
-      return this.getState()
-    }
 
     if (san) {
       this.chess.move(san)

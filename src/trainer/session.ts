@@ -1,6 +1,5 @@
 import { Chess } from 'chess.js'
 import {
-  fullmoveNumber,
   playUci,
   positionKey,
   sideToMove,
@@ -140,7 +139,7 @@ export class TrainerSession {
     this.awaitingReplay = false
     const nextKey = positionKey(this.chess.fen())
     const userToMove = sideToMove(this.chess.fen()) === this.repertoire.color
-    if (this.reachedLimit() || (userToMove && acceptedMoves(this.repertoire, nextKey).length === 0)) {
+    if (userToMove && acceptedMoves(this.repertoire, nextKey).length === 0) {
       this.lineComplete = true
     }
     return this.getState()
@@ -180,10 +179,6 @@ export class TrainerSession {
   }
 
   async continueLine(): Promise<TrainerState> {
-    if (this.reachedLimit()) {
-      this.lineComplete = true
-      return this.getState()
-    }
     if (sideToMove(this.chess.fen()) !== this.repertoire.color) {
       await this.playOpponent()
     }
@@ -226,10 +221,7 @@ export class TrainerSession {
   }
 
   private async advanceToUser(): Promise<void> {
-    while (
-      sideToMove(this.chess.fen()) !== this.repertoire.color &&
-      !this.reachedLimit()
-    ) {
+    while (sideToMove(this.chess.fen()) !== this.repertoire.color) {
       await this.playOpponent()
     }
     if (sideToMove(this.chess.fen()) === this.repertoire.color) {
@@ -278,20 +270,11 @@ export class TrainerSession {
 
   private completeIfNoUserMoves(): void {
     if (this.lineComplete) return
-    if (this.reachedLimit()) {
-      this.lineComplete = true
-      this.message = 'Line complete'
-      return
-    }
     if (sideToMove(this.chess.fen()) !== this.repertoire.color) return
     if (acceptedMoves(this.repertoire, positionKey(this.chess.fen())).length === 0) {
       this.lineComplete = true
       this.message = 'Line complete'
     }
-  }
-
-  private reachedLimit(): boolean {
-    return fullmoveNumber(this.chess.fen()) > this.repertoire.n
   }
 
   private resetAttempt(): void {

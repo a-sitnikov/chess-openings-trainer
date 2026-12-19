@@ -16,7 +16,6 @@ function qgRepertoire() {
     name: "Queen's Gambit",
     color: 'white',
     startSans: ['d4', 'd5', 'c4'],
-    n: 6,
   })
   saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
   addMove(repertoire, fenAfter(['d4', 'd5', 'c4', 'e6']), 'Nf3')
@@ -72,7 +71,6 @@ describe('trainer session', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3'])
     const first = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
@@ -121,9 +119,8 @@ describe('trainer session', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 2,
     })
-    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
+    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
     const session = new TrainerSession({
       repertoire,
@@ -133,11 +130,37 @@ describe('trainer session', () => {
     })
 
     await session.start()
-    const result = session.playUserMove('Nc3')
+    session.playUserMove('Nc3')
+    const result = await session.continueLine()
 
     expect(result.lineComplete).toBe(true)
-    expect(result.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
-    expect(result.lastMove).toEqual(['b1', 'c3'])
+    expect(result.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
+    expect(result.lastMove).toEqual(['g8', 'f6'])
+  })
+
+  it('does not stop a line at a former move-count cutoff', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    Object.assign(repertoire, { n: 2 })
+    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3'])
+    const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    const session = new TrainerSession({
+      repertoire,
+      cards: { [target]: createCard(target, 0) },
+      now: () => 0,
+      engine: { bestMove: async () => 'g8f6', rankMoves: async () => [] },
+    })
+
+    await session.start()
+    const afterUser = session.playUserMove('Nc3')
+    expect(afterUser.lineComplete).toBe(false)
+
+    const afterOpponent = await session.continueLine()
+    expect(afterOpponent.lineComplete).toBe(false)
+    expect(afterOpponent.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
   })
 
   it('completes the line after the opponent reply when no user moves remain', async () => {
@@ -145,7 +168,6 @@ describe('trainer session', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))

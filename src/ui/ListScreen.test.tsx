@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRepertoire } from '../repertoire/tree'
+import { renderUi } from '../test/render'
 import { ListScreen } from '../App'
 
 afterEach(() => {
@@ -16,23 +17,19 @@ describe('ListScreen', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
     const onDelete = vi.fn()
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
 
-    render(
+    renderUi(
       <ListScreen
         repertoires={[repertoire]}
         cardsByRep={{}}
         name=""
         color="white"
         startText=""
-        n={10}
         onName={vi.fn()}
         onColor={vi.fn()}
         onStart={vi.fn()}
-        onN={vi.fn()}
         onCreate={vi.fn()}
         onOpen={vi.fn()}
         onDelete={onDelete}
@@ -40,15 +37,24 @@ describe('ListScreen', () => {
     )
 
     expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create repertoire' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Color' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Start moves')).toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
+    expect(screen.queryByText(/N=/)).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Delete' }))
 
-    expect(confirm).toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(onDelete).not.toHaveBeenCalled()
 
-    confirm.mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onDelete).not.toHaveBeenCalled()
+
     await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete repertoire' }))
 
     expect(onDelete).toHaveBeenCalledWith(repertoire.id)
   })

@@ -27,7 +27,6 @@ describe('repertoire tree', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
 
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
@@ -38,6 +37,7 @@ describe('repertoire tree', () => {
     expect(startKey(repertoire)).toBe(afterC4)
     expect(opponentMoves(repertoire, afterC4)).toEqual(['e6'])
     expect(acceptedMoves(repertoire, afterE6)).toEqual(['Nc3'])
+    expect(repertoire).not.toHaveProperty('n')
   })
 
   it('keeps several accepted moves at one position', () => {
@@ -45,7 +45,6 @@ describe('repertoire tree', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
     const afterE6 = fenAfter(['d4', 'd5', 'c4', 'e6'])
 
@@ -60,7 +59,6 @@ describe('repertoire tree', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
 
@@ -73,7 +71,6 @@ describe('repertoire tree', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
     saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
 
@@ -91,7 +88,6 @@ describe('repertoire tree', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
 
     saveFromStart(repertoire, ['e6', 'Nc3', 'Nf6', 'Nf3'])
@@ -111,7 +107,6 @@ describe('repertoire tree', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
 
     saveFromStart(repertoire, ['e6', 'Nc3'])
@@ -131,7 +126,6 @@ describe('repertoire tree', () => {
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
-      n: 10,
     })
     saveFromStart(repertoire, ['e6', 'Nc3'])
 

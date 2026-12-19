@@ -1,3 +1,4 @@
+import { Button } from '@mantine/core'
 import { useState } from 'react'
 
 export function SaveButton({
@@ -15,23 +16,21 @@ export function SaveButton({
 
   if (editor && saved) {
     return (
-      <button type="button" disabled>
+      <Button type="button" disabled>
         Saved
-      </button>
+      </Button>
     )
   }
 
   return (
-    <button
-      className={saved ? 'primary active' : 'primary'}
+    <Button
       type="button"
-      style={{ cursor: 'pointer' }}
       onClick={() => {
         onSave()
         if (!editor) setClicked(true)
       }}
     >
       {label}
-    </button>
+    </Button>
   )
 }

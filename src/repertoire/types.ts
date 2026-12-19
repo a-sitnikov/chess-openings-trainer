@@ -11,7 +11,6 @@ export interface Repertoire {
   name: string
   color: Color
   startSans: string[]
-  n: number
   nodes: Record<string, RepertoireNode>
 }
 
@@ -19,5 +18,4 @@ export interface CreateRepertoireInput {
   name: string
   color: Color
   startSans: string[]
-  n: number
 }

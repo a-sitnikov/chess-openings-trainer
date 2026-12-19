@@ -1,5 +1,7 @@
+import { Burger, Button, Group, Title } from '@mantine/core'
 import { Link } from 'wouter'
 import { pagePath, type PageScreen } from '../nav/routes'
+import { ColorSchemeToggle } from './ColorSchemeToggle'
 
 const LINKS: Array<{ screen: PageScreen; label: string }> = [
   { screen: 'list', label: 'Repertoires' },
@@ -11,36 +13,67 @@ const LINKS: Array<{ screen: PageScreen; label: string }> = [
 export function TopNav({
   screen,
   repertoireId,
+  navOpened = false,
+  onToggleNav = () => undefined,
 }: {
   screen: PageScreen
   repertoireId: string | null
+  navOpened?: boolean
+  onToggleNav?: () => void
 }) {
   return (
-    <header className="topbar">
-      <h1>Chess Openings Trainer</h1>
-      <nav className="topnav" aria-label="Main">
-        {LINKS.map((link) => {
-          const active = screen === link.screen
-          if (link.screen !== 'list' && !repertoireId) {
-            return (
-              <button key={link.screen} type="button" disabled>
-                {link.label}
-              </button>
-            )
-          }
+    <Group h="100%" justify="space-between" wrap="nowrap">
+      <Group gap="sm" wrap="nowrap">
+        <Burger opened={navOpened} onClick={onToggleNav} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
+        <Title order={1} size="h3">
+          Chess Openings Trainer
+        </Title>
+      </Group>
+      <Group gap="sm" wrap="nowrap" visibleFrom="sm">
+        <NavLinks screen={screen} repertoireId={repertoireId} />
+        <ColorSchemeToggle />
+      </Group>
+      <Group hiddenFrom="sm">
+        <ColorSchemeToggle />
+      </Group>
+    </Group>
+  )
+}
 
+export function NavLinks({
+  screen,
+  repertoireId,
+  onNavigate,
+}: {
+  screen: PageScreen
+  repertoireId: string | null
+  onNavigate?: () => void
+}) {
+  return (
+    <Group gap="xs" component="nav" aria-label="Main">
+      {LINKS.map((link) => {
+        const active = screen === link.screen
+        if (link.screen !== 'list' && !repertoireId) {
           return (
-            <Link
-              key={link.screen}
-              href={pagePath(link.screen, repertoireId ?? undefined)}
-              className={active ? 'active' : ''}
-              aria-current={active ? 'page' : undefined}
-            >
+            <Button key={link.screen} disabled>
               {link.label}
-            </Link>
+            </Button>
           )
-        })}
-      </nav>
-    </header>
+        }
+
+        return (
+          <Button
+            key={link.screen}
+            component={Link}
+            href={pagePath(link.screen, repertoireId ?? undefined)}
+            variant={active ? 'filled' : 'default'}
+            aria-current={active ? 'page' : undefined}
+            onClick={onNavigate}
+          >
+            {link.label}
+          </Button>
+        )
+      })}
+    </Group>
   )
 }
