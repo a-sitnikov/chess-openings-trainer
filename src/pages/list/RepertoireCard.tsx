@@ -3,17 +3,19 @@ import type { PageScreen } from '../../utils/nav/routes'
 import type { Repertoire } from '../../utils/repertoire/types'
 import type { SrsCard } from '../../utils/srs/schedule'
 
+interface IProps {
+  repertoire: Repertoire
+  cards: Record<string, SrsCard>
+  onOpen: (id: string, screen: PageScreen) => void
+  onDelete: (repertoire: Repertoire) => void
+}
+
 export function RepertoireCard({
   repertoire,
   cards,
   onOpen,
   onDelete,
-}: {
-  repertoire: Repertoire
-  cards: Record<string, SrsCard>
-  onOpen: (id: string, screen: PageScreen) => void
-  onDelete: (repertoire: Repertoire) => void
-}) {
+}: IProps) {
   const cardList = Object.values(cards)
   const due = cardList.filter((card) => card.dueAt <= Date.now()).length
   const fresh = cardList.filter((card) => card.rank === 0).length

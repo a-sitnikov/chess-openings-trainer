@@ -7,6 +7,26 @@ import type { RankedMove } from '../../utils/engine/types'
 import type { ExplorerMove } from '../../utils/explorer/lichess'
 import type { Repertoire } from '../../utils/repertoire/types'
 
+interface IProps {
+  repertoire: Repertoire
+  sans: string[]
+  rank: number | undefined
+  savedMoves: string[]
+  lineSaved: boolean
+  canBack: boolean
+  canForward: boolean
+  rankedMoves: RankedMove[]
+  explorerMoves: ExplorerMove[]
+  explorerBusy: boolean
+  repertoireMoves: Set<string>
+  onBack: () => void
+  onForward: () => void
+  onSave: () => void
+  onReset: () => void
+  onPlaySan: (san: string) => void
+  onHoverSan: (san: string | null) => void
+}
+
 export function EditPanel({
   repertoire,
   sans,
@@ -25,25 +45,7 @@ export function EditPanel({
   onReset,
   onPlaySan,
   onHoverSan,
-}: {
-  repertoire: Repertoire
-  sans: string[]
-  rank: number | undefined
-  savedMoves: string[]
-  lineSaved: boolean
-  canBack: boolean
-  canForward: boolean
-  rankedMoves: RankedMove[]
-  explorerMoves: ExplorerMove[]
-  explorerBusy: boolean
-  repertoireMoves: Set<string>
-  onBack: () => void
-  onForward: () => void
-  onSave: () => void
-  onReset: () => void
-  onPlaySan: (san: string) => void
-  onHoverSan: (san: string | null) => void
-}) {
+}: IProps) {
   return (
     <SidePanel
       actionsGap="xs"

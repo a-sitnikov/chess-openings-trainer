@@ -12,17 +12,19 @@ const LINKS: Array<{ screen: PageScreen; label: string }> = [
 
 function toggleNavHandle() {}
 
+interface IProps {
+  screen: PageScreen
+  repertoireId: string | null
+  navOpened?: boolean
+  onToggleNav?: () => void
+}
+
 export function TopNav({
   screen,
   repertoireId,
   navOpened = false,
   onToggleNav = toggleNavHandle,
-}: {
-  screen: PageScreen
-  repertoireId: string | null
-  navOpened?: boolean
-  onToggleNav?: () => void
-}) {
+}: IProps) {
   return (
     <Group h="100%" justify="space-between" wrap="nowrap">
       <Group gap="sm" wrap="nowrap">
@@ -42,15 +44,17 @@ export function TopNav({
   )
 }
 
+interface INavLinksProps {
+  screen: PageScreen
+  repertoireId: string | null
+  onNavigate?: () => void
+}
+
 export function NavLinks({
   screen,
   repertoireId,
   onNavigate,
-}: {
-  screen: PageScreen
-  repertoireId: string | null
-  onNavigate?: () => void
-}) {
+}: INavLinksProps) {
   return (
     <Group gap="xs" component="nav" aria-label="Main">
       {LINKS.map((link) => {

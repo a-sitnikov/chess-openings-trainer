@@ -3,6 +3,20 @@ import { MoveLine } from '../../ui/MoveLine'
 import { SidePanel } from '../../ui/SidePanel'
 import type { Repertoire } from '../../utils/repertoire/types'
 
+interface IProps {
+  repertoire: Repertoire
+  sans: string[]
+  message: string
+  lineComplete: boolean
+  rank: number
+  dueLeft: number
+  misses: number
+  onHint: () => void
+  onSolve: () => void
+  onNextCard: () => void
+  onEdit: () => void
+}
+
 export function TrainPanel({
   repertoire,
   sans,
@@ -15,19 +29,7 @@ export function TrainPanel({
   onSolve,
   onNextCard,
   onEdit,
-}: {
-  repertoire: Repertoire
-  sans: string[]
-  message: string
-  lineComplete: boolean
-  rank: number
-  dueLeft: number
-  misses: number
-  onHint: () => void
-  onSolve: () => void
-  onNextCard: () => void
-  onEdit: () => void
-}) {
+}: IProps) {
   return (
     <SidePanel
       actionsJustify="space-between"

@@ -6,13 +6,15 @@ import type { Repertoire } from '../../utils/repertoire/types'
 import type { SrsCard } from '../../utils/srs/schedule'
 import { PositionCard } from './PositionCard'
 
+interface IProps {
+  repertoire: Repertoire
+  cards: Record<string, SrsCard>
+}
+
 export function ViewScreen({
   repertoire,
   cards,
-}: {
-  repertoire: Repertoire
-  cards: Record<string, SrsCard>
-}) {
+}: IProps) {
   const positions = listUserPositions(repertoire)
   const [now] = useState(() => Date.now())
 

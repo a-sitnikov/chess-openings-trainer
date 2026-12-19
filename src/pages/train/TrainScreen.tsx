@@ -8,19 +8,21 @@ import { ensureCards, type SrsCard } from '../../utils/srs/schedule'
 import type { TrainerStats } from '../../utils/storage/local'
 import { TrainPanel } from './TrainPanel'
 
+interface IProps {
+  repertoire: Repertoire
+  cards: Record<string, SrsCard>
+  stats: TrainerStats
+  onSave: (cards: Record<string, SrsCard>, stats: TrainerStats) => void
+  onEdit: (sans: string[]) => void
+}
+
 export function TrainScreen({
   repertoire,
   cards,
   stats,
   onSave,
   onEdit,
-}: {
-  repertoire: Repertoire
-  cards: Record<string, SrsCard>
-  stats: TrainerStats
-  onSave: (cards: Record<string, SrsCard>, stats: TrainerStats) => void
-  onEdit: (sans: string[]) => void
-}) {
+}: IProps) {
   const engine = useMemo(() => getEngine(), [])
   const [startedAt] = useState(() => Date.now())
   const prepared = useMemo(

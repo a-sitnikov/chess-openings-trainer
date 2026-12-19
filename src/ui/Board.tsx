@@ -15,7 +15,7 @@ const ARROW_BRUSHES = {
   gray: { color: '#8d8d8d', opacity: 0.7, width: 6 / 64 },
 } as const
 
-interface BoardProps {
+interface IProps {
   fen: string
   orientation: Color
   movableColor?: Color | 'both'
@@ -43,7 +43,7 @@ export function Board({
   viewOnly = false,
   mini = false,
   onMove,
-}: BoardProps) {
+}: IProps) {
   const ref = useRef<HTMLDivElement>(null)
   const apiRef = useRef<Api | null>(null)
   const overlayArrows = [

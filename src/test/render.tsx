@@ -3,9 +3,13 @@ import { render, type RenderOptions } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { theme } from '../theme'
 
-function Wrapper({ children }: { children: ReactNode }) {
+interface IProps {
+  children: ReactNode
+}
+
+function Wrapper({ children }: IProps) {
   return (
-    <MantineProvider theme={theme} defaultColorScheme="dark">
+    <MantineProvider theme={theme} defaultColorScheme="dark" env="test">
       {children}
     </MantineProvider>
   )

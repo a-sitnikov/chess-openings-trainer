@@ -1,12 +1,14 @@
+interface IProps {
+  sans: string[]
+  lastCount?: number
+  className?: string
+}
+
 export function MoveLine({
   sans,
   lastCount,
   className,
-}: {
-  sans: string[]
-  lastCount?: number
-  className?: string
-}) {
+}: IProps) {
   const start = lastCount ? Math.max(0, sans.length - lastCount) : 0
   const shown = sans.slice(start)
   const truncated = start > 0

@@ -1,15 +1,17 @@
 import { Button } from '@mantine/core'
 import { useState } from 'react'
 
+interface IProps {
+  label?: string
+  onSave: () => void
+  saved?: boolean
+}
+
 export function SaveButton({
   label = 'Save',
   onSave,
   saved: savedProp,
-}: {
-  label?: string
-  onSave: () => void
-  saved?: boolean
-}) {
+}: IProps) {
   const [clicked, setClicked] = useState(false)
   const editor = savedProp !== undefined
   const saved = editor ? savedProp : clicked

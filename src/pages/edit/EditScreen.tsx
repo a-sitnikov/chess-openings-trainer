@@ -26,17 +26,19 @@ function chessAfter(repertoire: Repertoire, sans: string[]): Chess {
   return next
 }
 
+interface IProps {
+  repertoire: Repertoire
+  cards: Record<string, SrsCard>
+  initialSans?: string[]
+  onSave: (repertoire: Repertoire, cards: Record<string, SrsCard>) => void
+}
+
 export function EditScreen({
   repertoire,
   cards,
   initialSans = [],
   onSave,
-}: {
-  repertoire: Repertoire
-  cards: Record<string, SrsCard>
-  initialSans?: string[]
-  onSave: (repertoire: Repertoire, cards: Record<string, SrsCard>) => void
-}) {
+}: IProps) {
   const engine = useMemo(() => getEngine(), [])
   const [chess, setChess] = useState(() => chessAfter(repertoire, initialSans))
   const [line, setLine] = useState<string[]>(() => [...initialSans])

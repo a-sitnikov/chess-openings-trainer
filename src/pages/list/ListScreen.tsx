@@ -13,7 +13,7 @@ import type { SrsCard } from '../../utils/srs/schedule'
 import { DeleteModal } from './DeleteModal'
 import { RepertoireCard } from './RepertoireCard'
 
-export function ListScreen(props: {
+interface IProps {
   repertoires: Repertoire[]
   cardsByRep: Record<string, Record<string, SrsCard>>
   name: string
@@ -25,7 +25,9 @@ export function ListScreen(props: {
   onCreate: () => void
   onOpen: (id: string, screen: PageScreen) => void
   onDelete: (id: string) => void
-}) {
+}
+
+export function ListScreen(props: IProps) {
   const [pendingDelete, setPendingDelete] = useState<Repertoire | null>(null)
 
   function nameHandle(event: ChangeEvent<HTMLInputElement>) {

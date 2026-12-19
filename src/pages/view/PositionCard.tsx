@@ -6,17 +6,19 @@ import { acceptedMoves, findPath, startFen } from '../../utils/repertoire/tree'
 import type { Repertoire } from '../../utils/repertoire/types'
 import type { SrsCard } from '../../utils/srs/schedule'
 
+interface IProps {
+  positionKey: string
+  repertoire: Repertoire
+  cards: Record<string, SrsCard>
+  now: number
+}
+
 export function PositionCard({
   positionKey,
   repertoire,
   cards,
   now,
-}: {
-  positionKey: string
-  repertoire: Repertoire
-  cards: Record<string, SrsCard>
-  now: number
-}) {
+}: IProps) {
   const node = repertoire.nodes[positionKey]
   const card = cards[positionKey]
   const path = findPath(repertoire, positionKey) ?? []

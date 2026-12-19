@@ -1,15 +1,17 @@
 import { Button, Group, Modal, Stack, Text } from '@mantine/core'
 import type { Repertoire } from '../../utils/repertoire/types'
 
+interface IProps {
+  repertoire: Repertoire | null
+  onClose: () => void
+  onConfirm: () => void
+}
+
 export function DeleteModal({
   repertoire,
   onClose,
   onConfirm,
-}: {
-  repertoire: Repertoire | null
-  onClose: () => void
-  onConfirm: () => void
-}) {
+}: IProps) {
   return (
     <Modal
       opened={repertoire !== null}
