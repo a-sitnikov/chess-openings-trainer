@@ -28,14 +28,6 @@ vi.mock('../../../ui/Board', () => ({
   ),
 }))
 
-vi.mock('../../../utils/engine/stockfish', () => ({
-  ENGINE_NAME: 'Stockfish',
-  getEngine: () => ({
-    bestMove: async () => 'g8f6',
-    rankMoves: async () => [],
-  }),
-}))
-
 function fenAfter(sans: string[]): string {
   const chess = new Chess()
   for (const san of sans) chess.move(san)
@@ -54,7 +46,7 @@ describe('TrainScreen', () => {
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
     })
-    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
+    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
 
     renderUi(
@@ -75,11 +67,11 @@ describe('TrainScreen', () => {
     await user.click(screen.getByRole('button', { name: 'play Nc3' }))
 
     await waitFor(() => {
-      expect(screen.getByTestId('train-fen')).toHaveTextContent(
-        fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']),
-      )
+      expect(screen.getByTestId('success-square')).toHaveTextContent('c3')
     })
-    expect(screen.getByTestId('success-square')).toHaveTextContent('f6')
+    expect(screen.getByTestId('train-fen')).toHaveTextContent(
+      fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']),
+    )
   })
 
   it('starts from the opening instead of a deep due position', async () => {
@@ -138,8 +130,15 @@ describe('TrainScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'play Nc3' }))
     await waitFor(() => {
-      expect(screen.getByTestId('success-square').textContent).not.toBe('')
+      expect(screen.getByTestId('success-square').textContent).toBe('c3')
     })
+    expect(screen.getByTestId('train-fen').textContent).toBe(
+      fenAfter(
+        firstFen === fenAfter(['d4', 'd5', 'c4', 'e6'])
+          ? ['d4', 'd5', 'c4', 'e6', 'Nc3']
+          : ['d4', 'd5', 'c4', 'c6', 'Nc3'],
+      ),
+    )
 
     await user.click(screen.getByRole('button', { name: 'Next card' }))
 
@@ -159,7 +158,7 @@ describe('TrainScreen', () => {
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
     })
-    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
+    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
 
     renderUi(
@@ -186,7 +185,7 @@ describe('TrainScreen', () => {
     await waitFor(() => {
       expect(screen.getByText('Nc3')).toHaveClass('move-san')
     })
-    expect(screen.getByText('Nf6')).toHaveClass('move-san')
+    expect(screen.queryByText('Nf6')).not.toBeInTheDocument()
   })
 
   it('shows the repertoire name as the first panel text', async () => {
@@ -265,7 +264,7 @@ describe('TrainScreen', () => {
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
     })
-    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
+    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
     const target = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
 
     renderUi(
@@ -287,6 +286,6 @@ describe('TrainScreen', () => {
     })
 
     await user.click(screen.getByRole('button', { name: 'Edit' }))
-    expect(onEdit).toHaveBeenCalledWith(['e6', 'Nc3', 'Nf6'])
+    expect(onEdit).toHaveBeenCalledWith(['e6', 'Nc3'])
   })
 })

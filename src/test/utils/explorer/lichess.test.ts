@@ -196,4 +196,58 @@ describe('lichess explorer abort', () => {
     })
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  it('starts a new request when a later caller fetches after the previous caller aborted', async () => {
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      return new Promise<{ ok: boolean; json: () => Promise<unknown> }>((resolve, reject) => {
+        const signal = init?.signal
+        const abort = () => {
+          reject(new DOMException('The operation was aborted.', 'AbortError'))
+        }
+        if (signal?.aborted) {
+          abort()
+          return
+        }
+        signal?.addEventListener('abort', abort, { once: true })
+        if (fetchMock.mock.calls.length > 1) {
+          resolve({
+            ok: true,
+            json: async () => ({ moves: [{ uci: 'e2e4', san: 'e4', white: 3 }] }),
+          })
+        }
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const first = new AbortController()
+    const pendingFirst = fetchMostPlayed(START, first.signal)
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    first.abort()
+    const second = new AbortController()
+    const pendingSecond = fetchMostPlayed(START, second.signal)
+
+    await expect(pendingFirst).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(pendingSecond).resolves.toEqual([{ uci: 'e2e4', san: 'e4', games: 3 }])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('returns cached moves when a later caller fetches after the previous caller aborted', async () => {
+    const fetchMock = mockExplorer([{ uci: 'e2e4', san: 'e4', white: 3 }])
+    vi.stubGlobal('fetch', fetchMock)
+
+    await fetchMostPlayed(START)
+    resetExplorerCache()
+
+    const first = new AbortController()
+    const pendingFirst = fetchMostPlayed(START, first.signal)
+    first.abort()
+    const pendingSecond = fetchMostPlayed(START)
+
+    await expect(pendingFirst).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(pendingSecond).resolves.toEqual([{ uci: 'e2e4', san: 'e4', games: 3 }])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
 })

@@ -1,10 +1,8 @@
 import { Chess } from 'chess.js'
 import {
-  playUci,
   positionKey,
   sideToMove,
 } from '../chess/position'
-import type { EngineApi } from '../engine/types'
 import {
   acceptedMoves,
   findPath,
@@ -42,7 +40,6 @@ interface TrainerOptions {
   repertoire: Repertoire
   cards: Record<string, SrsCard>
   now: () => number
-  engine: EngineApi
   drillAllBranches?: boolean
 }
 
@@ -50,7 +47,6 @@ export class TrainerSession {
   private repertoire: Repertoire
   private cards: Record<string, SrsCard>
   private now: () => number
-  private engine: EngineApi
   private drillAllBranches: boolean
   private chess: Chess
   private queue: string[]
@@ -71,7 +67,6 @@ export class TrainerSession {
     this.repertoire = options.repertoire
     this.cards = { ...options.cards }
     this.now = options.now
-    this.engine = options.engine
     this.drillAllBranches = Boolean(options.drillAllBranches)
     this.chess = new Chess(startFen(this.repertoire))
     this.queue = []
@@ -139,11 +134,7 @@ export class TrainerSession {
     this.gradeTarget(key)
 
     this.awaitingReplay = false
-    const nextKey = positionKey(this.chess.fen())
-    const userToMove = sideToMove(this.chess.fen()) === this.repertoire.color
-    if (userToMove && acceptedMoves(this.repertoire, nextKey).length === 0) {
-      this.lineComplete = true
-    }
+    this.completeIfNoOpponentMoves()
     return this.getState()
   }
 
@@ -181,7 +172,13 @@ export class TrainerSession {
   }
 
   async continueLine(): Promise<TrainerState> {
+    if (this.lineComplete) return this.getState()
     if (sideToMove(this.chess.fen()) !== this.repertoire.color) {
+      if (opponentMoves(this.repertoire, positionKey(this.chess.fen())).length === 0) {
+        this.lineComplete = true
+        this.message = 'Line complete'
+        return this.getState()
+      }
       await this.playOpponent()
     }
     this.completeIfNoUserMoves()
@@ -224,7 +221,9 @@ export class TrainerSession {
 
   private async advanceToUser(): Promise<void> {
     while (sideToMove(this.chess.fen()) !== this.repertoire.color) {
+      const before = this.chess.fen()
       await this.playOpponent()
+      if (this.lineComplete || this.chess.fen() === before) break
     }
     if (sideToMove(this.chess.fen()) === this.repertoire.color) {
       const accepted = acceptedMoves(this.repertoire, positionKey(this.chess.fen()))
@@ -244,13 +243,7 @@ export class TrainerSession {
     const used = this.usedOpponent.get(key) ?? new Set<string>()
     const remaining = saved.filter((san) => !used.has(san))
     if (remaining.length === 0 && saved.length > 0) used.clear()
-    let san: string | null = (remaining[0] ?? saved[0]) ?? null
-
-    if (!san && saved.length === 0) {
-      const uci = await this.engine.bestMove(this.chess.fen())
-      const played = playUci(this.chess.fen(), uci)
-      san = played.san
-    }
+    const san = (remaining[0] ?? saved[0]) ?? null
 
     if (!san) {
       this.lineComplete = true
@@ -274,6 +267,15 @@ export class TrainerSession {
     if (this.lineComplete) return
     if (sideToMove(this.chess.fen()) !== this.repertoire.color) return
     if (acceptedMoves(this.repertoire, positionKey(this.chess.fen())).length === 0) {
+      this.lineComplete = true
+      this.message = 'Line complete'
+    }
+  }
+
+  private completeIfNoOpponentMoves(): void {
+    if (this.lineComplete) return
+    if (sideToMove(this.chess.fen()) === this.repertoire.color) return
+    if (opponentMoves(this.repertoire, positionKey(this.chess.fen())).length === 0) {
       this.lineComplete = true
       this.message = 'Line complete'
     }

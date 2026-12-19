@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Board } from '../../ui/Board'
-import { getEngine } from '../../utils/engine/stockfish'
 import { listUserPositions, startFen } from '../../utils/repertoire/tree'
 import type { Repertoire } from '../../utils/repertoire/types'
 import { TrainerSession } from '../../utils/trainer/session'
@@ -23,7 +22,6 @@ export function TrainScreen({
   onSave,
   onEdit,
 }: IProps) {
-  const engine = useMemo(() => getEngine(), [])
   const [startedAt] = useState(() => Date.now())
   const prepared = useMemo(
     () => ensureCards(cards, listUserPositions(repertoire), startedAt),
@@ -35,7 +33,6 @@ export function TrainScreen({
         repertoire,
         cards: prepared,
         now: () => Date.now(),
-        engine,
         drillAllBranches: true,
       }),
   )
