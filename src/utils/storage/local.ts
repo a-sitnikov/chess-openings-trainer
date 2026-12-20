@@ -48,18 +48,20 @@ export async function deleteRepertoire(id: string): Promise<void> {
 }
 
 export async function listChains(repertoireId: string): Promise<Chain[]> {
-  const chains = await repsDb.chains.where('repertoireId').equals(repertoireId).toArray()
-  return chains.map(normalizeChain)
+  return (await repsDb.chains.where('repertoireId').equals(repertoireId).toArray()).map(normalizeChain)
 }
 
 export async function listChainsByPrefix(repertoireId: string, sans: string[]): Promise<Chain[]> {
   const prefix = chainSans(sans)
   if (!prefix) return listChains(repertoireId)
-  const chains = await repsDb.chains
-    .where('[repertoireId+sans]')
-    .between([repertoireId, prefix], [repertoireId, `${prefix}\uffff`], true, true)
-    .toArray()
-  return chains.map(normalizeChain).filter((chain) => chain.sans.startsWith(prefix))
+  return (
+    await repsDb.chains
+      .where('[repertoireId+sans]')
+      .between([repertoireId, prefix], [repertoireId, `${prefix}\uffff`], true, true)
+      .toArray()
+  )
+    .map(normalizeChain)
+    .filter((chain) => chain.sans.startsWith(prefix))
 }
 
 export async function getChain(id: string): Promise<Chain | undefined> {

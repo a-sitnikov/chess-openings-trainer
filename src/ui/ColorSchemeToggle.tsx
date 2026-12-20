@@ -3,18 +3,13 @@ import { ActionIcon, useComputedColorScheme, useMantineColorScheme } from '@mant
 export function ColorSchemeToggle() {
   const { setColorScheme } = useMantineColorScheme()
   const computed = useComputedColorScheme('dark')
-  const next = computed === 'dark' ? 'light' : 'dark'
-
-  function clickHandle() {
-    setColorScheme(next)
-  }
 
   return (
     <ActionIcon
       variant="default"
       size="lg"
       aria-label="Toggle color scheme"
-      onClick={clickHandle}
+      onClick={() => setColorScheme(computed === 'dark' ? 'light' : 'dark')}
     >
       {computed === 'dark' ? '☀' : '☾'}
     </ActionIcon>

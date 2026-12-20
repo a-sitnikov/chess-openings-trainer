@@ -145,7 +145,8 @@ export async function fetchMostPlayed(
   if (memory) return memory
 
   const existing = inflight.get(key)
-  const pending =
-    existing && !existing.controller.signal.aborted ? existing : startRequest(fen, key)
-  return waitForRequest(pending, signal)
+  return waitForRequest(
+    existing && !existing.controller.signal.aborted ? existing : startRequest(fen, key),
+    signal,
+  )
 }

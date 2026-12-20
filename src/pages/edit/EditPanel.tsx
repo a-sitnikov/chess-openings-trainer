@@ -94,17 +94,11 @@ export function EditPanel({
   const [ranked, setRanked] = useState<{ fen: string; moves: RankedMoveData[] } | null>(null)
   const rankedMoves = ranked?.fen === fen ? ranked.moves : []
   const { explorerMoves, explorerBusy } = useMostPlayed(fen)
-  const gamesBySan = new Map(explorerMoves.map((move) => [move.san, move.games]))
   const evalBySan = new Map(rankedMoves.map((move) => [move.san, move.evalText]))
   const action = saveAction(chain, sans, chains)
   const savedMoves = nextChainMoves(chains, sans)
   const currentMove = currentChainMove(chain, sans)
   const repertoireMoves = new Set(savedMoves.filter((san) => san !== currentMove))
-  const rank = chain ? cards[chain.id]?.rank : undefined
-  const chainId = chain?.id
-  const saveLabel = !chain || action === 'create' ? 'Create new' : 'Update'
-  const saved = action === 'saved'
-  const canSave = action === 'create' || action === 'update'
   const canBack = sans.length > 0
 
   useEffect(() => {
@@ -128,9 +122,8 @@ export function EditPanel({
         sans: chainSans(sans),
         lastFen: chainLastFen(repertoire.startSans, sans),
       }
-      const nextChains = chains.map((item) => (item.id === chain.id ? nextChain : item))
       onChainChange(nextChain)
-      setChains(nextChains)
+      setChains(chains.map((item) => (item.id === chain.id ? nextChain : item)))
       void putChain(nextChain).then(() => {
         onSave(repertoire, nextCards)
       })
@@ -138,11 +131,10 @@ export function EditPanel({
     }
 
     const created = createChain(repertoire.id, repertoire.startSans, sans)
-    const withCard = ensureCards(nextCards, [created.id], Date.now())
     onChainChange(created)
     setChains([...chains, created])
     void putChain(created).then(() => {
-      onSave(repertoire, withCard)
+      onSave(repertoire, ensureCards(nextCards, [created.id], Date.now()))
     })
   }
 
@@ -157,7 +149,12 @@ export function EditPanel({
           <Button variant="default" onClick={onForward} disabled={!canForward}>
             Forward
           </Button>
-          <SaveButton label={saveLabel} saved={saved} disabled={!canSave} onSave={saveHandle} />
+          <SaveButton
+            label={!chain || action === 'create' ? 'Create new' : 'Update'}
+            saved={action === 'saved'}
+            disabled={!(action === 'create' || action === 'update')}
+            onSave={saveHandle}
+          />
           <Button variant="default" onClick={onReset} disabled={!canBack}>
             Reset
           </Button>
@@ -170,10 +167,10 @@ export function EditPanel({
       </Text>
       <MoveLine sans={[...repertoire.startSans, ...sans]} />
       <Text c="dimmed" size="sm">
-        Rank {rank ?? '—'} · saved {savedMoves.join(', ') || 'none'}
+        Rank {chain ? (cards[chain.id]?.rank ?? '—') : '—'} · saved {savedMoves.join(', ') || 'none'}
       </Text>
       <Text c="dimmed" size="sm">
-        Chain {chainId ?? '—'}
+        Chain {chain?.id ?? '—'}
       </Text>
       <Text fw={700}>Best moves</Text>
       <Text c="dimmed" size="sm">
@@ -184,7 +181,7 @@ export function EditPanel({
           <RankedMove
             key={move.uci}
             move={move}
-            games={gamesBySan.get(move.san)}
+            games={explorerMoves.find((explorerMove) => explorerMove.san === move.san)?.games}
             currentMove={currentMove}
             repertoireMoves={repertoireMoves}
             onPlaySan={onPlaySan}

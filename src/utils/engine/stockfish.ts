@@ -22,13 +22,11 @@ function parseEval(line: string): string {
 }
 
 function uciToSan(fen: string, uci: string): string {
-  const chess = new Chess(fen)
-  const move = chess.move({
+  return new Chess(fen).move({
     from: uci.slice(0, 2),
     to: uci.slice(2, 4),
     promotion: uci[4],
-  })
-  return move.san
+  }).san
 }
 
 export class StockfishEngine implements EngineApi {

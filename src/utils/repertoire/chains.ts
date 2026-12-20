@@ -70,9 +70,8 @@ export function pickChainForLine(
   const exact = prefixMatches.find((chain) => chain.sans === chainSans(sans))
   if (exact) return exact
   if (current && lineBelongsToChain(current, sans)) return current
-  const continuing = prefixMatches
-  if (current && continuing.some((chain) => chain.id === current.id)) return current
-  return continuing[0] ?? current
+  if (current && prefixMatches.some((chain) => chain.id === current.id)) return current
+  return prefixMatches[0] ?? current
 }
 
 export function pickDueChain(
@@ -80,8 +79,7 @@ export function pickDueChain(
   cards: Record<string, SrsCard>,
   now: number,
 ): Chain | null {
-  const queued = dueQueue(cardsFor(chains, cards, now), now, chains.length)
-  const next = queued[0]
+  const next = dueQueue(cardsFor(chains, cards, now), now, chains.length)[0]
   if (!next) return null
   return chains.find((chain) => chain.id === next.key) ?? null
 }

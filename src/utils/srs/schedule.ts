@@ -45,13 +45,14 @@ export function gradeAgain(card: SrsCard, now: number): SrsCard {
 }
 
 export function dueQueue(cards: SrsCard[], now: number, newLimit: number): SrsCard[] {
-  const due = cards
-    .filter((card) => (card.reps > 0 || card.rank > 0) && card.dueAt <= now)
-    .sort((a, b) => a.dueAt - b.dueAt || a.rank - b.rank)
-  const fresh = cards
-    .filter((card) => card.reps === 0 && card.rank === 0 && card.dueAt <= now)
-    .slice(0, newLimit)
-  return [...due, ...fresh]
+  return [
+    ...cards
+      .filter((card) => (card.reps > 0 || card.rank > 0) && card.dueAt <= now)
+      .sort((a, b) => a.dueAt - b.dueAt || a.rank - b.rank),
+    ...cards
+      .filter((card) => card.reps === 0 && card.rank === 0 && card.dueAt <= now)
+      .slice(0, newLimit),
+  ]
 }
 
 export function ensureCards(

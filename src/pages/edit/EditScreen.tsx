@@ -63,14 +63,6 @@ export function EditScreen({
   const sans = line.slice(0, ply)
   const currentMove = currentChainMove(chain, sans)
   const repertoireArrows = currentMove ? arrowsForSans(fen, [currentMove]) : []
-  const hoverArrows = hoverSan ? arrowsForSans(fen, [hoverSan]) : []
-  const boardArrows = [
-    ...repertoireArrows,
-    ...hoverArrows.filter(
-      (arrow) =>
-        !repertoireArrows.some((saved) => saved.from === arrow.from && saved.to === arrow.to),
-    ),
-  ]
 
   function showPly(nextLine: string[], nextPly: number) {
     const next = new Chess(startFen(repertoire))
@@ -99,14 +91,6 @@ export function EditScreen({
     showPly(line, ply + 1)
   }
 
-  function resetHandle() {
-    showPly([], 0)
-  }
-
-  function setChainsHandle(nextChains: Chain[]) {
-    setChains(nextChains)
-  }
-
   if (chains && !opened) {
     const selected = chainFromInitial(chains, initialSans) ?? pickEditChain(chains, cards, openedAt)
     setChain(selected)
@@ -130,7 +114,13 @@ export function EditScreen({
         orientation={repertoire.color}
         movableColor="both"
         lastMove={lastMoveSquares([...repertoire.startSans, ...sans])}
-        arrows={boardArrows}
+        arrows={[
+          ...repertoireArrows,
+          ...(hoverSan ? arrowsForSans(fen, [hoverSan]) : []).filter(
+            (arrow) =>
+              !repertoireArrows.some((saved) => saved.from === arrow.from && saved.to === arrow.to),
+          ),
+        ]}
         arrowBrush="gray"
         onMove={playSan}
       />
@@ -138,7 +128,7 @@ export function EditScreen({
         repertoire={repertoire}
         cards={cards}
         chains={chains}
-        setChains={setChainsHandle}
+        setChains={setChains}
         chain={chain}
         onChainChange={setChain}
         sans={sans}
@@ -146,7 +136,7 @@ export function EditScreen({
         canForward={ply < line.length}
         onBack={backHandle}
         onForward={forwardHandle}
-        onReset={resetHandle}
+        onReset={() => showPly([], 0)}
         onPlaySan={playSan}
         onHoverSan={setHoverSan}
         onSave={onSave}

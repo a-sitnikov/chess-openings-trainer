@@ -47,14 +47,6 @@ export function Board({
 }: IProps) {
   const ref = useRef<HTMLDivElement>(null)
   const apiRef = useRef<Api | null>(null)
-  const overlayArrows = [
-    ...solveMoves.map((move) => ({ ...move, brush: 'paleGreen' as const })),
-    ...arrows.map((move) => ({
-      ...move,
-      brush: (arrowBrush === 'gray' ? 'gray' : 'green') as 'gray' | 'green',
-    })),
-  ]
-
   useEffect(() => {
     return () => {
       apiRef.current?.destroy()
@@ -65,8 +57,6 @@ export function Board({
   useEffect(() => {
     if (!ref.current) return
     const turn = sideToMove(fen)
-    const dests = legalDests(fen)
-    const color = movableColor ?? turn
     function afterHandle(orig: Key, dest: Key) {
       const san = sanFromSquares(fen, orig, dest)
       if (san) onMove?.(san)
@@ -82,8 +72,8 @@ export function Board({
       coordinates: !mini,
       movable: {
         free: false,
-        color: viewOnly ? undefined : color,
-        dests: dests as Map<Key, Key[]>,
+        color: viewOnly ? undefined : (movableColor ?? turn),
+        dests: legalDests(fen) as Map<Key, Key[]>,
         showDests: true,
         events: {
           after: afterHandle,
@@ -121,7 +111,13 @@ export function Board({
     <div className={mini ? 'board-wrap mini' : 'board-wrap'}>
       <div ref={ref} className="cg-wrap" />
       <svg className="board-arrows" viewBox="0 0 8 8" aria-hidden="true">
-        {overlayArrows.map((move) => {
+        {[
+          ...solveMoves.map((move) => ({ ...move, brush: 'paleGreen' as const })),
+          ...arrows.map((move) => ({
+            ...move,
+            brush: (arrowBrush === 'gray' ? 'gray' : 'green') as 'gray' | 'green',
+          })),
+        ].map((move) => {
           const brush = ARROW_BRUSHES[move.brush]
           return (
             <path

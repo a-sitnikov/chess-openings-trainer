@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState } from 'react'
 import {
   Button,
   Group,
@@ -30,24 +30,8 @@ interface IProps {
 export function ListScreen(props: IProps) {
   const [pendingDelete, setPendingDelete] = useState<RepertoireMeta | null>(null)
 
-  function nameHandle(event: ChangeEvent<HTMLInputElement>) {
-    props.onName(event.currentTarget.value)
-  }
-
   function colorHandle(value: string | null) {
     if (value === 'white' || value === 'black') props.onColor(value)
-  }
-
-  function startHandle(event: ChangeEvent<HTMLInputElement>) {
-    props.onStart(event.currentTarget.value)
-  }
-
-  function deleteHandle(repertoire: RepertoireMeta) {
-    setPendingDelete(repertoire)
-  }
-
-  function closeHandle() {
-    setPendingDelete(null)
   }
 
   function confirmDeleteHandle() {
@@ -63,7 +47,7 @@ export function ListScreen(props: IProps) {
           <TextInput
             label="Name"
             value={props.name}
-            onChange={nameHandle}
+            onChange={(event) => props.onName(event.currentTarget.value)}
           />
           <Select
             label="Color"
@@ -78,7 +62,7 @@ export function ListScreen(props: IProps) {
           <TextInput
             label="Start moves"
             value={props.startText}
-            onChange={startHandle}
+            onChange={(event) => props.onStart(event.currentTarget.value)}
           />
           <Button onClick={props.onCreate}>Create repertoire</Button>
         </Group>
@@ -90,13 +74,13 @@ export function ListScreen(props: IProps) {
             repertoire={repertoire}
             cards={props.cardsByRep[repertoire.id] ?? {}}
             onOpen={props.onOpen}
-            onDelete={deleteHandle}
+            onDelete={setPendingDelete}
           />
         ))}
       </Stack>
       <DeleteModal
         repertoire={pendingDelete}
-        onClose={closeHandle}
+        onClose={() => setPendingDelete(null)}
         onConfirm={confirmDeleteHandle}
       />
     </Stack>

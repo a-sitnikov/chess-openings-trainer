@@ -108,10 +108,6 @@ export function TrainScreen({
     void session.nextChain().then(setState)
   }
 
-  function editHandle() {
-    onEdit(state?.chainSans ?? [])
-  }
-
   if (loading || !chains || !session || !state) {
     return (
       <Center py="xl">
@@ -143,7 +139,7 @@ export function TrainScreen({
         onHint={hintHandle}
         onSolve={solveHandle}
         onNextCard={nextCardHandle}
-        onEdit={editHandle}
+        onEdit={() => onEdit(state.chainSans)}
       />
     </div>
   )

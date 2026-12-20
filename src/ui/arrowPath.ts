@@ -27,7 +27,6 @@ export function arrowPath(
   const px = -uy
   const py = ux
   const headLength = Math.min(shaftWidth * 3, length * 0.45)
-  const headWidth = shaftWidth * 4
   const tipInset = 10 / 64
   const tip = {
     x: end.x - ux * tipInset,
@@ -38,7 +37,7 @@ export function arrowPath(
     y: tip.y - uy * headLength,
   }
   const halfShaft = shaftWidth / 2
-  const halfHead = headWidth / 2
+  const halfHead = (shaftWidth * 4) / 2
 
   const points = [
     [start.x + px * halfShaft, start.y + py * halfShaft],

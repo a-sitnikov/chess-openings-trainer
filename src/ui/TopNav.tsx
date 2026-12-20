@@ -10,8 +10,6 @@ const LINKS: Array<{ screen: PageScreen; label: string }> = [
   { screen: 'train', label: 'Train' },
 ]
 
-function toggleNavHandle() {}
-
 interface IProps {
   screen: PageScreen
   repertoireId: string | null
@@ -23,7 +21,7 @@ export function TopNav({
   screen,
   repertoireId,
   navOpened = false,
-  onToggleNav = toggleNavHandle,
+  onToggleNav = () => {},
 }: IProps) {
   return (
     <Group h="100%" justify="space-between" wrap="nowrap">

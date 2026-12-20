@@ -19,24 +19,6 @@ export function RepertoireCard({
 }: IProps) {
   const [now] = useState(() => Date.now())
   const cardList = Object.values(cards)
-  const due = cardList.filter((card) => card.dueAt <= now).length
-  const fresh = cardList.filter((card) => card.rank === 0).length
-
-  function editHandle() {
-    onOpen(repertoire.id, 'edit')
-  }
-
-  function viewHandle() {
-    onOpen(repertoire.id, 'view')
-  }
-
-  function trainHandle() {
-    onOpen(repertoire.id, 'train')
-  }
-
-  function deleteHandle() {
-    onDelete(repertoire)
-  }
 
   return (
     <Card withBorder padding="md">
@@ -44,18 +26,19 @@ export function RepertoireCard({
         <div>
           <Text fw={700}>{repertoire.name}</Text>
           <Text c="dimmed" size="sm">
-            {repertoire.color} · due {due} · new {fresh}
+            {repertoire.color} · due {cardList.filter((card) => card.dueAt <= now).length} · new{' '}
+            {cardList.filter((card) => card.rank === 0).length}
           </Text>
         </div>
         <Group gap="xs">
-          <Button variant="default" onClick={editHandle}>
+          <Button variant="default" onClick={() => onOpen(repertoire.id, 'edit')}>
             Edit
           </Button>
-          <Button variant="default" onClick={viewHandle}>
+          <Button variant="default" onClick={() => onOpen(repertoire.id, 'view')}>
             View
           </Button>
-          <Button onClick={trainHandle}>Train</Button>
-          <Button color="red" onClick={deleteHandle}>
+          <Button onClick={() => onOpen(repertoire.id, 'train')}>Train</Button>
+          <Button color="red" onClick={() => onDelete(repertoire)}>
             Delete
           </Button>
         </Group>

@@ -22,10 +22,11 @@ export function playSan(fen: string, san: string): { fen: string; san: string; u
 
 export function playUci(fen: string, uci: string): { fen: string; san: string; uci: string } {
   const chess = chessFromFen(fen)
-  const from = uci.slice(0, 2) as Square
-  const to = uci.slice(2, 4) as Square
-  const promotion = uci.length > 4 ? uci[4] : undefined
-  const move = chess.move({ from, to, promotion })
+  const move = chess.move({
+    from: uci.slice(0, 2) as Square,
+    to: uci.slice(2, 4) as Square,
+    promotion: uci.length > 4 ? uci[4] : undefined,
+  })
   return {
     fen: chess.fen(),
     san: move.san,
@@ -83,12 +84,11 @@ export function sanFromSquares(fen: string, from: string, to: string): string | 
     .moves({ verbose: true })
     .find((move) => move.from === from && move.to === to)
   if (!match) return null
-  const played = chess.move({
+  return chess.move({
     from: from as Square,
     to: to as Square,
     promotion: match.promotion ? 'q' : undefined,
-  })
-  return played.san
+  }).san
 }
 
 export function moveFromSan(fen: string, san: string): { from: string; to: string } {

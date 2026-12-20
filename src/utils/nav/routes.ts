@@ -47,8 +47,7 @@ export function parsePagePath(path: string): { screen: PageScreen; id: string | 
 }
 
 export function parseEditLine(search: string): string[] {
-  const query = search.startsWith('?') ? search.slice(1) : search
-  const line = new URLSearchParams(query).get('line')
+  const line = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('line')
   if (!line) return []
   return line.split('-').filter(Boolean).map(decodeLineSan)
 }

@@ -25,14 +25,6 @@ export function ViewScreen({
   const [now] = useState(() => Date.now())
   const [pendingDelete, setPendingDelete] = useState<Chain | null>(null)
 
-  function deleteRequestHandle(chain: Chain) {
-    setPendingDelete(chain)
-  }
-
-  function closeHandle() {
-    setPendingDelete(null)
-  }
-
   function confirmDeleteHandle() {
     if (!pendingDelete || !chains) return
     const chainId = pendingDelete.id
@@ -67,7 +59,7 @@ export function ViewScreen({
         cards={cards}
         now={now}
         onEdit={onEdit}
-        onDelete={deleteRequestHandle}
+        onDelete={setPendingDelete}
       />
     )
   }
@@ -90,7 +82,7 @@ export function ViewScreen({
       <ChainDeleteModal
         chain={pendingDelete}
         repertoire={repertoire}
-        onClose={closeHandle}
+        onClose={() => setPendingDelete(null)}
         onConfirm={confirmDeleteHandle}
       />
     </Stack>
