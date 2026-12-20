@@ -36,7 +36,7 @@ export class StockfishEngine implements EngineApi {
   private current: Pending | null = null
 
   constructor() {
-    this.worker = new Worker('/stockfish/stockfish-19-lite-single.js')
+    this.worker = new Worker(`${import.meta.env.BASE_URL}stockfish/stockfish-19-lite-single.js`)
     this.ready = new Promise((resolve, reject) => {
       const onMessage = (event: MessageEvent<string>) => {
         if (event.data === 'uciok') {
