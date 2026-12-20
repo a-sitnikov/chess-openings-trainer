@@ -3,9 +3,11 @@ import { MoveLine } from '../../ui/MoveLine'
 import { SaveButton } from '../../ui/SaveButton'
 import { SidePanel } from '../../ui/SidePanel'
 import { ENGINE_NAME } from '../../utils/engine/stockfish'
-import type { RankedMove } from '../../utils/engine/types'
+import type { RankedMove as RankedMoveData } from '../../utils/engine/types'
 import type { ExplorerMove } from '../../utils/explorer/lichess'
 import type { RepertoireMeta } from '../../utils/repertoire/types'
+import { MoveChipContent } from './MoveChipContent'
+import { RankedMove } from './RankedMove'
 
 function bestMoveClass(
   san: string,
@@ -25,27 +27,6 @@ function gamesLabel(games: number): string {
   return `*${games}`
 }
 
-function MoveChipContent({
-  rank,
-  san,
-  evalText,
-  games,
-}: {
-  rank?: number
-  san: string
-  evalText?: string
-  games?: number
-}) {
-  return (
-    <span className="move-chip">
-      {rank != null ? <span>{rank}.</span> : null}
-      <span>{san}</span>
-      {evalText ? <span className="move-chip-info">{evalText}</span> : null}
-      {games != null ? <span className="move-chip-info">{gamesLabel(games)}</span> : null}
-    </span>
-  )
-}
-
 interface IProps {
   repertoire: RepertoireMeta
   sans: string[]
@@ -58,7 +39,7 @@ interface IProps {
   canSave: boolean
   canBack: boolean
   canForward: boolean
-  rankedMoves: RankedMove[]
+  rankedMoves: RankedMoveData[]
   explorerMoves: ExplorerMove[]
   explorerBusy: boolean
   repertoireMoves: Set<string>
@@ -130,47 +111,17 @@ export function EditPanel({
         {ENGINE_NAME}
       </Text>
       <Group gap="xs" mih={24}>
-        {rankedMoves.map((move) => {
-          function playSanHandle() {
-            onPlaySan(move.san)
-          }
-
-          function hoverHandle() {
-            onHoverSan(move.san)
-          }
-
-          function leaveHandle() {
-            onHoverSan(null)
-          }
-
-          const games = gamesBySan.get(move.san)
-
-          return (
-            <Button
-              key={move.uci}
-              className={bestMoveClass(move.san, currentMove, repertoireMoves)}
-              size="compact-xs"
-              radius="xl"
-              variant="default"
-              aria-label={chipAriaLabel([
-                `${move.rank}.`,
-                move.san,
-                move.evalText,
-                games != null ? gamesLabel(games) : undefined,
-              ])}
-              onClick={playSanHandle}
-              onMouseEnter={hoverHandle}
-              onMouseLeave={leaveHandle}
-            >
-              <MoveChipContent
-                rank={move.rank}
-                san={move.san}
-                evalText={move.evalText}
-                games={games}
-              />
-            </Button>
-          )
-        })}
+        {rankedMoves.map((move) => (
+          <RankedMove
+            key={move.uci}
+            move={move}
+            games={gamesBySan.get(move.san)}
+            currentMove={currentMove}
+            repertoireMoves={repertoireMoves}
+            onPlaySan={onPlaySan}
+            onHoverSan={onHoverSan}
+          />
+        ))}
       </Group>
       <Text c="dimmed" size="sm">
         Lichess
