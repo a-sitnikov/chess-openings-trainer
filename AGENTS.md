@@ -1,0 +1,38 @@
+# Chess Openings Trainer
+
+## Coding style
+
+- Do not write logic directly in event handlers. Use a named function: `onSave={saveHandle}`.
+- Do not create one-liner wrapper functions. If a handler only forwards a call, put that call in the handler.
+
+```tsx
+// bad
+function playSanHandle() {
+  onPlaySan(move.san)
+}
+<Button onClick={playSanHandle} />
+
+// good
+<Button onClick={() => onPlaySan(move.san)} />
+```
+
+- Do not create a variable that is used only once. Inline the expression.
+
+```tsx
+// bad
+const evalText = evalBySan.get(move.san)
+<MoveChipContent evalText={evalText} />
+
+// good
+<MoveChipContent evalText={evalBySan.get(move.san)} />
+```
+
+- If a prop is already the handler, pass it through. Do not wrap it just to rename it.
+- Callback props use `on*` names (`onSave`, `onEdit`, `onPlaySan`).
+- Component props type is `interface IProps`.
+- Put each extracted component in its own file.
+- Keep screens thin. A screen owns routing, board state, and data loading. Panels own panel UI and panel-only fetching.
+- Fetches take an `AbortSignal` and abort on cleanup or position change.
+- Detect abort with `isAbortError`: `error instanceof Error && error.name === 'AbortError'`.
+- When a new library is needed, suggest options and wait for a choice.
+- For architecture changes, plan first.
