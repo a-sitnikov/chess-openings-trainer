@@ -109,6 +109,14 @@ describe('chains', () => {
     expect(pickChainForLine([current, other], current, [])?.id).toBe('a')
   })
 
+  it('keeps the current chain when the line is still a prefix of it', () => {
+    const current = { ...createChain('rep-1', startSans, ['e6', 'Nc3', 'Nf6']), id: 'a' }
+    const shorter = { ...createChain('rep-1', startSans, ['e6', 'Nc3']), id: 'b' }
+
+    expect(pickChainForLine([current, shorter], current, ['e6', 'Nc3'])?.id).toBe('a')
+    expect(pickChainForLine([current, shorter], current, ['e6'])?.id).toBe('a')
+  })
+
   it('prefers an exact existing chain over updating the open chain into a duplicate', () => {
     const current = { ...createChain('rep-1', startSans, ['e6']), id: 'a' }
     const other = { ...createChain('rep-1', startSans, ['e6', 'Nc3']), id: 'b' }

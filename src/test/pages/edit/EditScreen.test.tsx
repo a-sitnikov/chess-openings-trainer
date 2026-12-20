@@ -202,6 +202,97 @@ describe('EditScreen', () => {
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
   })
 
+  it('goes one move back on the chain opened from View', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [opened, other] = await persistDeck(repertoire, [
+      ['e6', 'Nc3', 'Nf6'],
+      ['e6', 'Nc3'],
+    ])
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3', 'Nf6'],
+      cards: {
+        [opened!.id]: { ...createCard(opened!.id, 0), rank: 1 },
+        [other!.id]: { ...createCard(other!.id, 0), rank: 5 },
+      },
+    })
+
+    expect(screen.getByText(`Chain ${opened!.id}`)).toBeInTheDocument()
+    expect(screen.getByText('Nf6')).toHaveClass('move-san')
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(screen.getByText('e6')).toHaveClass('move-san')
+    expect(screen.getByText('Nc3')).toHaveClass('move-san')
+    expect(screen.queryByText('Nf6')).not.toBeInTheDocument()
+    expect(screen.getByText(`Chain ${opened!.id}`)).toBeInTheDocument()
+    expect(screen.queryByText(`Chain ${other!.id}`)).not.toBeInTheDocument()
+    expect(screen.getByText('Rank 1 · saved Nf6')).toBeInTheDocument()
+  })
+
+  it('goes one move back on the chain switched from another best move', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [first, second] = await persistDeck(repertoire, [
+      ['e6', 'Nc3', 'Nf6'],
+      ['c6', 'Nf3', 'Bf5'],
+    ])
+    rankMoves.mockImplementation(async (fen = '') => {
+      const chess = new Chess(fen)
+      if (chess.turn() === 'b') {
+        return [
+          { san: 'e6', uci: 'e7e6', rank: 1, evalText: '+0.2' },
+          { san: 'c6', uci: 'c7c6', rank: 2, evalText: '+0.1' },
+        ]
+      }
+      return []
+    })
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3', 'Nf6'],
+      cards: {
+        [first!.id]: { ...createCard(first!.id, 0), rank: 1 },
+        [second!.id]: { ...createCard(second!.id, 0), rank: 5 },
+      },
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
+    await user.click(screen.getByRole('button', { name: 'play Nf3' }))
+    expect(screen.getByText(`Chain ${second!.id}`)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(screen.getByText('c6')).toHaveClass('move-san')
+    expect(screen.queryByText('Nf3')).not.toBeInTheDocument()
+    expect(screen.getByText(`Chain ${second!.id}`)).toBeInTheDocument()
+    expect(screen.queryByText(`Chain ${first!.id}`)).not.toBeInTheDocument()
+  })
+
+  it('goes one move back on a branching chain opened from View', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [opened, other] = await persistDeck(repertoire, [
+      ['e6', 'Nc3', 'Nf6'],
+      ['c6', 'Nf3', 'Bf5'],
+    ])
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3', 'Nf6'],
+      cards: {
+        [opened!.id]: { ...createCard(opened!.id, 0), rank: 1 },
+        [other!.id]: { ...createCard(other!.id, 0), rank: 5 },
+      },
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(screen.queryByText('Nf6')).not.toBeInTheDocument()
+    expect(screen.getByText(`Chain ${opened!.id}`)).toBeInTheDocument()
+    expect(screen.queryByText(`Chain ${other!.id}`)).not.toBeInTheDocument()
+  })
+
   it('shows the current chain id in the panel', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()

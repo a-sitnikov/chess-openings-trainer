@@ -65,6 +65,7 @@ export function pickChainForLine(
   sans: string[],
 ): Chain | null {
   if (sans.length === 0) return current
+  if (current && isPrefixOrSame(current, sans)) return current
   const prefixMatches = chainsMatchingPrefix(chains, sans)
   const exact = prefixMatches.find((chain) => chain.sans === chainSans(sans))
   if (exact) return exact
@@ -123,6 +124,11 @@ function isPrefix(prefix: string[], line: string[]): boolean {
 function followsThroughLastMove(chainSans: string[], sans: string[]): boolean {
   if (chainSans.length === 0 || sans.length < chainSans.length) return false
   return chainSans.slice(0, -1).every((san, index) => san === sans[index])
+}
+
+function isPrefixOrSame(chain: Chain, sans: string[]): boolean {
+  const moves = chainMoves(chain.sans)
+  return sameSans(moves, sans) || isPrefix(sans, moves)
 }
 
 function lineBelongsToChain(chain: Chain, sans: string[]): boolean {
