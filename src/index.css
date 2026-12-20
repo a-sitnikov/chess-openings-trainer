@@ -86,6 +86,21 @@
   color: var(--mantine-color-text);
 }
 
+.current-move {
+  --button-bg: #90ee90 !important;
+  --button-hover: #7dce7d !important;
+  --button-color: #1a1a1a !important;
+  --button-bd: calc(0.0625rem * var(--mantine-scale)) solid #90ee90 !important;
+  font-weight: 700;
+}
+
+[data-mantine-color-scheme='dark'] .current-move {
+  --button-bg: #3a5240 !important;
+  --button-hover: #44604b !important;
+  --button-color: #fff !important;
+  --button-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-dark-4) !important;
+}
+
 .train-srs-info {
   color: var(--mantine-color-dimmed);
 }

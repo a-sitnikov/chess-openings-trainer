@@ -39,6 +39,14 @@ function nextChainMoves(chains: Chain[], sans: string[]): string[] {
   return [...moves]
 }
 
+function currentChainMove(chain: Chain | null, sans: string[]): string | undefined {
+  if (!chain) return undefined
+  const moves = chainMoves(chain.sans)
+  if (sans.length >= moves.length) return undefined
+  if (!sans.every((san, index) => moves[index] === san)) return undefined
+  return moves[sans.length]
+}
+
 function chainFromInitial(chains: Chain[], initialSans: string[]): Chain | null {
   if (initialSans.length === 0) return null
   const matches = chainsMatchingPrefix(chains, initialSans)
@@ -75,7 +83,8 @@ export function EditScreen({
   const sans = line.slice(0, ply)
   const action = saveAction(chain, sans, chains ?? [])
   const savedMoves = chains ? nextChainMoves(chains, sans) : []
-  const repertoireMoves = new Set(savedMoves)
+  const currentMove = currentChainMove(chain, sans)
+  const repertoireMoves = new Set(savedMoves.filter((san) => san !== currentMove))
   const repertoireArrows = arrowsForSans(fen, savedMoves)
   const hoverArrows = hoverSan ? arrowsForSans(fen, [hoverSan]) : []
   const boardArrows = [
@@ -209,6 +218,7 @@ export function EditScreen({
         sans={sans}
         rank={chain ? cards[chain.id]?.rank : undefined}
         savedMoves={savedMoves}
+        currentMove={currentMove}
         saveLabel={saveLabel}
         saved={action === 'saved'}
         canSave={action === 'create' || action === 'update'}

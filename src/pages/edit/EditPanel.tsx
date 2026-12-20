@@ -7,11 +7,22 @@ import type { RankedMove } from '../../utils/engine/types'
 import type { ExplorerMove } from '../../utils/explorer/lichess'
 import type { RepertoireMeta } from '../../utils/repertoire/types'
 
+function bestMoveClass(
+  san: string,
+  currentMove: string | undefined,
+  repertoireMoves: Set<string>,
+): string | undefined {
+  if (san === currentMove) return 'current-move'
+  if (repertoireMoves.has(san)) return 'repertoire-move'
+  return undefined
+}
+
 interface IProps {
   repertoire: RepertoireMeta
   sans: string[]
   rank: number | undefined
   savedMoves: string[]
+  currentMove: string | undefined
   saveLabel: string
   saved: boolean
   canSave: boolean
@@ -34,6 +45,7 @@ export function EditPanel({
   sans,
   rank,
   savedMoves,
+  currentMove,
   saveLabel,
   saved,
   canSave,
@@ -96,12 +108,10 @@ export function EditPanel({
             onHoverSan(null)
           }
 
-          const inRepertoire = repertoireMoves.has(move.san)
-
           return (
             <Button
               key={move.uci}
-              className={inRepertoire ? 'repertoire-move' : undefined}
+              className={bestMoveClass(move.san, currentMove, repertoireMoves)}
               size="compact-xs"
               radius="xl"
               variant="default"
@@ -134,12 +144,10 @@ export function EditPanel({
               onHoverSan(null)
             }
 
-            const inRepertoire = repertoireMoves.has(move.san)
-
             return (
               <Button
                 key={move.uci}
-                className={inRepertoire ? 'repertoire-move' : undefined}
+                className={bestMoveClass(move.san, currentMove, repertoireMoves)}
                 size="compact-xs"
                 radius="xl"
                 variant="default"

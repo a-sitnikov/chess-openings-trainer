@@ -1,6 +1,10 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import { MoveLine } from '../../ui/MoveLine'
+
+afterEach(() => {
+  cleanup()
+})
 
 describe('MoveLine', () => {
   it('renders the move SAN separately from the move number', () => {
@@ -13,5 +17,6 @@ describe('MoveLine', () => {
     expect(screen.getByText('2.', { exact: false })).toHaveClass('move-no')
     expect(screen.getByText('2.', { exact: false }).textContent).toBe('2. ')
     expect(screen.getByText('c4')).toHaveClass('move-san')
+    expect(screen.getByText('c4')).not.toHaveClass('current-move')
   })
 })

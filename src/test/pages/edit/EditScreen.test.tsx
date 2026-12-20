@@ -372,20 +372,93 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: '1. e6 +0.2' })).toHaveClass('repertoire-move')
+      expect(screen.getByRole('button', { name: '1. e6 +0.2' })).toHaveClass('current-move')
     })
+    expect(screen.getByRole('button', { name: '1. e6 +0.2' })).not.toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: '2. c6 +0.1' })).not.toHaveClass('current-move')
     expect(screen.getByRole('button', { name: '2. c6 +0.1' })).not.toHaveClass('repertoire-move')
-    expect(screen.getByRole('button', { name: 'e6 · 1200' })).toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: 'e6 · 1200' })).toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: 'c6 · 800' })).not.toHaveClass('current-move')
     expect(screen.getByRole('button', { name: 'c6 · 800' })).not.toHaveClass('repertoire-move')
 
     await user.click(screen.getByRole('button', { name: 'play e6' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: '1. Nc3 +0.3' })).toHaveClass('repertoire-move')
+      expect(screen.getByRole('button', { name: '1. Nc3 +0.3' })).toHaveClass('current-move')
     })
+    expect(screen.getByRole('button', { name: '1. Nc3 +0.3' })).not.toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: '2. Nf3 +0.2' })).not.toHaveClass('current-move')
     expect(screen.getByRole('button', { name: '2. Nf3 +0.2' })).not.toHaveClass('repertoire-move')
-    expect(screen.getByRole('button', { name: 'Nc3 · 900' })).toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: 'Nc3 · 900' })).toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: 'Nf3 · 400' })).not.toHaveClass('current-move')
     expect(screen.getByRole('button', { name: 'Nf3 · 400' })).not.toHaveClass('repertoire-move')
+  })
+
+  it('highlights the current chain move light green and other chain moves gray', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [first] = await persistDeck(repertoire, [
+      ['e6', 'Nc3'],
+      ['c6', 'Nf3'],
+    ])
+    rankMoves.mockImplementation(async (fen = '') => {
+      const chess = new Chess(fen)
+      if (chess.turn() === 'b') {
+        return [
+          { san: 'e6', uci: 'e7e6', rank: 1, evalText: '+0.2' },
+          { san: 'c6', uci: 'c7c6', rank: 2, evalText: '+0.1' },
+        ]
+      }
+      return [
+        { san: 'Nc3', uci: 'b1c3', rank: 1, evalText: '+0.3' },
+        { san: 'Nf3', uci: 'g1f3', rank: 2, evalText: '+0.2' },
+      ]
+    })
+    fetchMostPlayed.mockImplementation(async (fen = '') => {
+      const chess = new Chess(fen)
+      if (chess.turn() === 'b') {
+        return [
+          { san: 'e6', uci: 'e7e6', games: 1200 },
+          { san: 'c6', uci: 'c7c6', games: 800 },
+        ]
+      }
+      return [
+        { san: 'Nc3', uci: 'b1c3', games: 900 },
+        { san: 'Nf3', uci: 'g1f3', games: 400 },
+      ]
+    })
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3'],
+      cards: {
+        [first!.id]: { ...createCard(first!.id, 0), rank: 1 },
+      },
+    })
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: '1. e6 +0.2' })).toHaveClass('current-move')
+    })
+    expect(screen.getByRole('button', { name: '2. c6 +0.1' })).toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: '2. c6 +0.1' })).not.toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: 'e6 · 1200' })).toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: 'c6 · 800' })).toHaveClass('repertoire-move')
+    expect(screen.getByText('c4')).not.toHaveClass('current-move')
+  })
+
+  it('does not highlight the current move in the move line', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    await renderEdit(repertoire)
+
+    expect(screen.getByText('Nc3')).not.toHaveClass('current-move')
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(screen.getByText('e6')).not.toHaveClass('current-move')
+    expect(screen.queryByText('Nc3')).not.toBeInTheDocument()
   })
 
   it('switches to the existing chain when a saved trainer move is played', async () => {
