@@ -113,6 +113,21 @@
   color: var(--mantine-color-text);
 }
 
+.move-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.move-chip-info {
+  color: #5c636a;
+  font-weight: 500;
+}
+
+[data-mantine-color-scheme='dark'] .move-chip-info {
+  color: #6c757d;
+}
+
 .current-move {
   --button-bg: #90ee90 !important;
   --button-hover: #7dce7d !important;

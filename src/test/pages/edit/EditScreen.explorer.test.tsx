@@ -73,7 +73,7 @@ describe('EditScreen explorer moves', () => {
       </StrictMode>,
     )
 
-    expect(await screen.findByRole('button', { name: 'e6 · 12' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'e6 *12' })).toBeInTheDocument()
   })
 
   it('shows cached Lichess moves on the first open', async () => {
@@ -93,7 +93,7 @@ describe('EditScreen explorer moves', () => {
       </StrictMode>,
     )
 
-    expect(await screen.findByRole('button', { name: 'e6 · 44' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'e6 *44' })).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -119,7 +119,7 @@ describe('EditScreen explorer moves', () => {
       </StrictMode>,
     )
 
-    expect(await screen.findByRole('button', { name: 'Nf6 · 90' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Nf6 *90' })).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

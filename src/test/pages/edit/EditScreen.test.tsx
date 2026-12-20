@@ -143,6 +143,21 @@ describe('EditScreen', () => {
     expect(name.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('shows Best moves as a bold title', async () => {
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
+
+    await renderEdit(repertoire)
+
+    const title = screen.getByText('Best moves')
+    const name = screen.getByText("Queen's Gambit")
+
+    expect(title).toHaveStyle({ fontWeight: '700' })
+    expect(title).not.toHaveAttribute('data-size', 'sm')
+    expect(getComputedStyle(title).color).toBe(getComputedStyle(name).color)
+    expect(getComputedStyle(title).fontSize).toBe(getComputedStyle(name).fontSize)
+  })
+
   it('starts at the initial position when the deck has no chains', async () => {
     const repertoire = whiteRepertoire()
     await persistDeck(repertoire)
@@ -361,7 +376,7 @@ describe('EditScreen', () => {
     await renderEdit(repertoire)
 
     const engineChip = await screen.findByRole('button', { name: '1. e6 +0.2' })
-    const lichessChip = await screen.findByRole('button', { name: 'c6 · 1200' })
+    const lichessChip = await screen.findByRole('button', { name: 'c6 *1200' })
 
     expect(screen.getByTestId('edit-arrows')).toHaveTextContent('[]')
 
@@ -422,26 +437,26 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: '1. e6 +0.2' })).toHaveClass('current-move')
+      expect(screen.getByRole('button', { name: '1. e6 +0.2 *1200' })).toHaveClass('current-move')
     })
-    expect(screen.getByRole('button', { name: '1. e6 +0.2' })).not.toHaveClass('repertoire-move')
-    expect(screen.getByRole('button', { name: '2. c6 +0.1' })).not.toHaveClass('current-move')
-    expect(screen.getByRole('button', { name: '2. c6 +0.1' })).not.toHaveClass('repertoire-move')
-    expect(screen.getByRole('button', { name: 'e6 · 1200' })).toHaveClass('current-move')
-    expect(screen.getByRole('button', { name: 'c6 · 800' })).not.toHaveClass('current-move')
-    expect(screen.getByRole('button', { name: 'c6 · 800' })).not.toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: '1. e6 +0.2 *1200' })).not.toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: '2. c6 +0.1 *800' })).not.toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: '2. c6 +0.1 *800' })).not.toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: 'e6 +0.2 *1200' })).toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: 'c6 +0.1 *800' })).not.toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: 'c6 +0.1 *800' })).not.toHaveClass('repertoire-move')
 
     await user.click(screen.getByRole('button', { name: 'play e6' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: '1. Nc3 +0.3' })).toHaveClass('current-move')
+      expect(screen.getByRole('button', { name: '1. Nc3 +0.3 *900' })).toHaveClass('current-move')
     })
-    expect(screen.getByRole('button', { name: '1. Nc3 +0.3' })).not.toHaveClass('repertoire-move')
-    expect(screen.getByRole('button', { name: '2. Nf3 +0.2' })).not.toHaveClass('current-move')
-    expect(screen.getByRole('button', { name: '2. Nf3 +0.2' })).not.toHaveClass('repertoire-move')
-    expect(screen.getByRole('button', { name: 'Nc3 · 900' })).toHaveClass('current-move')
-    expect(screen.getByRole('button', { name: 'Nf3 · 400' })).not.toHaveClass('current-move')
-    expect(screen.getByRole('button', { name: 'Nf3 · 400' })).not.toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: '1. Nc3 +0.3 *900' })).not.toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: '2. Nf3 +0.2 *400' })).not.toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: '2. Nf3 +0.2 *400' })).not.toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: 'Nc3 +0.3 *900' })).toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: 'Nf3 +0.2 *400' })).not.toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: 'Nf3 +0.2 *400' })).not.toHaveClass('repertoire-move')
   })
 
   it('highlights the current chain move light green and other chain moves gray', async () => {
@@ -487,12 +502,12 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }))
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: '1. e6 +0.2' })).toHaveClass('current-move')
+      expect(screen.getByRole('button', { name: '1. e6 +0.2 *1200' })).toHaveClass('current-move')
     })
-    expect(screen.getByRole('button', { name: '2. c6 +0.1' })).toHaveClass('repertoire-move')
-    expect(screen.getByRole('button', { name: '2. c6 +0.1' })).not.toHaveClass('current-move')
-    expect(screen.getByRole('button', { name: 'e6 · 1200' })).toHaveClass('current-move')
-    expect(screen.getByRole('button', { name: 'c6 · 800' })).toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: '2. c6 +0.1 *800' })).toHaveClass('repertoire-move')
+    expect(screen.getByRole('button', { name: '2. c6 +0.1 *800' })).not.toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: 'e6 +0.2 *1200' })).toHaveClass('current-move')
+    expect(screen.getByRole('button', { name: 'c6 +0.1 *800' })).toHaveClass('repertoire-move')
     expect(screen.getByText('c4')).not.toHaveClass('current-move')
   })
 
@@ -682,5 +697,39 @@ describe('EditScreen', () => {
     const stored = await listChains(repertoire.id)
     expect(stored.find((chain) => chain.id === first?.id)?.sans).toBe('e6 Nc3 ')
     expect(stored.find((chain) => chain.id === second?.id)?.sans).toBe('c6 Nc3 ')
+  })
+
+  it('shows evaluation and player count on best moves as separate info', async () => {
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
+    rankMoves.mockResolvedValue([{ san: 'e6', uci: 'e7e6', rank: 1, evalText: '+0.2' }])
+    fetchMostPlayed.mockResolvedValue([{ san: 'e6', uci: 'e7e6', games: 1200 }])
+
+    await renderEdit(repertoire)
+
+    const engineChip = await screen.findByRole('button', { name: '1. e6 +0.2 *1200' })
+    const lichessChip = await screen.findByRole('button', { name: 'e6 +0.2 *1200' })
+    const engineChipBody = engineChip.querySelector('.move-chip')
+    const lichessChipBody = lichessChip.querySelector('.move-chip')
+    const engineInfo = engineChip.querySelectorAll('.move-chip-info')
+    const lichessInfo = lichessChip.querySelectorAll('.move-chip-info')
+
+    expect(engineChipBody).not.toBeNull()
+    expect(lichessChipBody).not.toBeNull()
+    expect(engineChipBody?.textContent).toBe('1.e6+0.2*1200')
+    expect(lichessChipBody?.textContent).toBe('e6+0.2*1200')
+    expect([...engineChipBody!.children].map((node) => node.textContent)).toEqual([
+      '1.',
+      'e6',
+      '+0.2',
+      '*1200',
+    ])
+    expect([...lichessChipBody!.children].map((node) => node.textContent)).toEqual([
+      'e6',
+      '+0.2',
+      '*1200',
+    ])
+    expect([...engineInfo].map((node) => node.textContent)).toEqual(['+0.2', '*1200'])
+    expect([...lichessInfo].map((node) => node.textContent)).toEqual(['+0.2', '*1200'])
   })
 })

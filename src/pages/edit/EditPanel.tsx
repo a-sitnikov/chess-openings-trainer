@@ -17,6 +17,35 @@ function bestMoveClass(
   return undefined
 }
 
+function chipAriaLabel(parts: Array<string | number | undefined>): string {
+  return parts.filter((part) => part !== undefined).join(' ')
+}
+
+function gamesLabel(games: number): string {
+  return `*${games}`
+}
+
+function MoveChipContent({
+  rank,
+  san,
+  evalText,
+  games,
+}: {
+  rank?: number
+  san: string
+  evalText?: string
+  games?: number
+}) {
+  return (
+    <span className="move-chip">
+      {rank != null ? <span>{rank}.</span> : null}
+      <span>{san}</span>
+      {evalText ? <span className="move-chip-info">{evalText}</span> : null}
+      {games != null ? <span className="move-chip-info">{gamesLabel(games)}</span> : null}
+    </span>
+  )
+}
+
 interface IProps {
   repertoire: RepertoireMeta
   sans: string[]
@@ -64,6 +93,9 @@ export function EditPanel({
   onPlaySan,
   onHoverSan,
 }: IProps) {
+  const gamesBySan = new Map(explorerMoves.map((move) => [move.san, move.games]))
+  const evalBySan = new Map(rankedMoves.map((move) => [move.san, move.evalText]))
+
   return (
     <SidePanel
       actionsGap="xs"
@@ -93,9 +125,7 @@ export function EditPanel({
       <Text c="dimmed" size="sm">
         Chain {chainId ?? '—'}
       </Text>
-      <Text c="dimmed" size="sm">
-        Best moves
-      </Text>
+      <Text fw={700}>Best moves</Text>
       <Text c="dimmed" size="sm">
         {ENGINE_NAME}
       </Text>
@@ -113,6 +143,8 @@ export function EditPanel({
             onHoverSan(null)
           }
 
+          const games = gamesBySan.get(move.san)
+
           return (
             <Button
               key={move.uci}
@@ -120,11 +152,22 @@ export function EditPanel({
               size="compact-xs"
               radius="xl"
               variant="default"
+              aria-label={chipAriaLabel([
+                `${move.rank}.`,
+                move.san,
+                move.evalText,
+                games != null ? gamesLabel(games) : undefined,
+              ])}
               onClick={playSanHandle}
               onMouseEnter={hoverHandle}
               onMouseLeave={leaveHandle}
             >
-              {move.rank}. {move.san} {move.evalText}
+              <MoveChipContent
+                rank={move.rank}
+                san={move.san}
+                evalText={move.evalText}
+                games={games}
+              />
             </Button>
           )
         })}
@@ -149,6 +192,8 @@ export function EditPanel({
               onHoverSan(null)
             }
 
+            const evalText = evalBySan.get(move.san)
+
             return (
               <Button
                 key={move.uci}
@@ -156,11 +201,16 @@ export function EditPanel({
                 size="compact-xs"
                 radius="xl"
                 variant="default"
+                aria-label={chipAriaLabel([move.san, evalText, gamesLabel(move.games)])}
                 onClick={playSanHandle}
                 onMouseEnter={hoverHandle}
                 onMouseLeave={leaveHandle}
               >
-                {move.san} · {move.games}
+                <MoveChipContent
+                  san={move.san}
+                  evalText={evalText}
+                  games={move.games}
+                />
               </Button>
             )
           })
