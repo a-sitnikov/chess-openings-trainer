@@ -76,6 +76,10 @@ export async function putChain(chain: Chain): Promise<void> {
   })
 }
 
+export async function deleteChain(id: string): Promise<void> {
+  await repsDb.chains.delete(id)
+}
+
 function normalizeChain(chain: Chain): Chain {
   return {
     id: chain.id,

@@ -102,4 +102,28 @@ describe('App page titles', () => {
     expect(screen.getByText('Nf6', { selector: '.move-san' })).toHaveClass('move-san')
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
   })
+
+  it('opens edit on the clicked view chain at its last move', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await putRepertoire(repertoire)
+    await putChain(createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3', 'Nf6']))
+
+    window.history.replaceState({}, '', `/view/${repertoire.id}`)
+    renderUi(<App />)
+
+    expect(await screen.findByText('Nf6')).toBeInTheDocument()
+    await user.click(screen.getByText('Nf6'))
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(`/edit/${repertoire.id}`)
+    })
+    expect(window.location.search).toBe('?line=e6%2CNc3%2CNf6')
+    expect(screen.getByText('Nf6', { selector: '.move-san' })).toHaveClass('move-san')
+    expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
+  })
 })

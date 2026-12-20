@@ -5,6 +5,7 @@ import { createChain } from '../../../utils/repertoire/chains'
 import { createRepertoire } from '../../../utils/repertoire/chains'
 import { clearAppStore } from '../../../utils/storage/db'
 import {
+  deleteChain,
   deleteRepertoire,
   listChains,
   listChainsByPrefix,
@@ -139,6 +140,23 @@ describe('IndexedDB persistence', () => {
 
     const loaded = await listChains(first.id)
     expect(loaded.map((chain) => chain.sans).sort()).toEqual(['c6 Nc3 ', 'e6 Nc3 '])
+  })
+
+  it('deletes one chain and leaves the others', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const keep = createChain(repertoire.id, repertoire.startSans, ['c6', 'Nc3'])
+    const remove = createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3'])
+    await putRepertoire(repertoire)
+    await putChain(keep)
+    await putChain(remove)
+
+    await deleteChain(remove.id)
+
+    expect((await listChains(repertoire.id)).map((chain) => chain.id)).toEqual([keep.id])
   })
 
   it('deletes a repertoire and its chains', async () => {

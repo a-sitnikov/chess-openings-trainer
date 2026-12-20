@@ -4,19 +4,44 @@ import { VirtuosoGrid } from 'react-virtuoso'
 import type { Chain, RepertoireMeta } from '../../utils/repertoire/types'
 import { useChains } from '../../utils/repertoire/useChains'
 import type { SrsCard } from '../../utils/srs/schedule'
+import { deleteChain } from '../../utils/storage/local'
 import { ChainCard } from './ChainCard'
+import { ChainDeleteModal } from './ChainDeleteModal'
 
 interface IProps {
   repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
+  onEdit: (sans: string[]) => void
+  onDelete: (chainId: string) => void
 }
 
 export function ViewScreen({
   repertoire,
   cards,
+  onEdit,
+  onDelete,
 }: IProps) {
-  const { chains, loading } = useChains(repertoire.id)
+  const { chains, setChains, loading } = useChains(repertoire.id)
   const [now] = useState(() => Date.now())
+  const [pendingDelete, setPendingDelete] = useState<Chain | null>(null)
+
+  function deleteRequestHandle(chain: Chain) {
+    setPendingDelete(chain)
+  }
+
+  function closeHandle() {
+    setPendingDelete(null)
+  }
+
+  function confirmDeleteHandle() {
+    if (!pendingDelete || !chains) return
+    const chainId = pendingDelete.id
+    void deleteChain(chainId).then(() => {
+      setChains(chains.filter((chain) => chain.id !== chainId))
+      onDelete(chainId)
+      setPendingDelete(null)
+    })
+  }
 
   if (loading || !chains) {
     return (
@@ -35,7 +60,16 @@ export function ViewScreen({
   }
 
   function itemContent(_index: number, chain: Chain) {
-    return <ChainCard chain={chain} repertoire={repertoire} cards={cards} now={now} />
+    return (
+      <ChainCard
+        chain={chain}
+        repertoire={repertoire}
+        cards={cards}
+        now={now}
+        onEdit={onEdit}
+        onDelete={deleteRequestHandle}
+      />
+    )
   }
 
   function itemKey(_index: number, chain: Chain) {
@@ -56,6 +90,12 @@ export function ViewScreen({
         itemClassName="view-grid-item"
         computeItemKey={itemKey}
         itemContent={itemContent}
+      />
+      <ChainDeleteModal
+        chain={pendingDelete}
+        repertoire={repertoire}
+        onClose={closeHandle}
+        onConfirm={confirmDeleteHandle}
       />
     </Stack>
   )

@@ -1,4 +1,5 @@
 import { cleanup, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Chess } from 'chess.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ViewScreen } from '../../../pages/view/ViewScreen'
@@ -38,7 +39,14 @@ describe('ViewScreen', () => {
     })
     await persistDeck(repertoire)
 
-    renderUi(<ViewScreen repertoire={repertoire} cards={{}} />)
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
 
     expect(await screen.findByText('No saved chains yet.')).toBeInTheDocument()
     expect(screen.queryByTestId('board')).not.toBeInTheDocument()
@@ -52,7 +60,14 @@ describe('ViewScreen', () => {
     })
     await persistDeck(repertoire, [['e6', 'Nc3']])
 
-    renderUi(<ViewScreen repertoire={repertoire} cards={{}} />)
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
 
     expect(await screen.findByText("Queen's Gambit · 1 chains")).toBeInTheDocument()
     expect(screen.getAllByTestId('board')).toHaveLength(1)
@@ -80,11 +95,85 @@ describe('ViewScreen', () => {
     }
     await persistDeck(repertoire, lines)
 
-    renderUi(<ViewScreen repertoire={repertoire} cards={{}} />)
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
 
     expect(await screen.findByText('Many lines · 40 chains')).toBeInTheDocument()
     const mounted = screen.queryAllByTestId('board').length
     expect(mounted).toBeGreaterThan(0)
     expect(mounted).toBeLessThan(40)
+  })
+
+  it('opens the editor on the clicked chain', async () => {
+    const user = userEvent.setup()
+    const onEdit = vi.fn()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={onEdit}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText("Queen's Gambit · 1 chains")).toBeInTheDocument()
+    await user.click(screen.getByText('Nc3'))
+
+    expect(onEdit).toHaveBeenCalledWith(['e6', 'Nc3'])
+  })
+
+  it('asks for confirmation before deleting a chain from the hover menu', async () => {
+    const user = userEvent.setup()
+    const onEdit = vi.fn()
+    const onDelete = vi.fn()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={onEdit}
+        onDelete={onDelete}
+      />,
+    )
+
+    expect(await screen.findByText("Queen's Gambit · 1 chains")).toBeInTheDocument()
+
+    await user.hover(screen.getByText('Nc3'))
+    await user.click(screen.getByRole('button', { name: 'Chain actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(onDelete).not.toHaveBeenCalled()
+    expect(onEdit).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onDelete).not.toHaveBeenCalled()
+    expect(screen.getByText("Queen's Gambit · 1 chains")).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Chain actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: 'Delete chain' }))
+
+    expect(onDelete).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('No saved chains yet.')).toBeInTheDocument()
   })
 })

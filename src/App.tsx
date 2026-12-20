@@ -125,6 +125,19 @@ export default function App() {
     setLocation(pagePath('edit', routeRepertoire.id, sans))
   }
 
+  function viewEditHandle(sans: string[]) {
+    if (!routeRepertoire) return
+    setLocation(pagePath('edit', routeRepertoire.id, sans))
+  }
+
+  function viewDeleteHandle(chainId: string) {
+    if (!routeRepertoire) return
+    const current = cardsByRep[routeRepertoire.id] ?? {}
+    const next = { ...current }
+    delete next[chainId]
+    persistCards({ ...cardsByRep, [routeRepertoire.id]: next })
+  }
+
   return (
     <AppShell
       header={{ height: 60 }}
@@ -188,6 +201,8 @@ export default function App() {
           <ViewScreen
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
+            onEdit={viewEditHandle}
+            onDelete={viewDeleteHandle}
           />
         )}
 
