@@ -14,12 +14,25 @@ import {
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import { useChains } from 'src/utils/repertoire/useChains'
 import type { SrsCard } from 'src/utils/srs/schedule'
+import { EditErrorScreen } from './EditErrorScreen'
 import { EditPanel } from './EditPanel'
 
 function chessAfter(repertoire: RepertoireMeta, sans: string[]): Chess {
   const next = new Chess(startFen(repertoire))
   for (const san of sans) next.move(san)
   return next
+}
+
+function firstIllegalSan(sans: string[]): string | null {
+  const chess = new Chess()
+  for (const san of sans) {
+    try {
+      chess.move(san)
+    } catch {
+      return san
+    }
+  }
+  return null
 }
 
 function currentChainMove(chain: Chain | null, sans: string[]): string | undefined {
@@ -52,8 +65,11 @@ export function EditScreen({
   onSave,
 }: IProps) {
   const { chains, setChains, loading } = useChains(repertoire.id)
+  const illegalSan = firstIllegalSan([...repertoire.startSans, ...initialSans])
   const [chain, setChain] = useState<Chain | null>(null)
-  const [chess, setChess] = useState(() => chessAfter(repertoire, initialSans))
+  const [chess, setChess] = useState(() =>
+    illegalSan ? new Chess() : chessAfter(repertoire, initialSans),
+  )
   const [line, setLine] = useState<string[]>(() => [...initialSans])
   const [ply, setPly] = useState(() => initialSans.length)
   const [hoverSan, setHoverSan] = useState<string | null>(null)
@@ -89,6 +105,10 @@ export function EditScreen({
   function forwardHandle() {
     if (ply >= line.length) return
     showPly(line, ply + 1)
+  }
+
+  if (illegalSan) {
+    return <EditErrorScreen san={illegalSan} />
   }
 
   if (chains && !opened) {

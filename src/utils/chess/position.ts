@@ -44,6 +44,33 @@ export function applySans(sans: string[]): Chess {
   return chess
 }
 
+export function normalizeSanCase(token: string): string {
+  const suffix = token.match(/[+#]+$/)?.[0] ?? ''
+  const body = suffix ? token.slice(0, token.length - suffix.length) : token
+  const lower = body.toLowerCase()
+
+  if (lower === 'o-o-o' || lower === 'ooo' || lower === '0-0-0') return `O-O-O${suffix}`
+  if (lower === 'o-o' || lower === 'oo' || lower === '0-0') return `O-O${suffix}`
+
+  const promoIndex = body.lastIndexOf('=')
+  const promo = promoIndex >= 0 ? `=${body.slice(promoIndex + 1).toUpperCase()}` : ''
+  const main = promoIndex >= 0 ? body.slice(0, promoIndex) : body
+  if (!main) return token
+
+  const mainLower = main.toLowerCase()
+  if (isPieceSan(main, mainLower)) {
+    return `${mainLower[0]!.toUpperCase()}${mainLower.slice(1)}${promo}${suffix}`
+  }
+  return `${mainLower}${promo}${suffix}`
+}
+
+function isPieceSan(main: string, mainLower: string): boolean {
+  const piece = mainLower[0]
+  if (!piece || !'nbrqk'.includes(piece)) return false
+  if (piece === 'b' && main[0] === 'b' && /^b(x[a-h])?[1-8]$/.test(mainLower)) return false
+  return true
+}
+
 export function formatMoveList(sans: string[]): string {
   return sans
     .map((san, index) => (index % 2 === 0 ? `${Math.floor(index / 2) + 1}. ${san}` : san))

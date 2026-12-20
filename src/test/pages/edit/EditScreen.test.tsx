@@ -158,6 +158,24 @@ describe('EditScreen', () => {
     expect(getComputedStyle(title).fontSize).toBe(getComputedStyle(name).fontSize)
   })
 
+  it('shows an error screen when the line has an illegal move', async () => {
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
+
+    renderUi(
+      <EditScreen
+        repertoire={repertoire}
+        cards={{}}
+        initialSans={['e4']}
+        onSave={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText('Illegal move in line')).toBeInTheDocument()
+    expect(screen.getByText('e4')).toBeInTheDocument()
+    expect(screen.queryByText("Queen's Gambit")).not.toBeInTheDocument()
+  })
+
   it('starts at the initial position when the deck has no chains', async () => {
     const repertoire = whiteRepertoire()
     await persistDeck(repertoire)

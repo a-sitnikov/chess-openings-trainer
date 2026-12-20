@@ -31,6 +31,20 @@ describe('page routes', () => {
     expect(parseEditLine('line=e4%2B')).toEqual(['e4+'])
   })
 
+  it('accepts edit line moves in any letter case', () => {
+    expect(parseEditLine('line=Nb2')).toEqual(['Nb2'])
+    expect(parseEditLine('line=nB2')).toEqual(['Nb2'])
+    expect(parseEditLine('line=nb2')).toEqual(['Nb2'])
+    expect(parseEditLine('line=E6-nC3')).toEqual(['e6', 'Nc3'])
+    expect(parseEditLine('line=oo')).toEqual(['O-O'])
+    expect(parseEditLine('line=Oo')).toEqual(['O-O'])
+    expect(parseEditLine('line=ooo')).toEqual(['O-O-O'])
+    expect(parseEditLine('line=bxc4')).toEqual(['bxc4'])
+    expect(parseEditLine('line=Bxc4')).toEqual(['Bxc4'])
+    expect(parseEditLine('line=BXC4')).toEqual(['Bxc4'])
+    expect(parseEditLine('line=E8=q')).toEqual(['e8=Q'])
+  })
+
   it('falls back to the list for unknown paths', () => {
     expect(parsePagePath('/missing')).toEqual({ screen: 'list', id: null })
     expect(parsePagePath('/create')).toEqual({ screen: 'list', id: null })

@@ -1,3 +1,5 @@
+import { normalizeSanCase } from '../chess/position'
+
 export type PageScreen = 'list' | 'edit' | 'view' | 'train'
 
 export const APP_NAME = 'Chess Openings Trainer'
@@ -32,12 +34,6 @@ function encodeLineSan(san: string): string {
   return san
 }
 
-function decodeLineSan(token: string): string {
-  if (token.startsWith('OOO')) return `O-O-O${token.slice(3)}`
-  if (token.startsWith('OO')) return `O-O${token.slice(2)}`
-  return token
-}
-
 export function parsePagePath(path: string): { screen: PageScreen; id: string | null } {
   const parts = path.split('?')[0]?.split('/').filter(Boolean) ?? []
   if (parts.length === 2 && parts[1] && (parts[0] === 'create' || PAGE_SCREENS.has(parts[0] as PageScreen))) {
@@ -49,5 +45,5 @@ export function parsePagePath(path: string): { screen: PageScreen; id: string | 
 export function parseEditLine(search: string): string[] {
   const line = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('line')
   if (!line) return []
-  return line.split('-').filter(Boolean).map(decodeLineSan)
+  return line.split('-').filter(Boolean).map(normalizeSanCase)
 }

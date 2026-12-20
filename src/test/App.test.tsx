@@ -126,4 +126,22 @@ describe('App page titles', () => {
     expect(screen.getByText('Nf6', { selector: '.move-san' })).toHaveClass('move-san')
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
   })
+
+  it('opens edit from a mixed-case url line', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await putRepertoire(repertoire)
+    await putChain(createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3']))
+
+    window.history.replaceState({}, '', `/edit/${repertoire.id}?line=E6-nC3`)
+    renderUi(<App />)
+
+    expect(await screen.findByText('Nc3', { selector: '.move-san' })).toHaveClass('move-san')
+    expect(screen.getByText('e6', { selector: '.move-san' })).toHaveClass('move-san')
+    expect(screen.queryByText('Illegal move in line')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+  })
 })
