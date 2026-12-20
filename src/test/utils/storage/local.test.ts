@@ -1,9 +1,9 @@
 import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { createChain } from '../../../utils/repertoire/chains'
-import { createRepertoire } from '../../../utils/repertoire/chains'
-import { clearAppStore } from '../../../utils/storage/db'
+import { createChain } from 'src/utils/repertoire/chains'
+import { createRepertoire } from 'src/utils/repertoire/chains'
+import { clearAppStore } from 'src/utils/storage/db'
 import {
   deleteChain,
   deleteRepertoire,
@@ -16,8 +16,8 @@ import {
   putRepertoire,
   saveCards,
   saveStats,
-} from '../../../utils/storage/local'
-import { repsDb } from '../../../utils/storage/repsDb'
+} from 'src/utils/storage/local'
+import { repsDb } from 'src/utils/storage/repsDb'
 
 function fenAfter(sans: string[]): string {
   const chess = new Chess()

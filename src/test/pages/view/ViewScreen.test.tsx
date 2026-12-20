@@ -2,15 +2,15 @@ import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Chess } from 'chess.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ViewScreen } from '../../../pages/view/ViewScreen'
-import { renderUi } from '../../render'
-import { createChain } from '../../../utils/repertoire/chains'
-import { createRepertoire } from '../../../utils/repertoire/chains'
-import type { RepertoireMeta } from '../../../utils/repertoire/types'
-import { clearAppStore } from '../../../utils/storage/db'
-import { putChain, putRepertoire } from '../../../utils/storage/local'
+import { ViewScreen } from 'src/pages/view/ViewScreen'
+import { renderUi } from 'src/test/render'
+import { createChain } from 'src/utils/repertoire/chains'
+import { createRepertoire } from 'src/utils/repertoire/chains'
+import type { RepertoireMeta } from 'src/utils/repertoire/types'
+import { clearAppStore } from 'src/utils/storage/db'
+import { putChain, putRepertoire } from 'src/utils/storage/local'
 
-vi.mock('../../../ui/Board', () => ({
+vi.mock('src/ui/Board', () => ({
   Board: ({ fen }: { fen: string }) => <div data-testid="board">{fen}</div>,
 }))
 

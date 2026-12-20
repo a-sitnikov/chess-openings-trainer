@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Center, Loader } from '@mantine/core'
-import { Board } from '../../ui/Board'
-import { arrowsForSans, lastMoveSquares } from '../../utils/chess/position'
+import { Board } from 'src/ui/Board'
+import { arrowsForSans, lastMoveSquares } from 'src/utils/chess/position'
 import {
   chainMoves,
   chainSans,
@@ -10,10 +10,10 @@ import {
   pickChainForLine,
   pickEditChain,
   startFen,
-} from '../../utils/repertoire/chains'
-import type { Chain, RepertoireMeta } from '../../utils/repertoire/types'
-import { useChains } from '../../utils/repertoire/useChains'
-import type { SrsCard } from '../../utils/srs/schedule'
+} from 'src/utils/repertoire/chains'
+import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
+import { useChains } from 'src/utils/repertoire/useChains'
+import type { SrsCard } from 'src/utils/srs/schedule'
 import { EditPanel } from './EditPanel'
 
 function chessAfter(repertoire: RepertoireMeta, sans: string[]): Chess {

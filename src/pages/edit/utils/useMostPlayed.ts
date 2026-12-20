@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { isAbortError } from '../../../utils/error'
-import { fetchMostPlayed, type ExplorerMove } from '../../../utils/explorer/lichess'
+import { isAbortError } from 'src/utils/error'
+import { fetchMostPlayed, type ExplorerMove } from 'src/utils/explorer/lichess'
 
 export function useMostPlayed(fen: string): {
   explorerMoves: ExplorerMove[]

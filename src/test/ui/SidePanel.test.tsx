@@ -1,6 +1,6 @@
 import { cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { SidePanel } from '../../ui/SidePanel'
+import { SidePanel } from 'src/ui/SidePanel'
 import { renderUi } from '../render'
 
 afterEach(() => {

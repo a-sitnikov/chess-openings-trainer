@@ -7,9 +7,9 @@ import {
   Stack,
   TextInput,
 } from '@mantine/core'
-import type { PageScreen } from '../../utils/nav/routes'
-import type { RepertoireMeta } from '../../utils/repertoire/types'
-import type { SrsCard } from '../../utils/srs/schedule'
+import type { PageScreen } from 'src/utils/nav/routes'
+import type { RepertoireMeta } from 'src/utils/repertoire/types'
+import type { SrsCard } from 'src/utils/srs/schedule'
 import { DeleteModal } from './DeleteModal'
 import { RepertoireCard } from './RepertoireCard'
 

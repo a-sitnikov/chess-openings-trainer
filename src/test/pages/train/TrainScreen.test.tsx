@@ -1,17 +1,17 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TrainScreen } from '../../../pages/train/TrainScreen'
-import { renderUi } from '../../render'
-import { createChain, startFen } from '../../../utils/repertoire/chains'
-import { createRepertoire } from '../../../utils/repertoire/chains'
-import { createCard } from '../../../utils/srs/schedule'
-import { clearAppStore } from '../../../utils/storage/db'
-import { putChain, putRepertoire } from '../../../utils/storage/local'
-import type { RepertoireMeta } from '../../../utils/repertoire/types'
+import { TrainScreen } from 'src/pages/train/TrainScreen'
+import { renderUi } from 'src/test/render'
+import { createChain, startFen } from 'src/utils/repertoire/chains'
+import { createRepertoire } from 'src/utils/repertoire/chains'
+import { createCard } from 'src/utils/srs/schedule'
+import { clearAppStore } from 'src/utils/storage/db'
+import { putChain, putRepertoire } from 'src/utils/storage/local'
+import type { RepertoireMeta } from 'src/utils/repertoire/types'
 import { Chess } from 'chess.js'
 
-vi.mock('../../../ui/Board', () => ({
+vi.mock('src/ui/Board', () => ({
   Board: ({
     fen,
     onMove,

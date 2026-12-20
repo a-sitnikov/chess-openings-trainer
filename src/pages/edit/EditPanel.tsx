@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Group, Loader, Text } from '@mantine/core'
-import { MoveLine } from '../../ui/MoveLine'
-import { SaveButton } from '../../ui/SaveButton'
-import { SidePanel } from '../../ui/SidePanel'
-import { ENGINE_NAME, getEngine } from '../../utils/engine/stockfish'
-import type { RankedMove as RankedMoveData } from '../../utils/engine/types'
+import { MoveLine } from 'src/ui/MoveLine'
+import { SaveButton } from 'src/ui/SaveButton'
+import { SidePanel } from 'src/ui/SidePanel'
+import { ENGINE_NAME, getEngine } from 'src/utils/engine/stockfish'
+import type { RankedMove as RankedMoveData } from 'src/utils/engine/types'
 import { useMostPlayed } from './utils/useMostPlayed'
 import {
   chainLastFen,
@@ -13,10 +13,10 @@ import {
   chainsMatchingPrefix,
   createChain,
   saveAction,
-} from '../../utils/repertoire/chains'
-import type { Chain, RepertoireMeta } from '../../utils/repertoire/types'
-import { ensureCards, type SrsCard } from '../../utils/srs/schedule'
-import { putChain } from '../../utils/storage/local'
+} from 'src/utils/repertoire/chains'
+import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
+import { ensureCards, type SrsCard } from 'src/utils/srs/schedule'
+import { putChain } from 'src/utils/storage/local'
 import { MoveChipContent } from './MoveChipContent'
 import { RankedMove } from './RankedMove'
 

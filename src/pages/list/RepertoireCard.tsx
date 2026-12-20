@@ -1,7 +1,7 @@
 import { Button, Card, Group, Text } from '@mantine/core'
-import type { PageScreen } from '../../utils/nav/routes'
-import type { RepertoireMeta } from '../../utils/repertoire/types'
-import type { SrsCard } from '../../utils/srs/schedule'
+import type { PageScreen } from 'src/utils/nav/routes'
+import type { RepertoireMeta } from 'src/utils/repertoire/types'
+import type { SrsCard } from 'src/utils/srs/schedule'
 
 interface IProps {
   repertoire: RepertoireMeta

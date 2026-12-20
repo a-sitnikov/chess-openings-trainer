@@ -1,5 +1,5 @@
 import { Button } from '@mantine/core'
-import type { RankedMove as RankedMoveData } from '../../utils/engine/types'
+import type { RankedMove as RankedMoveData } from 'src/utils/engine/types'
 import { MoveChipContent } from './MoveChipContent'
 
 function bestMoveClass(

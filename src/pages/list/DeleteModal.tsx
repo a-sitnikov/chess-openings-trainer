@@ -1,5 +1,5 @@
 import { Button, Group, Modal, Stack, Text } from '@mantine/core'
-import type { RepertoireMeta } from '../../utils/repertoire/types'
+import type { RepertoireMeta } from 'src/utils/repertoire/types'
 
 interface IProps {
   repertoire: RepertoireMeta | null

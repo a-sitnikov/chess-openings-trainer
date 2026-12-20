@@ -2,23 +2,23 @@ import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Chess } from 'chess.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EditScreen } from '../../../pages/edit/EditScreen'
-import { renderUi } from '../../render'
-import type { RankedMove } from '../../../utils/engine/types'
-import type { ExplorerMove } from '../../../utils/explorer/lichess'
-import { createChain } from '../../../utils/repertoire/chains'
-import { createRepertoire } from '../../../utils/repertoire/chains'
-import type { RepertoireMeta } from '../../../utils/repertoire/types'
-import { createCard, type SrsCard } from '../../../utils/srs/schedule'
-import { clearAppStore } from '../../../utils/storage/db'
-import { listChains, putChain, putRepertoire } from '../../../utils/storage/local'
+import { EditScreen } from 'src/pages/edit/EditScreen'
+import { renderUi } from 'src/test/render'
+import type { RankedMove } from 'src/utils/engine/types'
+import type { ExplorerMove } from 'src/utils/explorer/lichess'
+import { createChain } from 'src/utils/repertoire/chains'
+import { createRepertoire } from 'src/utils/repertoire/chains'
+import type { RepertoireMeta } from 'src/utils/repertoire/types'
+import { createCard, type SrsCard } from 'src/utils/srs/schedule'
+import { clearAppStore } from 'src/utils/storage/db'
+import { listChains, putChain, putRepertoire } from 'src/utils/storage/local'
 
 const { rankMoves, fetchMostPlayed } = vi.hoisted(() => ({
   rankMoves: vi.fn(async (_fen?: string, _multipv?: number): Promise<RankedMove[]> => []),
   fetchMostPlayed: vi.fn(async (_fen?: string, _signal?: AbortSignal): Promise<ExplorerMove[]> => []),
 }))
 
-vi.mock('../../../ui/Board', () => ({
+vi.mock('src/ui/Board', () => ({
   Board: ({
     onMove,
     arrows,
@@ -62,7 +62,7 @@ vi.mock('../../../ui/Board', () => ({
   ),
 }))
 
-vi.mock('../../../utils/engine/stockfish', () => ({
+vi.mock('src/utils/engine/stockfish', () => ({
   ENGINE_NAME: 'Stockfish',
   getEngine: () => ({
     bestMove: async () => 'c2d5',
@@ -70,7 +70,7 @@ vi.mock('../../../utils/engine/stockfish', () => ({
   }),
 }))
 
-vi.mock('../../../utils/explorer/lichess', () => ({
+vi.mock('src/utils/explorer/lichess', () => ({
   fetchMostPlayed,
 }))
 

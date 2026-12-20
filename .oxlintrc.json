@@ -3,6 +3,17 @@
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "regex": "^\\.\\./\\.\\.",
+            "message": "Use a src/ import when going up more than one directory. Relative imports are allowed only for the same folder (./) or one parent (../)."
+          }
+        ]
+      }
+    ]
   }
 }

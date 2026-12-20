@@ -1,11 +1,11 @@
 import type { MouseEvent } from 'react'
 import { ActionIcon, Card, Menu, Stack, Text, useComputedColorScheme } from '@mantine/core'
-import { Board } from '../../ui/Board'
-import { MoveLine } from '../../ui/MoveLine'
-import { lastMoveSquares } from '../../utils/chess/position'
-import { chainMoves } from '../../utils/repertoire/chains'
-import type { Chain, RepertoireMeta } from '../../utils/repertoire/types'
-import type { SrsCard } from '../../utils/srs/schedule'
+import { Board } from 'src/ui/Board'
+import { MoveLine } from 'src/ui/MoveLine'
+import { lastMoveSquares } from 'src/utils/chess/position'
+import { chainMoves } from 'src/utils/repertoire/chains'
+import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
+import type { SrsCard } from 'src/utils/srs/schedule'
 
 interface IProps {
   chain: Chain

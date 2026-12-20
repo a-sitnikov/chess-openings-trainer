@@ -36,3 +36,4 @@ const evalText = evalBySan.get(move.san)
 - Detect abort with `isAbortError`: `error instanceof Error && error.name === 'AbortError'`.
 - When a new library is needed, suggest options and wait for a choice.
 - For architecture changes, plan first.
+- Import with `src/...` unless the target is in the same folder (`./`) or one directory up (`../`). Do not use `../../` or deeper relative imports.

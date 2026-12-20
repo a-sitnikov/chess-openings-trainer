@@ -1,9 +1,9 @@
 import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createRepertoire } from '../../../utils/repertoire/chains'
-import { renderUi } from '../../render'
-import { ListScreen } from '../../../pages/list/ListScreen'
+import { createRepertoire } from 'src/utils/repertoire/chains'
+import { renderUi } from 'src/test/render'
+import { ListScreen } from 'src/pages/list/ListScreen'
 
 afterEach(() => {
   cleanup()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isAbortError } from '../../utils/error'
+import { isAbortError } from 'src/utils/error'
 
 describe('isAbortError', () => {
   it('accepts an Error named AbortError', () => {

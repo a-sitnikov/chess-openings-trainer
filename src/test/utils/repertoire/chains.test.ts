@@ -8,8 +8,8 @@ import {
   pickChainForLine,
   pickEditChain,
   saveAction,
-} from '../../../utils/repertoire/chains'
-import { createCard } from '../../../utils/srs/schedule'
+} from 'src/utils/repertoire/chains'
+import { createCard } from 'src/utils/srs/schedule'
 
 function fenAfter(sans: string[]): string {
   const chess = new Chess()

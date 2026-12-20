@@ -1,7 +1,7 @@
 import { Button, Group, Text } from '@mantine/core'
-import { MoveLine } from '../../ui/MoveLine'
-import { SidePanel } from '../../ui/SidePanel'
-import type { RepertoireMeta } from '../../utils/repertoire/types'
+import { MoveLine } from 'src/ui/MoveLine'
+import { SidePanel } from 'src/ui/SidePanel'
+import type { RepertoireMeta } from 'src/utils/repertoire/types'
 
 interface IProps {
   repertoire: RepertoireMeta

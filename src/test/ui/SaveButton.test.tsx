@@ -2,7 +2,7 @@ import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderUi } from '../render'
-import { SaveButton } from '../../ui/SaveButton'
+import { SaveButton } from 'src/ui/SaveButton'
 
 afterEach(() => {
   cleanup()

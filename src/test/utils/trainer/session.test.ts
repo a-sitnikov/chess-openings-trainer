@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { createChain, startFen } from '../../../utils/repertoire/chains'
-import { createRepertoire } from '../../../utils/repertoire/chains'
-import { createCard } from '../../../utils/srs/schedule'
-import { TrainerSession } from '../../../utils/trainer/session'
+import { createChain, startFen } from 'src/utils/repertoire/chains'
+import { createRepertoire } from 'src/utils/repertoire/chains'
+import { createCard } from 'src/utils/srs/schedule'
+import { TrainerSession } from 'src/utils/trainer/session'
 
 function fenAfter(sans: string[]): string {
   const chess = new Chess()

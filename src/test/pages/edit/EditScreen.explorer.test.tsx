@@ -1,20 +1,20 @@
 import { cleanup, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EditScreen } from '../../../pages/edit/EditScreen'
-import { renderUi } from '../../render'
-import { positionKey } from '../../../utils/chess/position'
-import { resetExplorerCache } from '../../../utils/explorer/lichess'
-import { createChain, createRepertoire, startFen } from '../../../utils/repertoire/chains'
-import { clearAppStore } from '../../../utils/storage/db'
-import { clearExplorerMoves, writeExplorerMoves } from '../../../utils/storage/explorerDb'
-import { putChain, putRepertoire } from '../../../utils/storage/local'
+import { EditScreen } from 'src/pages/edit/EditScreen'
+import { renderUi } from 'src/test/render'
+import { positionKey } from 'src/utils/chess/position'
+import { resetExplorerCache } from 'src/utils/explorer/lichess'
+import { createChain, createRepertoire, startFen } from 'src/utils/repertoire/chains'
+import { clearAppStore } from 'src/utils/storage/db'
+import { clearExplorerMoves, writeExplorerMoves } from 'src/utils/storage/explorerDb'
+import { putChain, putRepertoire } from 'src/utils/storage/local'
 
-vi.mock('../../../ui/Board', () => ({
+vi.mock('src/ui/Board', () => ({
   Board: () => <div data-testid="board" />,
 }))
 
-vi.mock('../../../utils/engine/stockfish', () => ({
+vi.mock('src/utils/engine/stockfish', () => ({
   ENGINE_NAME: 'Stockfish',
   getEngine: () => ({
     bestMove: async () => 'c2d5',

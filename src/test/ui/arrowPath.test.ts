@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrowPath, squareCenter } from '../../ui/arrowPath'
+import { arrowPath, squareCenter } from 'src/ui/arrowPath'
 
 describe('squareCenter', () => {
   it('places b1 on the bottom rank for white', () => {

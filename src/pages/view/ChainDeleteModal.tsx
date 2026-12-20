@@ -1,7 +1,7 @@
 import { Button, Group, Modal, Stack, Text } from '@mantine/core'
-import { MoveLine } from '../../ui/MoveLine'
-import { chainMoves } from '../../utils/repertoire/chains'
-import type { Chain, RepertoireMeta } from '../../utils/repertoire/types'
+import { MoveLine } from 'src/ui/MoveLine'
+import { chainMoves } from 'src/utils/repertoire/chains'
+import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 
 interface IProps {
   chain: Chain | null
