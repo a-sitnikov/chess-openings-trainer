@@ -2,24 +2,22 @@ import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Center, Loader } from '@mantine/core'
 import { Board } from '../../ui/Board'
-import { arrowsForSans, lastMoveSquares, positionKey } from '../../utils/chess/position'
+import { arrowsForSans, lastMoveSquares } from '../../utils/chess/position'
 import { getEngine } from '../../utils/engine/stockfish'
 import type { RankedMove } from '../../utils/engine/types'
 import { isAbortError } from '../../utils/error'
 import { fetchMostPlayed, type ExplorerMove } from '../../utils/explorer/lichess'
 import {
-  acceptedMoves,
-  isLineSaved,
-  listUserPositions,
-  pruneUnreachable,
-  sansEndingWithUserMove,
-  saveFromStart,
+  chainLastFen,
+  createChain,
+  pickEditChain,
+  saveAction,
   startFen,
-} from '../../utils/repertoire/tree'
-import type { Repertoire, RepertoireMeta } from '../../utils/repertoire/types'
-import { useRepertoireTree } from '../../utils/repertoire/useRepertoireTree'
+} from '../../utils/repertoire/chains'
+import type { Chain, RepertoireMeta } from '../../utils/repertoire/types'
+import { useChains } from '../../utils/repertoire/useChains'
 import { ensureCards, type SrsCard } from '../../utils/srs/schedule'
-import { getMovesAt, saveRepertoireTree } from '../../utils/storage/local'
+import { putChain } from '../../utils/storage/local'
 import { EditPanel } from './EditPanel'
 
 function chessAfter(repertoire: RepertoireMeta, sans: string[]): Chess {
@@ -28,11 +26,34 @@ function chessAfter(repertoire: RepertoireMeta, sans: string[]): Chess {
   return next
 }
 
+function nextChainMoves(chains: Chain[], sans: string[]): string[] {
+  const moves = new Set<string>()
+  for (const chain of chains) {
+    if (sans.every((san, index) => chain.sans[index] === san) && chain.sans[sans.length]) {
+      moves.add(chain.sans[sans.length]!)
+    }
+  }
+  return [...moves]
+}
+
+function chainFromInitial(chains: Chain[], initialSans: string[]): Chain | null {
+  if (initialSans.length === 0) return null
+  return (
+    chains.find(
+      (chain) =>
+        chain.sans.length === initialSans.length &&
+        chain.sans.every((san, index) => san === initialSans[index]),
+    ) ??
+    chains.find((chain) => initialSans.every((san, index) => chain.sans[index] === san)) ??
+    null
+  )
+}
+
 interface IProps {
   repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
   initialSans?: string[]
-  onSave: (repertoire: Repertoire, cards: Record<string, SrsCard>) => void
+  onSave: (repertoire: RepertoireMeta, cards: Record<string, SrsCard>) => void
 }
 
 export function EditScreen({
@@ -42,7 +63,8 @@ export function EditScreen({
   onSave,
 }: IProps) {
   const engine = useMemo(() => getEngine(), [])
-  const { tree, setTree, loading } = useRepertoireTree(repertoire.id)
+  const { chains, setChains, loading } = useChains(repertoire.id)
+  const [chain, setChain] = useState<Chain | null>(null)
   const [chess, setChess] = useState(() => chessAfter(repertoire, initialSans))
   const [line, setLine] = useState<string[]>(() => [...initialSans])
   const [ply, setPly] = useState(() => initialSans.length)
@@ -50,13 +72,13 @@ export function EditScreen({
   const [explorerMoves, setExplorerMoves] = useState<ExplorerMove[]>([])
   const [explorerBusy, setExplorerBusy] = useState(true)
   const [hoverSan, setHoverSan] = useState<string | null>(null)
-  const [savedMoves, setSavedMoves] = useState<string[]>([])
+  const [opened, setOpened] = useState(false)
   const fen = chess.fen()
-  const key = positionKey(fen)
   const sans = line.slice(0, ply)
-  const savableSans = tree ? sansEndingWithUserMove(tree, sans) : sans
+  const action = saveAction(chain, sans)
+  const savedMoves = chains ? nextChainMoves(chains, sans) : []
   const repertoireMoves = new Set(savedMoves)
-  const repertoireArrows = tree ? arrowsForSans(fen, acceptedMoves(tree, key)) : []
+  const repertoireArrows = arrowsForSans(fen, savedMoves)
   const hoverArrows = hoverSan ? arrowsForSans(fen, [hoverSan]) : []
   const boardArrows = [
     ...repertoireArrows,
@@ -65,6 +87,7 @@ export function EditScreen({
         !repertoireArrows.some((saved) => saved.from === arrow.from && saved.to === arrow.to),
     ),
   ]
+  const saveLabel = !chain || action === 'create' ? 'Create new' : 'Update'
 
   function showPly(nextLine: string[], nextPly: number) {
     const next = new Chess(startFen(repertoire))
@@ -91,18 +114,30 @@ export function EditScreen({
   }
 
   function saveHandle() {
-    if (!tree) return
-    saveFromStart(tree, savableSans)
-    pruneUnreachable(tree)
-    const nextCards = ensureCards(cards, listUserPositions(tree), Date.now())
-    const nextTree = { ...tree, nodes: { ...tree.nodes } }
-    setTree(nextTree)
-    void saveRepertoireTree(nextTree).then(() => {
-      void getMovesAt(repertoire.id, key).then((rows) => {
-        setSavedMoves(rows.map((row) => row.san))
+    if (!chains || action === 'saved' || action === 'disabled') return
+    const nextCards = ensureCards(cards, chain ? [chain.id] : [], Date.now())
+    if (action === 'update' && chain) {
+      const nextChain = {
+        ...chain,
+        sans: [...sans],
+        lastFen: chainLastFen(repertoire.startSans, sans),
+      }
+      const nextChains = chains.map((item) => (item.id === chain.id ? nextChain : item))
+      setChain(nextChain)
+      setChains(nextChains)
+      void putChain(nextChain).then(() => {
+        onSave(repertoire, nextCards)
       })
+      return
+    }
+
+    const created = createChain(repertoire.id, repertoire.startSans, sans)
+    const withCard = ensureCards(nextCards, [created.id], Date.now())
+    setChain(created)
+    setChains([...chains, created])
+    void putChain(created).then(() => {
+      onSave(repertoire, withCard)
     })
-    onSave(nextTree, nextCards)
   }
 
   function resetHandle() {
@@ -110,14 +145,13 @@ export function EditScreen({
   }
 
   useEffect(() => {
-    let cancelled = false
-    void getMovesAt(repertoire.id, key).then((rows) => {
-      if (!cancelled) setSavedMoves(rows.map((row) => row.san))
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [repertoire.id, key, tree])
+    if (!chains || opened) return
+    const selected = chainFromInitial(chains, initialSans) ?? pickEditChain(chains, cards, Date.now())
+    setChain(selected)
+    if (selected) showPly(selected.sans, selected.sans.length)
+    else showPly([], 0)
+    setOpened(true)
+  }, [chains, cards, initialSans, opened])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -147,7 +181,7 @@ export function EditScreen({
     }
   }, [engine, fen])
 
-  if (loading || !tree) {
+  if (loading || !chains || !opened) {
     return (
       <Center py="xl">
         <Loader aria-label="Loading repertoire" />
@@ -169,9 +203,11 @@ export function EditScreen({
       <EditPanel
         repertoire={repertoire}
         sans={sans}
-        rank={cards[key]?.rank}
+        rank={chain ? cards[chain.id]?.rank : undefined}
         savedMoves={savedMoves}
-        lineSaved={isLineSaved(tree, savableSans)}
+        saveLabel={saveLabel}
+        saved={action === 'saved'}
+        canSave={action === 'create' || action === 'update'}
         canBack={ply > 0}
         canForward={ply < line.length}
         rankedMoves={rankedMoves}

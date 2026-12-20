@@ -4,20 +4,14 @@ import { Chess } from 'chess.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditScreen } from '../../../pages/edit/EditScreen'
 import { renderUi } from '../../render'
-import { positionKey } from '../../../utils/chess/position'
 import type { RankedMove } from '../../../utils/engine/types'
 import type { ExplorerMove } from '../../../utils/explorer/lichess'
-import {
-  acceptedMoves,
-  createRepertoire,
-  opponentMoves,
-  saveLine,
-  startKey,
-} from '../../../utils/repertoire/tree'
-import type { Repertoire } from '../../../utils/repertoire/types'
+import { createChain } from '../../../utils/repertoire/chains'
+import { createRepertoire } from '../../../utils/repertoire/chains'
+import type { RepertoireMeta } from '../../../utils/repertoire/types'
 import type { SrsCard } from '../../../utils/srs/schedule'
 import { clearAppStore } from '../../../utils/storage/db'
-import { saveRepertoireTree } from '../../../utils/storage/local'
+import { listChains, putChain, putRepertoire } from '../../../utils/storage/local'
 
 const { rankMoves, fetchMostPlayed } = vi.hoisted(() => ({
   rankMoves: vi.fn(async (_fen?: string, _multipv?: number): Promise<RankedMove[]> => []),
@@ -49,11 +43,20 @@ vi.mock('../../../ui/Board', () => ({
       <button type="button" onClick={() => onMove?.('e6')}>
         play e6
       </button>
+      <button type="button" onClick={() => onMove?.('c6')}>
+        play c6
+      </button>
       <button type="button" onClick={() => onMove?.('Nc3')}>
         play Nc3
       </button>
+      <button type="button" onClick={() => onMove?.('Nf3')}>
+        play Nf3
+      </button>
       <button type="button" onClick={() => onMove?.('Nf6')}>
         play Nf6
+      </button>
+      <button type="button" onClick={() => onMove?.('Nc6')}>
+        play Nc6
       </button>
     </div>
   ),
@@ -85,20 +88,25 @@ function whiteRepertoire() {
   })
 }
 
-async function persist(repertoire: Repertoire) {
-  await saveRepertoireTree(repertoire)
-  return repertoire
+async function persistDeck(repertoire: RepertoireMeta, lines: string[][] = []) {
+  await putRepertoire(repertoire)
+  const chains = []
+  for (const sans of lines) {
+    const chain = createChain(repertoire.id, repertoire.startSans, sans)
+    await putChain(chain)
+    chains.push(chain)
+  }
+  return chains
 }
 
 async function renderEdit(
-  repertoire: Repertoire,
+  repertoire: RepertoireMeta,
   props: {
     cards?: Record<string, SrsCard>
     initialSans?: string[]
-    onSave?: (repertoire: Repertoire, cards: Record<string, SrsCard>) => void
+    onSave?: (repertoire: RepertoireMeta, cards: Record<string, SrsCard>) => void
   } = {},
 ) {
-  await persist(repertoire)
   renderUi(
     <EditScreen
       repertoire={repertoire}
@@ -108,11 +116,6 @@ async function renderEdit(
     />,
   )
   await screen.findByText("Queen's Gambit")
-}
-
-async function saveCurrentLine(user: ReturnType<typeof userEvent.setup>) {
-  const add = screen.queryByRole('button', { name: 'Add line' })
-  if (add) await user.click(add)
 }
 
 beforeEach(async () => {
@@ -130,6 +133,7 @@ afterEach(() => {
 describe('EditScreen', () => {
   it('shows the repertoire name as the first panel text', async () => {
     const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
 
     await renderEdit(repertoire)
 
@@ -139,77 +143,114 @@ describe('EditScreen', () => {
     expect(name.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('opens on the given line instead of the start position', async () => {
+  it('starts at the initial position when the deck has no chains', async () => {
     const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
 
-    await renderEdit(repertoire, { initialSans: ['e6', 'Nc3'] })
+    await renderEdit(repertoire)
 
-    expect(screen.getByText('e6')).toHaveClass('move-san')
-    expect(screen.getByText('Nc3')).toHaveClass('move-san')
-    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['b1', 'c3']))
-    expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c2', 'c4']))
+    expect(screen.getByRole('button', { name: 'Create new' })).toBeDisabled()
   })
 
-  it('does not add the last position when save happens before a user move', async () => {
+  it('creates the first chain and stays on it', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
     const onSave = vi.fn()
-
-    await renderEdit(repertoire, { onSave })
-
-    await user.click(screen.getByRole('button', { name: 'play Bf5' }))
-    await saveCurrentLine(user)
-
-    const saved = (onSave.mock.calls[0]?.[0] as Repertoire | undefined) ?? repertoire
-    const afterBf5 = positionKey(fenAfter(['d4', 'd5', 'c4', 'Bf5']))
-
-    expect(opponentMoves(saved, startKey(saved))).not.toContain('Bf5')
-    expect(saved.nodes[afterBf5]).toBeUndefined()
-  })
-
-  it('saves the line when the user move is last', async () => {
-    const user = userEvent.setup()
-    const repertoire = whiteRepertoire()
-    const onSave = vi.fn()
-
-    await renderEdit(repertoire, { onSave })
-
-    await user.click(screen.getByRole('button', { name: 'play Bf5' }))
-    await user.click(screen.getByRole('button', { name: 'play cxd5' }))
-    await user.click(screen.getByRole('button', { name: 'Add line' }))
-
-    const saved = onSave.mock.calls[0]?.[0] as Repertoire
-    const afterBf5 = positionKey(fenAfter(['d4', 'd5', 'c4', 'Bf5']))
-
-    expect(opponentMoves(saved, startKey(saved))).toContain('Bf5')
-    expect(acceptedMoves(saved, afterBf5)).toEqual(['cxd5'])
-  })
-
-  it('drops a trailing opponent reply so the saved line ends with the user move', async () => {
-    const user = userEvent.setup()
-    const repertoire = whiteRepertoire()
-    const onSave = vi.fn()
+    await persistDeck(repertoire)
 
     await renderEdit(repertoire, { onSave })
 
     await user.click(screen.getByRole('button', { name: 'play e6' }))
     await user.click(screen.getByRole('button', { name: 'play Nc3' }))
+    await user.click(screen.getByRole('button', { name: 'Create new' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    })
+    const stored = await listChains(repertoire.id)
+    expect(stored).toHaveLength(1)
+    expect(stored[0]?.sans).toEqual(['e6', 'Nc3'])
+    expect(stored[0]?.lastFen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
+    expect(onSave).toHaveBeenCalled()
+  })
+
+  it('opens the due chain at its last move', async () => {
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    await renderEdit(repertoire)
+
+    expect(screen.getByText('e6')).toHaveClass('move-san')
+    expect(screen.getByText('Nc3')).toHaveClass('move-san')
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['b1', 'c3']))
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+  })
+
+  it('updates the chain when the line extends past the last move', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [chain] = await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    await renderEdit(repertoire)
+
     await user.click(screen.getByRole('button', { name: 'play Nf6' }))
-    await saveCurrentLine(user)
+    await user.click(screen.getByRole('button', { name: 'Update' }))
 
-    const saved = (onSave.mock.calls[0]?.[0] as Repertoire | undefined) ?? repertoire
-    const afterE6 = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6']))
-    const afterNc3 = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
-    const afterNf6 = positionKey(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    })
+    const stored = await listChains(repertoire.id)
+    expect(stored).toHaveLength(1)
+    expect(stored[0]?.id).toBe(chain?.id)
+    expect(stored[0]?.sans).toEqual(['e6', 'Nc3', 'Nf6'])
+  })
 
-    expect(acceptedMoves(saved, afterE6)).toEqual(['Nc3'])
-    expect(opponentMoves(saved, afterNc3)).not.toContain('Nf6')
-    expect(saved.nodes[afterNf6]).toBeUndefined()
+  it('updates the chain when the last move changes', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    await renderEdit(repertoire)
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'play Nf3' }))
+    await user.click(screen.getByRole('button', { name: 'Update' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    })
+    const stored = await listChains(repertoire.id)
+    expect(stored[0]?.sans).toEqual(['e6', 'Nf3'])
+  })
+
+  it('creates a new chain when a middle move changes', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [original] = await persistDeck(repertoire, [['e6', 'Nc3', 'Nf6']])
+
+    await renderEdit(repertoire)
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'play Nf3' }))
+    expect(screen.getByRole('button', { name: 'Create new' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Create new' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    })
+    const stored = await listChains(repertoire.id)
+    expect(stored).toHaveLength(2)
+    expect(stored.find((chain) => chain.id === original?.id)?.sans).toEqual(['e6', 'Nc3', 'Nf6'])
+    expect(stored.find((chain) => chain.id !== original?.id)?.sans).toEqual(['e6', 'Nf3'])
+    expect(screen.getByText('Nf3')).toHaveClass('move-san')
   })
 
   it('disables Reset at the start position', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
 
     await renderEdit(repertoire)
 
@@ -228,6 +269,7 @@ describe('EditScreen', () => {
   it('highlights the last move on the board', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
 
     await renderEdit(repertoire)
 
@@ -242,16 +284,14 @@ describe('EditScreen', () => {
     expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c2', 'c4']))
   })
 
-  it('shows gray arrows for saved repertoire moves on the user turn', async () => {
+  it('shows gray arrows for the next chain move', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
-    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
+    await persistDeck(repertoire, [['e6', 'Nc3']])
 
     await renderEdit(repertoire)
 
-    expect(screen.getByTestId('edit-arrows')).toHaveTextContent('[]')
-
-    await user.click(screen.getByRole('button', { name: 'play e6' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
 
     await waitFor(() => {
       expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
@@ -264,6 +304,7 @@ describe('EditScreen', () => {
   it('shows a gray arrow while hovering a move chip', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
     rankMoves.mockResolvedValue([{ san: 'e6', uci: 'e7e6', rank: 1, evalText: '+0.2' }])
     fetchMostPlayed.mockResolvedValue([{ san: 'c6', uci: 'c7c6', games: 1200 }])
 
@@ -296,21 +337,10 @@ describe('EditScreen', () => {
     expect(screen.getByTestId('edit-arrows')).toHaveTextContent('[]')
   })
 
-  it('hides repertoire arrows when the current position is not saved', async () => {
+  it('highlights engine and Lichess moves that continue a saved chain', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
-
-    await renderEdit(repertoire)
-
-    await user.click(screen.getByRole('button', { name: 'play e6' }))
-
-    expect(screen.getByTestId('edit-arrows')).toHaveTextContent('[]')
-  })
-
-  it('highlights engine and Lichess moves that are already in the repertoire', async () => {
-    const user = userEvent.setup()
-    const repertoire = whiteRepertoire()
-    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3'])
+    await persistDeck(repertoire, [['e6', 'Nc3']])
     rankMoves.mockImplementation(async (fen = '') => {
       const chess = new Chess(fen)
       if (chess.turn() === 'b') {
@@ -339,6 +369,7 @@ describe('EditScreen', () => {
     })
 
     await renderEdit(repertoire)
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '1. e6 +0.2' })).toHaveClass('repertoire-move')

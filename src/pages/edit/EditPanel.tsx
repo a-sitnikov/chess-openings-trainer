@@ -12,7 +12,9 @@ interface IProps {
   sans: string[]
   rank: number | undefined
   savedMoves: string[]
-  lineSaved: boolean
+  saveLabel: string
+  saved: boolean
+  canSave: boolean
   canBack: boolean
   canForward: boolean
   rankedMoves: RankedMove[]
@@ -32,7 +34,9 @@ export function EditPanel({
   sans,
   rank,
   savedMoves,
-  lineSaved,
+  saveLabel,
+  saved,
+  canSave,
   canBack,
   canForward,
   rankedMoves,
@@ -57,7 +61,7 @@ export function EditPanel({
           <Button variant="default" onClick={onForward} disabled={!canForward}>
             Forward
           </Button>
-          <SaveButton label="Add line" saved={lineSaved} onSave={onSave} />
+          <SaveButton label={saveLabel} saved={saved} disabled={!canSave} onSave={onSave} />
           <Button variant="default" onClick={onReset} disabled={!canBack}>
             Reset
           </Button>

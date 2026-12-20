@@ -1,5 +1,5 @@
-import { movesFromTree, repertoireMeta, treeFromMoves } from '../repertoire/persist'
-import type { MoveRow, Repertoire, RepertoireMeta } from '../repertoire/types'
+import { repertoireMeta } from '../repertoire/persist'
+import type { Chain, RepertoireMeta } from '../repertoire/types'
 import type { SrsCard } from '../srs/schedule'
 import { readKv, writeKv } from './db'
 import { repsDb } from './repsDb'
@@ -40,36 +40,27 @@ export async function putRepertoire(meta: RepertoireMeta): Promise<void> {
 }
 
 export async function deleteRepertoire(id: string): Promise<void> {
-  await repsDb.transaction('rw', repsDb.repertoires, repsDb.moves, async () => {
+  await repsDb.transaction('rw', repsDb.repertoires, repsDb.chains, async () => {
     await repsDb.repertoires.delete(id)
-    await repsDb.moves.where('repertoireId').equals(id).delete()
+    await repsDb.chains.where('repertoireId').equals(id).delete()
   })
 }
 
-export async function getMovesAt(repertoireId: string, fenKey: string): Promise<MoveRow[]> {
-  return repsDb.moves.where('[repertoireId+fenKey]').equals([repertoireId, fenKey]).toArray()
+export async function listChains(repertoireId: string): Promise<Chain[]> {
+  return repsDb.chains.where('repertoireId').equals(repertoireId).toArray()
 }
 
-export async function listMoves(repertoireId: string): Promise<MoveRow[]> {
-  return repsDb.moves.where('repertoireId').equals(repertoireId).toArray()
+export async function getChain(id: string): Promise<Chain | undefined> {
+  return repsDb.chains.get(id)
 }
 
-export async function replaceMoves(repertoireId: string, rows: MoveRow[]): Promise<void> {
-  await repsDb.transaction('rw', repsDb.moves, async () => {
-    await repsDb.moves.where('repertoireId').equals(repertoireId).delete()
-    if (rows.length > 0) await repsDb.moves.bulkPut(rows)
+export async function putChain(chain: Chain): Promise<void> {
+  await repsDb.chains.put({
+    id: chain.id,
+    repertoireId: chain.repertoireId,
+    sans: [...chain.sans],
+    lastFen: chain.lastFen,
   })
-}
-
-export async function saveRepertoireTree(repertoire: Repertoire): Promise<void> {
-  await putRepertoire(repertoire)
-  await replaceMoves(repertoire.id, movesFromTree(repertoire))
-}
-
-export async function loadRepertoireTree(id: string): Promise<Repertoire | undefined> {
-  const meta = await getRepertoire(id)
-  if (!meta) return undefined
-  return treeFromMoves(meta, await listMoves(id))
 }
 
 export async function loadStats(): Promise<TrainerStats> {

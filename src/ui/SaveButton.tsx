@@ -5,12 +5,14 @@ interface IProps {
   label?: string
   onSave: () => void
   saved?: boolean
+  disabled?: boolean
 }
 
 export function SaveButton({
   label = 'Save',
   onSave,
   saved: savedProp,
+  disabled = false,
 }: IProps) {
   const [clicked, setClicked] = useState(false)
   const editor = savedProp !== undefined
@@ -30,7 +32,7 @@ export function SaveButton({
   }
 
   return (
-    <Button type="button" onClick={clickHandle}>
+    <Button type="button" onClick={clickHandle} disabled={disabled}>
       {label}
     </Button>
   )

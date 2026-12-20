@@ -1,15 +1,14 @@
 import { cleanup, screen } from '@testing-library/react'
-import { Chess } from 'chess.js'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditScreen } from '../../../pages/edit/EditScreen'
 import { renderUi } from '../../render'
 import { positionKey } from '../../../utils/chess/position'
 import { resetExplorerCache } from '../../../utils/explorer/lichess'
-import { createRepertoire, startFen } from '../../../utils/repertoire/tree'
+import { createChain, createRepertoire, startFen } from '../../../utils/repertoire/chains'
 import { clearAppStore } from '../../../utils/storage/db'
 import { clearExplorerMoves, writeExplorerMoves } from '../../../utils/storage/explorerDb'
-import { saveRepertoireTree } from '../../../utils/storage/local'
+import { putChain, putRepertoire } from '../../../utils/storage/local'
 
 vi.mock('../../../ui/Board', () => ({
   Board: () => <div data-testid="board" />,
@@ -66,7 +65,7 @@ describe('EditScreen explorer moves', () => {
       }),
     )
     const repertoire = whiteRepertoire()
-    await saveRepertoireTree(repertoire)
+    await putRepertoire(repertoire)
 
     renderUi(
       <StrictMode>
@@ -83,7 +82,7 @@ describe('EditScreen explorer moves', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
     const repertoire = whiteRepertoire()
-    await saveRepertoireTree(repertoire)
+    await putRepertoire(repertoire)
     await writeExplorerMoves(positionKey(startFen(repertoire)), [
       { uci: 'e7e6', san: 'e6', games: 44 },
     ])
@@ -98,29 +97,29 @@ describe('EditScreen explorer moves', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('shows cached Lichess moves when Edit opens on a train line', async () => {
+  it('shows cached Lichess moves when Edit opens on a train chain', async () => {
     const fetchMock = vi.fn(async () => {
       throw new Error('network should not be used for a cached position')
     })
     vi.stubGlobal('fetch', fetchMock)
     const repertoire = whiteRepertoire()
-    await saveRepertoireTree(repertoire)
-    const chess = new Chess(startFen(repertoire))
-    chess.move('e6')
-    await writeExplorerMoves(positionKey(chess.fen()), [{ uci: 'b1c3', san: 'Nc3', games: 90 }])
+    const chain = createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3'])
+    await putRepertoire(repertoire)
+    await putChain(chain)
+    await writeExplorerMoves(positionKey(chain.lastFen), [{ uci: 'g8f6', san: 'Nf6', games: 90 }])
 
     renderUi(
       <StrictMode>
         <EditScreen
           repertoire={repertoire}
           cards={{}}
-          initialSans={['e6']}
+          initialSans={['e6', 'Nc3']}
           onSave={vi.fn()}
         />
       </StrictMode>,
     )
 
-    expect(await screen.findByRole('button', { name: 'Nc3 · 90' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Nf6 · 90' })).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

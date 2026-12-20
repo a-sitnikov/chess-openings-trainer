@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Center, Loader, Paper, Stack, Text } from '@mantine/core'
 import { VirtuosoGrid } from 'react-virtuoso'
-import { listUserPositions } from '../../utils/repertoire/tree'
-import type { RepertoireMeta } from '../../utils/repertoire/types'
-import { useRepertoireTree } from '../../utils/repertoire/useRepertoireTree'
+import type { Chain, RepertoireMeta } from '../../utils/repertoire/types'
+import { useChains } from '../../utils/repertoire/useChains'
 import type { SrsCard } from '../../utils/srs/schedule'
-import { PositionCard } from './PositionCard'
+import { ChainCard } from './ChainCard'
 
 interface IProps {
   repertoire: RepertoireMeta
@@ -16,10 +15,10 @@ export function ViewScreen({
   repertoire,
   cards,
 }: IProps) {
-  const { tree, loading } = useRepertoireTree(repertoire.id)
+  const { chains, loading } = useChains(repertoire.id)
   const [now] = useState(() => Date.now())
 
-  if (loading || !tree) {
+  if (loading || !chains) {
     return (
       <Center py="xl">
         <Loader aria-label="Loading repertoire" />
@@ -27,34 +26,31 @@ export function ViewScreen({
     )
   }
 
-  const loaded = tree
-  const positions = listUserPositions(loaded)
-
-  if (positions.length === 0) {
+  if (chains.length === 0) {
     return (
       <Paper p="md" withBorder>
-        <Text c="dimmed">No saved positions yet.</Text>
+        <Text c="dimmed">No saved chains yet.</Text>
       </Paper>
     )
   }
 
-  function itemContent(_index: number, key: string) {
-    return <PositionCard positionKey={key} repertoire={loaded} cards={cards} now={now} />
+  function itemContent(_index: number, chain: Chain) {
+    return <ChainCard chain={chain} repertoire={repertoire} cards={cards} now={now} />
   }
 
-  function itemKey(_index: number, key: string) {
-    return key
+  function itemKey(_index: number, chain: Chain) {
+    return chain.id
   }
 
   return (
     <Stack>
       <Text c="dimmed">
-        {repertoire.name} · {positions.length} positions
+        {repertoire.name} · {chains.length} chains
       </Text>
       <VirtuosoGrid
         useWindowScroll
-        data={positions}
-        initialItemCount={Math.min(8, positions.length)}
+        data={chains}
+        initialItemCount={Math.min(8, chains.length)}
         overscan={8}
         listClassName="view-grid"
         itemClassName="view-grid-item"

@@ -2,9 +2,9 @@ import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
-import { createRepertoire, saveLine } from '../utils/repertoire/tree'
+import { createChain, createRepertoire } from '../utils/repertoire/chains'
 import { clearAppStore } from '../utils/storage/db'
-import { saveRepertoireTree } from '../utils/storage/local'
+import { putChain, putRepertoire } from '../utils/storage/local'
 import { renderUi } from './render'
 
 vi.mock('../ui/Board', () => ({
@@ -50,7 +50,7 @@ describe('App page titles', () => {
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
     })
-    await saveRepertoireTree(repertoire)
+    await putRepertoire(repertoire)
 
     window.history.replaceState({}, '', `/edit/${repertoire.id}`)
     const edit = renderUi(<App />)
@@ -76,15 +76,15 @@ describe('App page titles', () => {
     expect(document.title).toBe('Train - Chess Openings Trainer')
   })
 
-  it('opens edit on the current train position', async () => {
+  it('opens edit on the current train chain at its last move', async () => {
     const user = userEvent.setup()
     const repertoire = createRepertoire({
       name: "Queen's Gambit",
       color: 'white',
       startSans: ['d4', 'd5', 'c4'],
     })
-    saveLine(repertoire, ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'])
-    await saveRepertoireTree(repertoire)
+    await putRepertoire(repertoire)
+    await putChain(createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3', 'Nf6']))
 
     window.history.replaceState({}, '', `/train/${repertoire.id}`)
     renderUi(<App />)
@@ -92,17 +92,14 @@ describe('App page titles', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
     })
-    await waitFor(() => {
-      expect(screen.getByText('e6', { selector: '.move-san' })).toBeInTheDocument()
-    })
 
     await user.click(screen.getByRole('button', { name: 'Edit' }))
 
     await waitFor(() => {
       expect(window.location.pathname).toBe(`/edit/${repertoire.id}`)
     })
-    expect(window.location.search).toBe('?line=e6')
-    expect(screen.getByText('e6', { selector: '.move-san' })).toHaveClass('move-san')
+    expect(window.location.search).toBe('?line=e6%2CNc3%2CNf6')
+    expect(screen.getByText('Nf6', { selector: '.move-san' })).toHaveClass('move-san')
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
   })
 })

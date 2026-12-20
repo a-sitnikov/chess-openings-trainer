@@ -13,7 +13,7 @@ import { EditScreen } from './pages/edit/EditScreen'
 import { ListScreen } from './pages/list/ListScreen'
 import { TrainScreen } from './pages/train/TrainScreen'
 import { ViewScreen } from './pages/view/ViewScreen'
-import { createRepertoire } from './utils/repertoire/tree'
+import { createRepertoire } from './utils/repertoire/chains'
 import type { RepertoireMeta } from './utils/repertoire/types'
 import type { SrsCard } from './utils/srs/schedule'
 import {
