@@ -9,7 +9,11 @@ import { isAbortError } from '../../utils/error'
 import { fetchMostPlayed, type ExplorerMove } from '../../utils/explorer/lichess'
 import {
   chainLastFen,
+  chainMoves,
+  chainSans,
+  chainsMatchingPrefix,
   createChain,
+  pickChainForLine,
   pickEditChain,
   saveAction,
   startFen,
@@ -28,24 +32,18 @@ function chessAfter(repertoire: RepertoireMeta, sans: string[]): Chess {
 
 function nextChainMoves(chains: Chain[], sans: string[]): string[] {
   const moves = new Set<string>()
-  for (const chain of chains) {
-    if (sans.every((san, index) => chain.sans[index] === san) && chain.sans[sans.length]) {
-      moves.add(chain.sans[sans.length]!)
-    }
+  for (const chain of chainsMatchingPrefix(chains, sans)) {
+    const movesList = chainMoves(chain.sans)
+    if (movesList[sans.length]) moves.add(movesList[sans.length]!)
   }
   return [...moves]
 }
 
 function chainFromInitial(chains: Chain[], initialSans: string[]): Chain | null {
   if (initialSans.length === 0) return null
+  const matches = chainsMatchingPrefix(chains, initialSans)
   return (
-    chains.find(
-      (chain) =>
-        chain.sans.length === initialSans.length &&
-        chain.sans.every((san, index) => san === initialSans[index]),
-    ) ??
-    chains.find((chain) => initialSans.every((san, index) => chain.sans[index] === san)) ??
-    null
+    matches.find((chain) => chain.sans === chainSans(initialSans)) ?? matches[0] ?? null
   )
 }
 
@@ -75,7 +73,7 @@ export function EditScreen({
   const [opened, setOpened] = useState(false)
   const fen = chess.fen()
   const sans = line.slice(0, ply)
-  const action = saveAction(chain, sans)
+  const action = saveAction(chain, sans, chains ?? [])
   const savedMoves = chains ? nextChainMoves(chains, sans) : []
   const repertoireMoves = new Set(savedMoves)
   const repertoireArrows = arrowsForSans(fen, savedMoves)
@@ -96,6 +94,9 @@ export function EditScreen({
     setLine(nextLine)
     setPly(nextPly)
     setHoverSan(null)
+    if (chains) {
+      setChain((current) => pickChainForLine(chains, current, nextLine.slice(0, nextPly)))
+    }
   }
 
   function playSan(san: string) {
@@ -119,7 +120,7 @@ export function EditScreen({
     if (action === 'update' && chain) {
       const nextChain = {
         ...chain,
-        sans: [...sans],
+        sans: chainSans(sans),
         lastFen: chainLastFen(repertoire.startSans, sans),
       }
       const nextChains = chains.map((item) => (item.id === chain.id ? nextChain : item))
@@ -148,7 +149,10 @@ export function EditScreen({
     if (!chains || opened) return
     const selected = chainFromInitial(chains, initialSans) ?? pickEditChain(chains, cards, Date.now())
     setChain(selected)
-    if (selected) showPly(selected.sans, selected.sans.length)
+    if (selected) {
+      const selectedSans = chainMoves(selected.sans)
+      showPly(selectedSans, selectedSans.length)
+    }
     else showPly([], 0)
     setOpened(true)
   }, [chains, cards, initialSans, opened])

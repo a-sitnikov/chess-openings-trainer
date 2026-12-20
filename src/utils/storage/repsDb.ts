@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { chainMoves, chainSans } from '../repertoire/chains'
 import type { Chain, RepertoireMeta } from '../repertoire/types'
 
 export class AppDatabase extends Dexie {
@@ -22,8 +23,46 @@ export class AppDatabase extends Dexie {
       chains: 'id, repertoireId',
       moves: null,
     })
+    this.version(5)
+      .stores({
+        kv: '',
+        'explorer-cache': '',
+        repertoires: 'id',
+        chains: 'id, repertoireId, [repertoireId+sansKey]',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('chains')
+          .toCollection()
+          .modify((chain: { sans?: string | string[]; sansKey?: string }) => {
+            chain.sansKey = legacyMoves(chain.sans).join(' ')
+          })
+      })
+    this.version(6)
+      .stores({
+        kv: '',
+        'explorer-cache': '',
+        repertoires: 'id',
+        chains: 'id, repertoireId, [repertoireId+sans]',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('chains')
+          .toCollection()
+          .modify((chain: { sans?: string | string[]; sansKey?: string }) => {
+            chain.sans = chainSans(legacyMoves(chain.sans, chain.sansKey))
+            delete chain.sansKey
+          })
+      })
     this.explorerCache = this.table('explorer-cache')
   }
+}
+
+function legacyMoves(sans?: string | string[], sansKey?: string): string[] {
+  if (Array.isArray(sans)) return sans
+  if (typeof sans === 'string' && sans) return chainMoves(sans)
+  if (sansKey) return chainMoves(sansKey)
+  return []
 }
 
 export const repsDb = new AppDatabase()

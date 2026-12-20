@@ -9,7 +9,7 @@ import type { ExplorerMove } from '../../../utils/explorer/lichess'
 import { createChain } from '../../../utils/repertoire/chains'
 import { createRepertoire } from '../../../utils/repertoire/chains'
 import type { RepertoireMeta } from '../../../utils/repertoire/types'
-import type { SrsCard } from '../../../utils/srs/schedule'
+import { createCard, type SrsCard } from '../../../utils/srs/schedule'
 import { clearAppStore } from '../../../utils/storage/db'
 import { listChains, putChain, putRepertoire } from '../../../utils/storage/local'
 
@@ -170,7 +170,7 @@ describe('EditScreen', () => {
     })
     const stored = await listChains(repertoire.id)
     expect(stored).toHaveLength(1)
-    expect(stored[0]?.sans).toEqual(['e6', 'Nc3'])
+    expect(stored[0]?.sans).toBe('e6 Nc3 ')
     expect(stored[0]?.lastFen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
     expect(onSave).toHaveBeenCalled()
   })
@@ -203,7 +203,7 @@ describe('EditScreen', () => {
     const stored = await listChains(repertoire.id)
     expect(stored).toHaveLength(1)
     expect(stored[0]?.id).toBe(chain?.id)
-    expect(stored[0]?.sans).toEqual(['e6', 'Nc3', 'Nf6'])
+    expect(stored[0]?.sans).toBe('e6 Nc3 Nf6 ')
   })
 
   it('updates the chain when the last move changes', async () => {
@@ -221,7 +221,7 @@ describe('EditScreen', () => {
       expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
     })
     const stored = await listChains(repertoire.id)
-    expect(stored[0]?.sans).toEqual(['e6', 'Nf3'])
+    expect(stored[0]?.sans).toBe('e6 Nf3 ')
   })
 
   it('creates a new chain when a middle move changes', async () => {
@@ -242,8 +242,8 @@ describe('EditScreen', () => {
     })
     const stored = await listChains(repertoire.id)
     expect(stored).toHaveLength(2)
-    expect(stored.find((chain) => chain.id === original?.id)?.sans).toEqual(['e6', 'Nc3', 'Nf6'])
-    expect(stored.find((chain) => chain.id !== original?.id)?.sans).toEqual(['e6', 'Nf3'])
+    expect(stored.find((chain) => chain.id === original?.id)?.sans).toBe('e6 Nc3 Nf6 ')
+    expect(stored.find((chain) => chain.id !== original?.id)?.sans).toBe('e6 Nf3 ')
     expect(screen.getByText('Nf3')).toHaveClass('move-san')
   })
 
@@ -386,5 +386,55 @@ describe('EditScreen', () => {
     expect(screen.getByRole('button', { name: '2. Nf3 +0.2' })).not.toHaveClass('repertoire-move')
     expect(screen.getByRole('button', { name: 'Nc3 · 900' })).toHaveClass('repertoire-move')
     expect(screen.getByRole('button', { name: 'Nf3 · 400' })).not.toHaveClass('repertoire-move')
+  })
+
+  it('switches to the existing chain when a saved trainer move is played', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [first, second] = await persistDeck(repertoire, [
+      ['e6', 'Nc3'],
+      ['c6', 'Nf3'],
+    ])
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3'],
+      cards: {
+        [first!.id]: { ...createCard(first!.id, 0), rank: 1 },
+        [second!.id]: { ...createCard(second!.id, 0), rank: 5 },
+      },
+    })
+
+    expect(screen.getByText('Rank 1 · saved none')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await user.click(screen.getByRole('button', { name: 'play c6' }))
+
+    expect(screen.getByText('Rank 5 · saved Nf3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Update' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'play Nf3' }))
+
+    expect(screen.getByText('Rank 5 · saved none')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+  })
+
+  it('does not create a duplicate when the line already exists as a chain', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire, [
+      ['e6', 'Nc3'],
+      ['c6', 'Nf3'],
+    ])
+
+    await renderEdit(repertoire, { initialSans: ['e6', 'Nc3'] })
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'play c6' }))
+    await user.click(screen.getByRole('button', { name: 'play Nf3' }))
+
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Create new' })).not.toBeInTheDocument()
+    expect(await listChains(repertoire.id)).toHaveLength(2)
   })
 })

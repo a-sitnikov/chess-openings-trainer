@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { moveFromSan } from '../chess/position'
-import { pickDueChain, startFen } from '../repertoire/chains'
+import { chainMoves, pickDueChain, startFen } from '../repertoire/chains'
 import type { Chain, RepertoireMeta } from '../repertoire/types'
 import {
   createCard,
@@ -67,7 +67,7 @@ export class TrainerSession {
       fen: this.chess.fen(),
       sans: this.chess.history(),
       chainId: this.chain?.id ?? null,
-      chainSans: this.chain ? [...this.chain.sans] : [],
+      chainSans: this.chain ? chainMoves(this.chain.sans) : [],
       message: this.message,
       lastResult: this.lastResult,
       awaitingReplay: this.awaitingReplay,
@@ -92,7 +92,7 @@ export class TrainerSession {
 
   async playMove(san: string): Promise<TrainerState> {
     if (!this.chain || this.lineComplete) return this.getState()
-    const expected = this.chain.sans[this.chess.history().length]
+    const expected = chainMoves(this.chain.sans)[this.chess.history().length]
     if (!expected) {
       this.completeChain()
       return this.getState()
@@ -113,7 +113,7 @@ export class TrainerSession {
     this.solveMoves = []
     this.awaitingReplay = false
 
-    if (this.chess.history().length >= this.chain.sans.length) {
+    if (this.chess.history().length >= chainMoves(this.chain.sans).length) {
       this.completeChain()
     } else {
       this.message = 'Your move'
@@ -175,7 +175,7 @@ export class TrainerSession {
 
   private expectedMove(): string | null {
     if (!this.chain || this.lineComplete) return null
-    return this.chain.sans[this.chess.history().length] ?? null
+    return chainMoves(this.chain.sans)[this.chess.history().length] ?? null
   }
 
   private dueCount(): number {
