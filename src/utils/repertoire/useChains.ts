@@ -7,21 +7,23 @@ export function useChains(id: string): {
   setChains: (chains: Chain[] | null) => void
   loading: boolean
 } {
-  const [chains, setChains] = useState<Chain[] | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loaded, setLoaded] = useState<{ id: string; chains: Chain[] | null } | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
-    void listChains(id).then((loaded) => {
-      if (cancelled) return
-      setChains(loaded)
-      setLoading(false)
+    void listChains(id).then((chains) => {
+      if (!cancelled) setLoaded({ id, chains })
     })
     return () => {
       cancelled = true
     }
   }, [id])
 
-  return { chains, setChains, loading }
+  const current = loaded?.id === id ? loaded : null
+
+  return {
+    chains: current?.chains ?? null,
+    setChains: (chains) => setLoaded({ id, chains }),
+    loading: !current,
+  }
 }

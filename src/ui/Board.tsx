@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Chessground } from '@lichess-org/chessground'
 import type { Api } from '@lichess-org/chessground/api'
+import type { Config } from '@lichess-org/chessground/config'
 import type { Key } from '@lichess-org/chessground/types'
 import type { Color } from '../utils/chess/position'
 import { glyphToSvg } from '@lichess-org/chessground/glyph'
@@ -55,13 +56,6 @@ export function Board({
   ]
 
   useEffect(() => {
-    if (!ref.current) return
-    apiRef.current = Chessground(ref.current, {
-      fen,
-      orientation,
-      animation: { enabled: !mini, duration: 200 },
-      coordinates: !mini,
-    })
     return () => {
       apiRef.current?.destroy()
       apiRef.current = null
@@ -69,8 +63,7 @@ export function Board({
   }, [])
 
   useEffect(() => {
-    const api = apiRef.current
-    if (!api) return
+    if (!ref.current) return
     const turn = sideToMove(fen)
     const dests = legalDests(fen)
     const color = movableColor ?? turn
@@ -79,7 +72,7 @@ export function Board({
       if (san) onMove?.(san)
     }
 
-    api.set({
+    const config: Config = {
       fen,
       orientation,
       turnColor: turn,
@@ -119,7 +112,9 @@ export function Board({
             : []),
         ],
       },
-    })
+    }
+    if (apiRef.current) apiRef.current.set(config)
+    else apiRef.current = Chessground(ref.current, config)
   }, [fen, orientation, movableColor, lastMove, hintSquares, successSquare, viewOnly, onMove, mini])
 
   return (

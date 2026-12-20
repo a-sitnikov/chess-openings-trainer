@@ -91,7 +91,8 @@ export function EditPanel({
   onSave,
 }: IProps) {
   const engine = useMemo(() => getEngine(), [])
-  const [rankedMoves, setRankedMoves] = useState<RankedMoveData[]>([])
+  const [ranked, setRanked] = useState<{ fen: string; moves: RankedMoveData[] } | null>(null)
+  const rankedMoves = ranked?.fen === fen ? ranked.moves : []
   const { explorerMoves, explorerBusy } = useMostPlayed(fen)
   const gamesBySan = new Map(explorerMoves.map((move) => [move.san, move.games]))
   const evalBySan = new Map(rankedMoves.map((move) => [move.san, move.evalText]))
@@ -108,10 +109,9 @@ export function EditPanel({
 
   useEffect(() => {
     const controller = new AbortController()
-    setRankedMoves([])
 
     void engine.rankMoves(fen, 5).then((moves) => {
-      if (!controller.signal.aborted) setRankedMoves(moves)
+      if (!controller.signal.aborted) setRanked({ fen, moves })
     })
 
     return () => {

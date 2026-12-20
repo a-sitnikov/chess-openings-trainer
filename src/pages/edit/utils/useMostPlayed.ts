@@ -6,25 +6,19 @@ export function useMostPlayed(fen: string): {
   explorerMoves: ExplorerMove[]
   explorerBusy: boolean
 } {
-  const [explorerMoves, setExplorerMoves] = useState<ExplorerMove[]>([])
-  const [explorerBusy, setExplorerBusy] = useState(true)
+  const [result, setResult] = useState<{ fen: string; moves: ExplorerMove[] } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    setExplorerBusy(true)
-    setExplorerMoves([])
 
     void fetchMostPlayed(fen, controller.signal)
       .then((moves) => {
-        if (!controller.signal.aborted) setExplorerMoves(moves)
+        if (!controller.signal.aborted) setResult({ fen, moves })
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         if (isAbortError(error)) return
-        setExplorerMoves([])
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setExplorerBusy(false)
+        setResult({ fen, moves: [] })
       })
 
     return () => {
@@ -32,5 +26,7 @@ export function useMostPlayed(fen: string): {
     }
   }, [fen])
 
-  return { explorerMoves, explorerBusy }
+  const current = result?.fen === fen ? result : null
+
+  return { explorerMoves: current?.moves ?? [], explorerBusy: !current }
 }

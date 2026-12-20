@@ -32,6 +32,7 @@ const evalText = evalBySan.get(move.san)
 - Component props type is `interface IProps`.
 - Put each extracted component in its own file.
 - Keep screens thin. A screen owns routing, board state, and data loading. Panels own panel UI and panel-only fetching.
+- Do not mute linter errors or warnings (`oxlint-disable`, `eslint-disable`, `@ts-ignore`, `@ts-expect-error`). Fix the underlying code.
 - Fetches take an `AbortSignal` and abort on cleanup or position change.
 - Detect abort with `isAbortError`: `error instanceof Error && error.name === 'AbortError'`.
 - When a new library is needed, suggest options and wait for a choice.

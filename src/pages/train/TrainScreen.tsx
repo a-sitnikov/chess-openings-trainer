@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Center, Loader } from '@mantine/core'
 import { Board } from 'src/ui/Board'
 import { startFen } from 'src/utils/repertoire/chains'
-import type { RepertoireMeta } from 'src/utils/repertoire/types'
+import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import { useChains } from 'src/utils/repertoire/useChains'
 import { TrainerSession } from 'src/utils/trainer/session'
 import { ensureCards, type SrsCard } from 'src/utils/srs/schedule'
@@ -30,22 +30,33 @@ export function TrainScreen({
   const [state, setState] = useState<ReturnType<TrainerSession['getState']> | null>(null)
   const [localStats, setLocalStats] = useState(stats)
 
+  const createSession = useEffectEvent(
+    (loaded: Chain[]) =>
+      new TrainerSession({
+        repertoire,
+        chains: loaded,
+        cards: ensureCards(
+          cards,
+          loaded.map((chain) => chain.id),
+          startedAt,
+        ),
+        now: () => Date.now(),
+      }),
+  )
+
   useEffect(() => {
     if (!chains) return
-    const prepared = ensureCards(
-      cards,
-      chains.map((chain) => chain.id),
-      startedAt,
-    )
-    const next = new TrainerSession({
-      repertoire,
-      chains,
-      cards: prepared,
-      now: () => Date.now(),
+    let cancelled = false
+    const next = createSession(chains)
+    void next.start().then((started) => {
+      if (cancelled) return
+      setSession(next)
+      setState(started)
     })
-    setSession(next)
-    void next.start().then(setState)
-  }, [chains, repertoire.id, startedAt])
+    return () => {
+      cancelled = true
+    }
+  }, [chains])
 
   function persist(nextStats = localStats) {
     if (!session) return

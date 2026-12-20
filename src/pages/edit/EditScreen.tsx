@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Chess } from 'chess.js'
 import { Center, Loader } from '@mantine/core'
 import { Board } from 'src/ui/Board'
@@ -58,6 +58,7 @@ export function EditScreen({
   const [ply, setPly] = useState(() => initialSans.length)
   const [hoverSan, setHoverSan] = useState<string | null>(null)
   const [opened, setOpened] = useState(false)
+  const [openedAt] = useState(() => Date.now())
   const fen = chess.fen()
   const sans = line.slice(0, ply)
   const currentMove = currentChainMove(chain, sans)
@@ -106,17 +107,13 @@ export function EditScreen({
     setChains(nextChains)
   }
 
-  useEffect(() => {
-    if (!chains || opened) return
-    const selected = chainFromInitial(chains, initialSans) ?? pickEditChain(chains, cards, Date.now())
+  if (chains && !opened) {
+    const selected = chainFromInitial(chains, initialSans) ?? pickEditChain(chains, cards, openedAt)
     setChain(selected)
-    if (selected) {
-      const selectedSans = chainMoves(selected.sans)
-      showPly(selectedSans, selectedSans.length)
-    }
-    else showPly([], 0)
+    const selectedSans = selected ? chainMoves(selected.sans) : []
+    showPly(selectedSans, selectedSans.length)
     setOpened(true)
-  }, [chains, cards, initialSans, opened])
+  }
 
   if (loading || !chains || !opened) {
     return (
