@@ -23,7 +23,19 @@ export function pagePath(screen: PageScreen, id?: string, sans: string[] = []): 
   if (screen === 'list' || !id) return '/'
   const path = `/${screen}/${id}`
   if (screen !== 'edit' || sans.length === 0) return path
-  return `${path}?line=${encodeURIComponent(sans.join(','))}`
+  return `${path}?line=${encodeURIComponent(sans.map(encodeLineSan).join('-'))}`
+}
+
+function encodeLineSan(san: string): string {
+  if (san.startsWith('O-O-O')) return `OOO${san.slice(5)}`
+  if (san.startsWith('O-O')) return `OO${san.slice(3)}`
+  return san
+}
+
+function decodeLineSan(token: string): string {
+  if (token.startsWith('OOO')) return `O-O-O${token.slice(3)}`
+  if (token.startsWith('OO')) return `O-O${token.slice(2)}`
+  return token
 }
 
 export function parsePagePath(path: string): { screen: PageScreen; id: string | null } {
@@ -38,5 +50,5 @@ export function parseEditLine(search: string): string[] {
   const query = search.startsWith('?') ? search.slice(1) : search
   const line = new URLSearchParams(query).get('line')
   if (!line) return []
-  return line.split(',').filter(Boolean)
+  return line.split('-').filter(Boolean).map(decodeLineSan)
 }

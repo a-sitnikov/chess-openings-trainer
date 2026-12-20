@@ -98,7 +98,7 @@ describe('App page titles', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe(`/edit/${repertoire.id}`)
     })
-    expect(window.location.search).toBe('?line=e6%2CNc3%2CNf6')
+    expect(window.location.search).toBe('?line=e6-Nc3-Nf6')
     expect(screen.getByText('Nf6', { selector: '.move-san' })).toHaveClass('move-san')
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
   })
@@ -122,7 +122,7 @@ describe('App page titles', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe(`/edit/${repertoire.id}`)
     })
-    expect(window.location.search).toBe('?line=e6%2CNc3%2CNf6')
+    expect(window.location.search).toBe('?line=e6-Nc3-Nf6')
     expect(screen.getByText('Nf6', { selector: '.move-san' })).toHaveClass('move-san')
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
   })

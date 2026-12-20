@@ -68,7 +68,7 @@ test('opens the editor from a view chain and deletes it from the hover menu', as
   await expect(page.getByText("Queen's Gambit · 1 chains")).toBeVisible()
 
   await card.click()
-  await expect(page).toHaveURL(/\/edit\/.+\?line=e6%2CNc3/)
+  await expect(page).toHaveURL(/\/edit\/.+\?line=e6-Nc3/)
   await expect(page.getByText('Nc3', { exact: true })).toBeVisible()
 
   await page.getByRole('banner').getByRole('link', { name: 'View' }).click()
