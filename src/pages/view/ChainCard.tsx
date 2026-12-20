@@ -27,20 +27,10 @@ export function ChainCard({
   const card = cards[chain.id]
   const moves = chainMoves(chain.sans)
   const lineSans = [...repertoire.startSans, ...moves]
-  const due = !card || card.dueAt <= now
-  const colorScheme = useComputedColorScheme('dark')
-  const light = colorScheme === 'light'
-
-  function editHandle() {
-    onEdit(moves)
-  }
+  const light = useComputedColorScheme('dark') === 'light'
 
   function menuHandle(event: MouseEvent) {
     event.stopPropagation()
-  }
-
-  function deleteHandle() {
-    onDelete(chain)
   }
 
   return (
@@ -48,7 +38,7 @@ export function ChainCard({
       className="view-position-card"
       withBorder
       padding="sm"
-      onClick={editHandle}
+      onClick={() => onEdit(moves)}
     >
       <Menu position="bottom-end" withinPortal>
         <Menu.Target>
@@ -63,7 +53,7 @@ export function ChainCard({
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown onClick={menuHandle}>
-          <Menu.Item color="red" onClick={deleteHandle}>
+          <Menu.Item color="red" onClick={() => onDelete(chain)}>
             Delete
           </Menu.Item>
         </Menu.Dropdown>
@@ -79,7 +69,7 @@ export function ChainCard({
         <MoveLine sans={lineSans} lastCount={6} />
         <Text c="dimmed" size="sm">
           rank {card?.rank ?? 0} · ease {card?.ease ?? 2.5} · reps {card?.reps ?? 0} · lapses{' '}
-          {card?.lapses ?? 0} · {due ? 'due' : 'later'}
+          {card?.lapses ?? 0} · {!card || card.dueAt <= now ? 'due' : 'later'}
         </Text>
       </Stack>
     </Card>

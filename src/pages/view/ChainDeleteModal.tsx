@@ -16,8 +16,6 @@ export function ChainDeleteModal({
   onClose,
   onConfirm,
 }: IProps) {
-  const lineSans = chain ? [...repertoire.startSans, ...chainMoves(chain.sans)] : []
-
   return (
     <Modal
       opened={chain !== null}
@@ -26,7 +24,9 @@ export function ChainDeleteModal({
     >
       <Stack>
         <Text>Delete this chain?</Text>
-        {chain ? <MoveLine sans={lineSans} /> : null}
+        {chain ? (
+          <MoveLine sans={[...repertoire.startSans, ...chainMoves(chain.sans)]} />
+        ) : null}
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
             Cancel

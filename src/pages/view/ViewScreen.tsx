@@ -72,10 +72,6 @@ export function ViewScreen({
     )
   }
 
-  function itemKey(_index: number, chain: Chain) {
-    return chain.id
-  }
-
   return (
     <Stack>
       <Text c="dimmed">
@@ -88,7 +84,7 @@ export function ViewScreen({
         overscan={8}
         listClassName="view-grid"
         itemClassName="view-grid-item"
-        computeItemKey={itemKey}
+        computeItemKey={(_index, chain) => chain.id}
         itemContent={itemContent}
       />
       <ChainDeleteModal
