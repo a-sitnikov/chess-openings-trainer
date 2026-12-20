@@ -38,4 +38,20 @@ describe('SansLine', () => {
     expect(container.firstChild).toHaveClass('sans-line')
     expect(container.firstChild).toHaveClass('sans-line-sm')
   })
+
+  it('keeps SAN letters so Noto Chess can draw figurines', () => {
+    render(<SansLine sans={['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Bxc6', 'dxc6', 'O-O']} />)
+
+    expect(screen.getByText('Nf3')).toHaveClass('move-san')
+    expect(screen.getByText('Nc6')).toHaveClass('move-san')
+    expect(screen.getByText('Bb5')).toHaveClass('move-san')
+    expect(screen.getByText('Bxc6')).toHaveClass('move-san')
+    expect(screen.getByText('O-O')).toHaveClass('move-san')
+  })
+
+  it('keeps the promotion piece letter for Noto Chess', () => {
+    render(<SansLine sans={['e8=Q']} />)
+
+    expect(screen.getByText('e8=Q')).toHaveClass('move-san')
+  })
 })

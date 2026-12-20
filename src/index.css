@@ -2,6 +2,22 @@
 @import '@lichess-org/chessground/assets/chessground.brown.css';
 @import '@lichess-org/chessground/assets/chessground.cburnett.css';
 
+@font-face {
+  font-family: 'Noto Sans';
+  src: url('./fonts/noto-sans-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Chess';
+  src: url('./fonts/lichess-chess.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(280px, 560px) minmax(280px, 1fr);
@@ -120,6 +136,7 @@
   direction: rtl;
   text-align: left;
   min-width: 0;
+  font-family: 'Noto Chess', 'Noto Sans', sans-serif;
 }
 
 .sans-line > span {
