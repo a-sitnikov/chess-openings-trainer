@@ -16,7 +16,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 Third-party works shipped with this program:
 
-- Chessground, brown board theme: Lichess, GPL-3.0-or-later
+- Chessground, brown board theme: Lichess, GPL-3.0-or-later (see LICENSE)
 - Cburnett chess pieces: Colin M. L. Burnett, GFDL / BSD / GPL / CC BY-SA 3.0
-- Noto Chess figurine font: pgn4web authors, GPL-2.0-or-later
-- Noto Sans: Google, Apache-2.0
+- Noto Chess figurine font (src/fonts/lichess-chess.woff2): pgn4web authors, GPL-2.0-or-later (see licenses/noto-chess-GPL-2.0.txt)
+- Noto Sans (src/fonts/noto-sans-latin.woff2): The Noto Project Authors, SIL Open Font License 1.1 (see licenses/noto-sans-OFL.txt)
