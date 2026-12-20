@@ -85,7 +85,7 @@ export function EditScreen({
   const savedMoves = chains ? nextChainMoves(chains, sans) : []
   const currentMove = currentChainMove(chain, sans)
   const repertoireMoves = new Set(savedMoves.filter((san) => san !== currentMove))
-  const repertoireArrows = arrowsForSans(fen, savedMoves)
+  const repertoireArrows = currentMove ? arrowsForSans(fen, [currentMove]) : []
   const hoverArrows = hoverSan ? arrowsForSans(fen, [hoverSan]) : []
   const boardArrows = [
     ...repertoireArrows,

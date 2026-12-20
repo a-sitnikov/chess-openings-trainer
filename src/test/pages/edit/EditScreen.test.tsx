@@ -301,6 +301,31 @@ describe('EditScreen', () => {
     expect(screen.getByTestId('edit-arrow-brush')).toHaveTextContent('gray')
   })
 
+  it('shows an arrow only for the current chain move', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [first] = await persistDeck(repertoire, [
+      ['e6', 'Nc3'],
+      ['c6', 'Nf3'],
+    ])
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3'],
+      cards: {
+        [first!.id]: { ...createCard(first!.id, 0), rank: 1 },
+      },
+    })
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'e7', to: 'e6' }]),
+      )
+    })
+    expect(screen.getByTestId('edit-arrows')).not.toHaveTextContent('c7')
+    expect(screen.getByTestId('edit-arrow-brush')).toHaveTextContent('gray')
+  })
+
   it('shows a gray arrow while hovering a move chip', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
