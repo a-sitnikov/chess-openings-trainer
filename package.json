@@ -10,6 +10,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "postinstall": "node scripts/copy-stockfish.mjs"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@babel/core": "^8.1.9",
+    "@playwright/test": "^1.66.1",
     "@rolldown/plugin-babel": "^0.3.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
