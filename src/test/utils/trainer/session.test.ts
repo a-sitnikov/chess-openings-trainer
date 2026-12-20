@@ -26,14 +26,14 @@ describe('trainer session', () => {
     const session = new TrainerSession({
       repertoire,
       chains: [chain],
-      cards: { [chain.id]: createCard(chain.id, 0) },
+      cards: { [chain.sans]: createCard(chain.sans, 0) },
       now: () => 0,
     })
 
     const state = await session.start()
     expect(state.fen).toBe(startFen(repertoire))
     expect(state.sans).toEqual([])
-    expect(state.chainId).toBe(chain.id)
+    expect(state.chainSans).toEqual(['e6', 'Nc3'])
   })
 
   it('accepts the next chain move from either side', async () => {
@@ -42,7 +42,7 @@ describe('trainer session', () => {
     const session = new TrainerSession({
       repertoire,
       chains: [chain],
-      cards: { [chain.id]: createCard(chain.id, 0) },
+      cards: { [chain.sans]: createCard(chain.sans, 0) },
       now: () => 0,
     })
 
@@ -62,7 +62,7 @@ describe('trainer session', () => {
     const session = new TrainerSession({
       repertoire,
       chains: [chain],
-      cards: { [chain.id]: createCard(chain.id, 0) },
+      cards: { [chain.sans]: createCard(chain.sans, 0) },
       now: () => 0,
     })
 
@@ -76,7 +76,7 @@ describe('trainer session', () => {
     const solved = await session.playMove('e6')
     expect(solved.failedRetry).toBe(true)
     await session.playMove('Nc3')
-    expect(session.getCards()[chain.id]?.lapses).toBe(1)
+    expect(session.getCards()[chain.sans]?.lapses).toBe(1)
   })
 
   it('grades the chain once after the last move', async () => {
@@ -85,16 +85,16 @@ describe('trainer session', () => {
     const session = new TrainerSession({
       repertoire,
       chains: [chain],
-      cards: { [chain.id]: createCard(chain.id, 0) },
+      cards: { [chain.sans]: createCard(chain.sans, 0) },
       now: () => 0,
     })
 
     await session.start()
     await session.playMove('e6')
-    expect(session.getCards()[chain.id]?.reps).toBe(0)
+    expect(session.getCards()[chain.sans]?.reps).toBe(0)
     await session.playMove('Nc3')
-    expect(session.getCards()[chain.id]?.reps).toBe(1)
-    expect(session.getCards()[chain.id]?.rank).toBe(1)
+    expect(session.getCards()[chain.sans]?.reps).toBe(1)
+    expect(session.getCards()[chain.sans]?.rank).toBe(1)
   })
 
   it('opens the next due chain after Next', async () => {
@@ -105,18 +105,18 @@ describe('trainer session', () => {
       repertoire,
       chains: [first, second],
       cards: {
-        [first.id]: createCard(first.id, 0),
-        [second.id]: createCard(second.id, 0),
+        [first.sans]: createCard(first.sans, 0),
+        [second.sans]: createCard(second.sans, 0),
       },
       now: () => 0,
     })
 
     await session.start()
-    const started = session.getState().chainId
-    await session.playMove(started === first.id ? 'e6' : 'c6')
+    const started = session.getState().chainSans
+    await session.playMove(started[0] === 'e6' ? 'e6' : 'c6')
     await session.playMove('Nc3')
     const next = await session.nextChain()
-    expect(next.chainId).not.toBe(started)
+    expect(next.chainSans).not.toEqual(started)
     expect(next.fen).toBe(startFen(repertoire))
     expect(next.lineComplete).toBe(false)
   })

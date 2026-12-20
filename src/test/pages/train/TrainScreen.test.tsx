@@ -75,7 +75,7 @@ describe('TrainScreen', () => {
     renderUi(
       <TrainScreen
         repertoire={repertoire}
-        cards={{ [chain!.id]: createCard(chain!.id, 0) }}
+        cards={{ [chain!.sans]: createCard(chain!.sans, 0) }}
         stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
         onSave={vi.fn()}
         onEdit={vi.fn()}
@@ -108,7 +108,7 @@ describe('TrainScreen', () => {
     renderUi(
       <TrainScreen
         repertoire={repertoire}
-        cards={{ [chain!.id]: createCard(chain!.id, 0) }}
+        cards={{ [chain!.sans]: createCard(chain!.sans, 0) }}
         stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
         onSave={vi.fn()}
         onEdit={vi.fn()}
@@ -147,8 +147,8 @@ describe('TrainScreen', () => {
       <TrainScreen
         repertoire={repertoire}
         cards={{
-          [chains[0]!.id]: createCard(chains[0]!.id, 0),
-          [chains[1]!.id]: createCard(chains[1]!.id, 0),
+          [chains[0]!.sans]: createCard(chains[0]!.sans, 0),
+          [chains[1]!.sans]: createCard(chains[1]!.sans, 0),
         }}
         stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
         onSave={vi.fn()}
@@ -190,7 +190,7 @@ describe('TrainScreen', () => {
     renderUi(
       <TrainScreen
         repertoire={repertoire}
-        cards={{ [chain!.id]: createCard(chain!.id, 0) }}
+        cards={{ [chain!.sans]: createCard(chain!.sans, 0) }}
         stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
         onSave={vi.fn()}
         onEdit={vi.fn()}
@@ -221,7 +221,7 @@ describe('TrainScreen', () => {
     renderUi(
       <TrainScreen
         repertoire={repertoire}
-        cards={{ [chain!.id]: createCard(chain!.id, 0) }}
+        cards={{ [chain!.sans]: createCard(chain!.sans, 0) }}
         stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
         onSave={vi.fn()}
         onEdit={vi.fn()}
@@ -250,7 +250,7 @@ describe('TrainScreen', () => {
     renderUi(
       <TrainScreen
         repertoire={repertoire}
-        cards={{ [chain!.id]: createCard(chain!.id, 0) }}
+        cards={{ [chain!.sans]: createCard(chain!.sans, 0) }}
         stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
         onSave={vi.fn()}
         onEdit={onEdit}

@@ -33,7 +33,6 @@ export function chainMoves(sans: string): string[] {
 
 export function createChain(repertoireId: string, startSans: string[], sans: string[]): Chain {
   return {
-    id: crypto.randomUUID(),
     repertoireId,
     sans: chainSans(sans),
     lastFen: chainLastFen(startSans, sans),
@@ -70,7 +69,7 @@ export function pickChainForLine(
   const exact = prefixMatches.find((chain) => chain.sans === chainSans(sans))
   if (exact) return exact
   if (current && lineBelongsToChain(current, sans)) return current
-  if (current && prefixMatches.some((chain) => chain.id === current.id)) return current
+  if (current && prefixMatches.some((chain) => chain.sans === current.sans)) return current
   return prefixMatches[0] ?? current
 }
 
@@ -81,7 +80,7 @@ export function pickDueChain(
 ): Chain | null {
   const next = dueQueue(cardsFor(chains, cards, now), now, chains.length)[0]
   if (!next) return null
-  return chains.find((chain) => chain.id === next.key) ?? null
+  return chains.find((chain) => chain.sans === next.key) ?? null
 }
 
 export function pickEditChain(
@@ -93,12 +92,12 @@ export function pickEditChain(
   if (due) return due
   if (chains.length === 0) return null
   return [...chains].sort((left, right) => {
-    const leftCard = cards[left.id]
-    const rightCard = cards[right.id]
+    const leftCard = cards[left.sans]
+    const rightCard = cards[right.sans]
     return (
       (leftCard?.dueAt ?? 0) - (rightCard?.dueAt ?? 0) ||
       (leftCard?.rank ?? 0) - (rightCard?.rank ?? 0) ||
-      left.id.localeCompare(right.id)
+      left.sans.localeCompare(right.sans)
     )
   })[0] ?? null
 }
@@ -108,7 +107,7 @@ function cardsFor(
   cards: Record<string, SrsCard>,
   now: number,
 ): SrsCard[] {
-  return chains.map((chain) => cards[chain.id] ?? createCard(chain.id, now))
+  return chains.map((chain) => cards[chain.sans] ?? createCard(chain.sans, now))
 }
 
 function sameSans(left: string[], right: string[]): boolean {

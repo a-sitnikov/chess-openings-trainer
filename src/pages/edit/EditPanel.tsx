@@ -1,22 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Group, Loader, Text } from '@mantine/core'
-import { MoveLine } from 'src/ui/MoveLine'
+import { SansLine } from 'src/ui/SansLine'
 import { SaveButton } from 'src/ui/SaveButton'
 import { SidePanel } from 'src/ui/SidePanel'
 import { ENGINE_NAME, getEngine } from 'src/utils/engine/stockfish'
 import type { RankedMove as RankedMoveData } from 'src/utils/engine/types'
 import { useMostPlayed } from './utils/useMostPlayed'
 import {
-  chainLastFen,
   chainMoves,
-  chainSans,
   chainsMatchingPrefix,
   createChain,
   saveAction,
 } from 'src/utils/repertoire/chains'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
-import { ensureCards, type SrsCard } from 'src/utils/srs/schedule'
-import { putChain } from 'src/utils/storage/local'
+import { createCard, ensureCards, type SrsCard } from 'src/utils/srs/schedule'
+import { deleteChain, putChain } from 'src/utils/storage/local'
 import { MoveChipContent } from './MoveChipContent'
 import { RankedMove } from './RankedMove'
 
@@ -115,18 +113,18 @@ export function EditPanel({
 
   function saveHandle() {
     if (action === 'saved' || action === 'disabled') return
-    const nextCards = ensureCards(cards, chain ? [chain.id] : [], Date.now())
     if (action === 'update' && chain) {
-      const nextChain = {
-        ...chain,
-        sans: chainSans(sans),
-        lastFen: chainLastFen(repertoire.startSans, sans),
-      }
+      const nextChain = createChain(repertoire.id, repertoire.startSans, sans)
+      const nextCards = { ...cards }
+      delete nextCards[chain.sans]
+      nextCards[nextChain.sans] = createCard(nextChain.sans, Date.now())
       onChainChange(nextChain)
-      setChains(chains.map((item) => (item.id === chain.id ? nextChain : item)))
-      void putChain(nextChain).then(() => {
-        onSave(repertoire, nextCards)
-      })
+      setChains([...chains.filter((item) => item.sans !== chain.sans), nextChain])
+      void deleteChain(repertoire.id, chain.sans)
+        .then(() => putChain(nextChain))
+        .then(() => {
+          onSave(repertoire, nextCards)
+        })
       return
     }
 
@@ -134,7 +132,7 @@ export function EditPanel({
     onChainChange(created)
     setChains([...chains, created])
     void putChain(created).then(() => {
-      onSave(repertoire, ensureCards(nextCards, [created.id], Date.now()))
+      onSave(repertoire, ensureCards(cards, [created.sans], Date.now()))
     })
   }
 
@@ -165,13 +163,23 @@ export function EditPanel({
       <Text c="dimmed" size="sm">
         Start {repertoire.startSans.join(' ')} · {repertoire.color}
       </Text>
-      <MoveLine sans={[...repertoire.startSans, ...sans]} />
+      <SansLine className="edit-line" multiline sans={[...repertoire.startSans, ...sans]} />
       <Text c="dimmed" size="sm">
-        Rank {chain ? (cards[chain.id]?.rank ?? '—') : '—'} · saved {savedMoves.join(', ') || 'none'}
+        Rank {chain ? (cards[chain.sans]?.rank ?? '—') : '—'} · saved {savedMoves.join(', ') || 'none'}
       </Text>
       <Text c="dimmed" size="sm">
-        Chain {chain?.id ?? '—'}
+        Chain
       </Text>
+      {chain ? (
+        <SansLine
+          className="chain-line sans-line-sm"
+          sans={[...repertoire.startSans, ...chainMoves(chain.sans)]}
+        />
+      ) : (
+        <Text c="dimmed" size="sm">
+          —
+        </Text>
+      )}
       <Text fw={700}>Best moves</Text>
       <Text c="dimmed" size="sm">
         {ENGINE_NAME}

@@ -14,7 +14,6 @@ export interface CreateRepertoireInput {
 }
 
 export interface Chain {
-  id: string
   repertoireId: string
   sans: string
   lastFen: string

@@ -64,27 +64,20 @@ export async function listChainsByPrefix(repertoireId: string, sans: string[]): 
     .filter((chain) => chain.sans.startsWith(prefix))
 }
 
-export async function getChain(id: string): Promise<Chain | undefined> {
-  const chain = await repsDb.chains.get(id)
-  return chain ? normalizeChain(chain) : undefined
-}
-
 export async function putChain(chain: Chain): Promise<void> {
   await repsDb.chains.put({
-    id: chain.id,
     repertoireId: chain.repertoireId,
     sans: chainSans(chainMoves(chain.sans)),
     lastFen: chain.lastFen,
   })
 }
 
-export async function deleteChain(id: string): Promise<void> {
-  await repsDb.chains.delete(id)
+export async function deleteChain(repertoireId: string, sans: string): Promise<void> {
+  await repsDb.chains.delete([repertoireId, chainSans(chainMoves(sans))])
 }
 
 function normalizeChain(chain: Chain): Chain {
   return {
-    id: chain.id,
     repertoireId: chain.repertoireId,
     sans: chainSans(chainMoves(chain.sans)),
     lastFen: chain.lastFen,
@@ -106,3 +99,4 @@ export async function loadCards(): Promise<Record<string, Record<string, SrsCard
 export async function saveCards(cards: Record<string, Record<string, SrsCard>>): Promise<void> {
   await writeKv(SRS_KEY, cards)
 }
+

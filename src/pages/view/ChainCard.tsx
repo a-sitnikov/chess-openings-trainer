@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react'
 import { ActionIcon, Card, Menu, Stack, Text, useComputedColorScheme } from '@mantine/core'
 import { Board } from 'src/ui/Board'
-import { MoveLine } from 'src/ui/MoveLine'
+import { SansLine } from 'src/ui/SansLine'
 import { lastMoveSquares } from 'src/utils/chess/position'
 import { chainMoves } from 'src/utils/repertoire/chains'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
@@ -24,7 +24,7 @@ export function ChainCard({
   onEdit,
   onDelete,
 }: IProps) {
-  const card = cards[chain.id]
+  const card = cards[chain.sans]
   const moves = chainMoves(chain.sans)
   const lineSans = [...repertoire.startSans, ...moves]
   const light = useComputedColorScheme('dark') === 'light'
@@ -66,7 +66,7 @@ export function ChainCard({
           mini
           lastMove={lastMoveSquares(lineSans)}
         />
-        <MoveLine sans={lineSans} lastCount={6} />
+        <SansLine sans={lineSans} />
         <Text c="dimmed" size="sm">
           rank {card?.rank ?? 0} · ease {card?.ease ?? 2.5} · reps {card?.reps ?? 0} · lapses{' '}
           {card?.lapses ?? 0} · {!card || card.dueAt <= now ? 'due' : 'later'}

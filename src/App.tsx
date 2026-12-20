@@ -130,11 +130,11 @@ export default function App() {
     setLocation(pagePath('edit', routeRepertoire.id, sans))
   }
 
-  function viewDeleteHandle(chainId: string) {
+  function viewDeleteHandle(sans: string) {
     if (!routeRepertoire) return
     const current = cardsByRep[routeRepertoire.id] ?? {}
     const next = { ...current }
-    delete next[chainId]
+    delete next[sans]
     persistCards({ ...cardsByRep, [routeRepertoire.id]: next })
   }
 

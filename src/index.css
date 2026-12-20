@@ -113,6 +113,30 @@
   color: var(--mantine-color-text);
 }
 
+.sans-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+  min-width: 0;
+}
+
+.sans-line > span {
+  unicode-bidi: plaintext;
+}
+
+.sans-line-multiline {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: unset;
+  direction: ltr;
+}
+
+.sans-line-sm {
+  font-size: var(--mantine-font-size-sm);
+}
+
 .move-chip {
   display: inline-flex;
   align-items: center;

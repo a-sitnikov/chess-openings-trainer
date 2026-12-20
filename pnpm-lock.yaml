@@ -178,6 +178,9 @@ importers:
       chess.js:
         specifier: ^1.4.0
         version: 1.4.0
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
       dexie:
         specifier: ^4.4.7
         version: 4.4.7

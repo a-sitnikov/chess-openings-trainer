@@ -37,7 +37,7 @@ export function TrainScreen({
         chains: loaded,
         cards: ensureCards(
           cards,
-          loaded.map((chain) => chain.id),
+          loaded.map((chain) => chain.sans),
           startedAt,
         ),
         now: () => Date.now(),
@@ -125,7 +125,9 @@ export function TrainScreen({
         lastMove={state.lastMove ?? undefined}
         hintSquares={state.hintSquares}
         solveMoves={state.solveMoves}
-        successSquare={state.lineComplete && state.chainId ? state.lastMove?.[1] : undefined}
+        successSquare={
+          state.lineComplete && state.chainSans.length > 0 ? state.lastMove?.[1] : undefined
+        }
         viewOnly={state.lineComplete}
         onMove={moveHandle}
       />

@@ -12,7 +12,6 @@ import {
 export interface TrainerState {
   fen: string
   sans: string[]
-  chainId: string | null
   chainSans: string[]
   message: string
   lastResult: 'correct' | 'wrong' | null
@@ -66,7 +65,6 @@ export class TrainerSession {
     return {
       fen: this.chess.fen(),
       sans: this.chess.history(),
-      chainId: this.chain?.id ?? null,
       chainSans: this.chain ? chainMoves(this.chain.sans) : [],
       message: this.message,
       lastResult: this.lastResult,
@@ -155,7 +153,7 @@ export class TrainerSession {
       this.lineComplete = true
       return
     }
-    if (!this.cards[chain.id]) this.cards[chain.id] = createCard(chain.id, this.now())
+    if (!this.cards[chain.sans]) this.cards[chain.sans] = createCard(chain.sans, this.now())
     this.message = 'Your move'
   }
 
@@ -167,8 +165,8 @@ export class TrainerSession {
 
   private gradeChain(): void {
     if (!this.chain || this.graded) return
-    const card = this.cards[this.chain.id] ?? createCard(this.chain.id, this.now())
-    this.cards[this.chain.id] =
+    const card = this.cards[this.chain.sans] ?? createCard(this.chain.sans, this.now())
+    this.cards[this.chain.sans] =
       this.failedRetry || this.usedHelp ? gradeAgain(card, this.now()) : gradeGood(card, this.now())
     this.graded = true
   }
@@ -180,7 +178,7 @@ export class TrainerSession {
 
   private dueCount(): number {
     return this.chains.filter((chain) => {
-      const card = this.cards[chain.id]
+      const card = this.cards[chain.sans]
       return !card || card.dueAt <= this.now()
     }).length
   }

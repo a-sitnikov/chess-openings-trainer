@@ -12,7 +12,7 @@ interface IProps {
   repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
   onEdit: (sans: string[]) => void
-  onDelete: (chainId: string) => void
+  onDelete: (sans: string) => void
 }
 
 export function ViewScreen({
@@ -27,10 +27,10 @@ export function ViewScreen({
 
   function confirmDeleteHandle() {
     if (!pendingDelete || !chains) return
-    const chainId = pendingDelete.id
-    void deleteChain(chainId).then(() => {
-      setChains(chains.filter((chain) => chain.id !== chainId))
-      onDelete(chainId)
+    const sans = pendingDelete.sans
+    void deleteChain(repertoire.id, sans).then(() => {
+      setChains(chains.filter((chain) => chain.sans !== sans))
+      onDelete(sans)
       setPendingDelete(null)
     })
   }
@@ -76,7 +76,7 @@ export function ViewScreen({
         overscan={8}
         listClassName="view-grid"
         itemClassName="view-grid-item"
-        computeItemKey={(_index, chain) => chain.id}
+        computeItemKey={(_index, chain) => chain.sans}
         itemContent={itemContent}
       />
       <ChainDeleteModal

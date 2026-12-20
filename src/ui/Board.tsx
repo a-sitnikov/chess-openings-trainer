@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import clsx from 'clsx'
 import { Chessground } from '@lichess-org/chessground'
 import type { Api } from '@lichess-org/chessground/api'
 import type { Config } from '@lichess-org/chessground/config'
@@ -108,7 +109,7 @@ export function Board({
   }, [fen, orientation, movableColor, lastMove, hintSquares, successSquare, viewOnly, onMove, mini])
 
   return (
-    <div className={mini ? 'board-wrap mini' : 'board-wrap'}>
+    <div className={clsx('board-wrap', mini && 'mini')}>
       <div ref={ref} className="cg-wrap" />
       <svg className="board-arrows" viewBox="0 0 8 8" aria-hidden="true">
         {[

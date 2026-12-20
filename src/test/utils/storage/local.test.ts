@@ -59,6 +59,7 @@ describe('IndexedDB persistence', () => {
     const loaded = await listChains(repertoire.id)
     expect(loaded).toHaveLength(1)
     expect(loaded[0]?.sans).toBe('e6 Nc3 ')
+    expect(loaded[0]).not.toHaveProperty('id')
     expect(loaded[0]).not.toHaveProperty('sansKey')
     expect(loaded[0]?.lastFen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
   })
@@ -116,9 +117,71 @@ describe('IndexedDB persistence', () => {
     const loaded = await listChains(repertoire.id)
     expect(loaded[0]?.sans).toBe('e6 Nc3 ')
     expect(loaded[0]).not.toHaveProperty('sansKey')
-    expect((await listChainsByPrefix(repertoire.id, ['e6'])).map((chain) => chain.id)).toEqual([
-      'legacy-chain',
+    expect((await listChainsByPrefix(repertoire.id, ['e6'])).map((chain) => chain.sans)).toEqual([
+      'e6 Nc3 ',
     ])
+    expect(loaded[0]).not.toHaveProperty('id')
+  })
+
+  it('keys chains and cards by sans', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    repsDb.close()
+    await Dexie.delete('openings-trainer')
+
+    const legacy = new Dexie('openings-trainer')
+    legacy.version(6).stores({
+      kv: '',
+      'explorer-cache': '',
+      repertoires: 'id',
+      chains: 'id, repertoireId, [repertoireId+sans]',
+    })
+    await legacy.table('repertoires').put(repertoire)
+    await legacy.table('chains').put({
+      id: 'legacy-chain',
+      repertoireId: repertoire.id,
+      sans: 'e6 Nc3 ',
+      lastFen: fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']),
+    })
+    await legacy.table('kv').put(
+      {
+        [repertoire.id]: {
+          'legacy-chain': {
+            key: 'legacy-chain',
+            rank: 2,
+            ease: 2.5,
+            intervalDays: 3,
+            dueAt: 10,
+            reps: 2,
+            lapses: 0,
+          },
+        },
+      },
+      'openings-trainer:srs',
+    )
+    legacy.close()
+
+    await repsDb.open()
+    const loaded = await listChains(repertoire.id)
+    expect(loaded).toHaveLength(1)
+    expect(loaded[0]?.sans).toBe('e6 Nc3 ')
+    expect(loaded[0]).not.toHaveProperty('id')
+    expect(await loadCards()).toEqual({
+      [repertoire.id]: {
+        'e6 Nc3 ': {
+          key: 'e6 Nc3 ',
+          rank: 2,
+          ease: 2.5,
+          intervalDays: 3,
+          dueAt: 10,
+          reps: 2,
+          lapses: 0,
+        },
+      },
+    })
   })
 
   it('returns only the chains for one repertoire', async () => {
@@ -154,9 +217,9 @@ describe('IndexedDB persistence', () => {
     await putChain(keep)
     await putChain(remove)
 
-    await deleteChain(remove.id)
+    await deleteChain(repertoire.id, remove.sans)
 
-    expect((await listChains(repertoire.id)).map((chain) => chain.id)).toEqual([keep.id])
+    expect((await listChains(repertoire.id)).map((chain) => chain.sans)).toEqual([keep.sans])
   })
 
   it('deletes a repertoire and its chains', async () => {

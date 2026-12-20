@@ -99,7 +99,7 @@ describe('App page titles', () => {
       expect(window.location.pathname).toBe(`/edit/${repertoire.id}`)
     })
     expect(window.location.search).toBe('?line=e6-Nc3-Nf6')
-    expect(screen.getByText('Nf6', { selector: '.move-san' })).toHaveClass('move-san')
+    expect(screen.getByText('Nf6', { selector: '.edit-line .move-san' })).toHaveClass('move-san')
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
   })
 
@@ -123,7 +123,7 @@ describe('App page titles', () => {
       expect(window.location.pathname).toBe(`/edit/${repertoire.id}`)
     })
     expect(window.location.search).toBe('?line=e6-Nc3-Nf6')
-    expect(screen.getByText('Nf6', { selector: '.move-san' })).toHaveClass('move-san')
+    expect(screen.getByText('Nf6', { selector: '.edit-line .move-san' })).toHaveClass('move-san')
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
   })
 
@@ -139,8 +139,8 @@ describe('App page titles', () => {
     window.history.replaceState({}, '', `/edit/${repertoire.id}?line=E6-nC3`)
     renderUi(<App />)
 
-    expect(await screen.findByText('Nc3', { selector: '.move-san' })).toHaveClass('move-san')
-    expect(screen.getByText('e6', { selector: '.move-san' })).toHaveClass('move-san')
+    expect(await screen.findByText('Nc3', { selector: '.edit-line .move-san' })).toHaveClass('move-san')
+    expect(screen.getByText('e6', { selector: '.edit-line .move-san' })).toHaveClass('move-san')
     expect(screen.queryByText('Illegal move in line')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
   })

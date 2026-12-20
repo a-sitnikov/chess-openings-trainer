@@ -1,5 +1,5 @@
 import { Button, Group, Modal, Stack, Text } from '@mantine/core'
-import { MoveLine } from 'src/ui/MoveLine'
+import { SansLine } from 'src/ui/SansLine'
 import { chainMoves } from 'src/utils/repertoire/chains'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 
@@ -25,7 +25,7 @@ export function ChainDeleteModal({
       <Stack>
         <Text>Delete this chain?</Text>
         {chain ? (
-          <MoveLine sans={[...repertoire.startSans, ...chainMoves(chain.sans)]} />
+          <SansLine sans={[...repertoire.startSans, ...chainMoves(chain.sans)]} />
         ) : null}
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>

@@ -73,55 +73,55 @@ describe('chains', () => {
     const later = createChain('rep-1', startSans, ['c6', 'Nc3'])
     const now = 1_000
     const cards = {
-      [due.id]: { ...createCard(due.id, now), dueAt: now },
-      [later.id]: { ...createCard(later.id, now), dueAt: now + 10_000, reps: 1, rank: 1 },
+      [due.sans]: { ...createCard(due.sans, now), dueAt: now },
+      [later.sans]: { ...createCard(later.sans, now), dueAt: now + 10_000, reps: 1, rank: 1 },
     }
 
-    expect(pickEditChain([later, due], cards, now)?.id).toBe(due.id)
+    expect(pickEditChain([later, due], cards, now)?.sans).toBe(due.sans)
   })
 
   it('falls back to the earliest chain when none are due', () => {
-    const first = { ...createChain('rep-1', startSans, ['e6']), id: 'a' }
-    const second = { ...createChain('rep-1', startSans, ['c6']), id: 'b' }
+    const first = createChain('rep-1', startSans, ['e6'])
+    const second = createChain('rep-1', startSans, ['c6'])
     const now = 1_000
     const cards = {
-      a: { ...createCard('a', now), dueAt: now + 20_000, reps: 1, rank: 2 },
-      b: { ...createCard('b', now), dueAt: now + 5_000, reps: 1, rank: 1 },
+      [first.sans]: { ...createCard(first.sans, now), dueAt: now + 20_000, reps: 1, rank: 2 },
+      [second.sans]: { ...createCard(second.sans, now), dueAt: now + 5_000, reps: 1, rank: 1 },
     }
 
-    expect(pickEditChain([first, second], cards, now)?.id).toBe('b')
+    expect(pickEditChain([first, second], cards, now)?.sans).toBe(second.sans)
   })
 
   it('switches to the chain that already contains the played line', () => {
-    const current = { ...createChain('rep-1', startSans, ['e6', 'Nc3']), id: 'a' }
-    const other = { ...createChain('rep-1', startSans, ['c6', 'Nf3']), id: 'b' }
+    const current = createChain('rep-1', startSans, ['e6', 'Nc3'])
+    const other = createChain('rep-1', startSans, ['c6', 'Nf3'])
 
-    expect(pickChainForLine([current, other], current, ['c6'])?.id).toBe('b')
-    expect(pickChainForLine([current, other], current, ['c6', 'Nf3'])?.id).toBe('b')
+    expect(pickChainForLine([current, other], current, ['c6'])?.sans).toBe(other.sans)
+    expect(pickChainForLine([current, other], current, ['c6', 'Nf3'])?.sans).toBe(other.sans)
   })
 
   it('keeps the open chain while the line still belongs to it', () => {
-    const current = { ...createChain('rep-1', startSans, ['e6', 'Nc3', 'Nf6']), id: 'a' }
-    const other = { ...createChain('rep-1', startSans, ['c6', 'Nf3']), id: 'b' }
+    const current = createChain('rep-1', startSans, ['e6', 'Nc3', 'Nf6'])
+    const other = createChain('rep-1', startSans, ['c6', 'Nf3'])
 
-    expect(pickChainForLine([current, other], current, ['e6', 'Nc3'])?.id).toBe('a')
-    expect(pickChainForLine([current, other], current, ['e6', 'Nc3', 'Nc6'])?.id).toBe('a')
-    expect(pickChainForLine([current, other], current, [])?.id).toBe('a')
+    expect(pickChainForLine([current, other], current, ['e6', 'Nc3'])?.sans).toBe(current.sans)
+    expect(pickChainForLine([current, other], current, ['e6', 'Nc3', 'Nc6'])?.sans).toBe(current.sans)
+    expect(pickChainForLine([current, other], current, [])?.sans).toBe(current.sans)
   })
 
   it('keeps the current chain when the line is still a prefix of it', () => {
-    const current = { ...createChain('rep-1', startSans, ['e6', 'Nc3', 'Nf6']), id: 'a' }
-    const shorter = { ...createChain('rep-1', startSans, ['e6', 'Nc3']), id: 'b' }
+    const current = createChain('rep-1', startSans, ['e6', 'Nc3', 'Nf6'])
+    const shorter = createChain('rep-1', startSans, ['e6', 'Nc3'])
 
-    expect(pickChainForLine([current, shorter], current, ['e6', 'Nc3'])?.id).toBe('a')
-    expect(pickChainForLine([current, shorter], current, ['e6'])?.id).toBe('a')
+    expect(pickChainForLine([current, shorter], current, ['e6', 'Nc3'])?.sans).toBe(current.sans)
+    expect(pickChainForLine([current, shorter], current, ['e6'])?.sans).toBe(current.sans)
   })
 
   it('prefers an exact existing chain over updating the open chain into a duplicate', () => {
-    const current = { ...createChain('rep-1', startSans, ['e6']), id: 'a' }
-    const other = { ...createChain('rep-1', startSans, ['e6', 'Nc3']), id: 'b' }
+    const current = createChain('rep-1', startSans, ['e6'])
+    const other = createChain('rep-1', startSans, ['e6', 'Nc3'])
 
-    expect(pickChainForLine([current, other], current, ['e6', 'Nc3'])?.id).toBe('b')
+    expect(pickChainForLine([current, other], current, ['e6', 'Nc3'])?.sans).toBe(other.sans)
   })
 
   it('refuses to create or update into a chain that already exists', () => {
