@@ -187,6 +187,31 @@ describe('EditScreen', () => {
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
   })
 
+  it('shows the current chain id in the panel', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [first, second] = await persistDeck(repertoire, [
+      ['e6', 'Nc3'],
+      ['c6', 'Nf3'],
+    ])
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3'],
+      cards: {
+        [first!.id]: { ...createCard(first!.id, 0), rank: 1 },
+        [second!.id]: { ...createCard(second!.id, 0), rank: 5 },
+      },
+    })
+
+    expect(screen.getByText(`Chain ${first!.id}`)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await user.click(screen.getByRole('button', { name: 'play c6' }))
+
+    expect(screen.getByText(`Chain ${second!.id}`)).toBeInTheDocument()
+    expect(screen.queryByText(`Chain ${first!.id}`)).not.toBeInTheDocument()
+  })
+
   it('updates the chain when the line extends past the last move', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
@@ -534,5 +559,128 @@ describe('EditScreen', () => {
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Create new' })).not.toBeInTheDocument()
     expect(await listChains(repertoire.id)).toHaveLength(2)
+  })
+
+  it('switches to the other chain from its best move and keeps the position', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [first, second] = await persistDeck(repertoire, [
+      ['e6', 'Nc3', 'Nf6'],
+      ['c6', 'Nf3', 'Bf5'],
+    ])
+    rankMoves.mockImplementation(async (fen = '') => {
+      const chess = new Chess(fen)
+      if (chess.turn() === 'b') {
+        return [
+          { san: 'e6', uci: 'e7e6', rank: 1, evalText: '+0.2' },
+          { san: 'c6', uci: 'c7c6', rank: 2, evalText: '+0.1' },
+        ]
+      }
+      return []
+    })
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3', 'Nf6'],
+      cards: {
+        [first!.id]: { ...createCard(first!.id, 0), rank: 1 },
+        [second!.id]: { ...createCard(second!.id, 0), rank: 5 },
+      },
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
+
+    expect(screen.getByText('c6')).toHaveClass('move-san')
+    expect(screen.queryByText('Nf3')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bf5')).not.toBeInTheDocument()
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c7', 'c6']))
+    expect(screen.getByText('Rank 5 · saved Nf3')).toBeInTheDocument()
+  })
+
+  it('keeps switching chains from other best moves without jumping to the end', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [first, second] = await persistDeck(repertoire, [
+      ['e6', 'Nc3', 'Nf6'],
+      ['c6', 'Nf3', 'Bf5'],
+    ])
+    rankMoves.mockImplementation(async (fen = '') => {
+      const chess = new Chess(fen)
+      if (chess.turn() === 'b') {
+        return [
+          { san: 'e6', uci: 'e7e6', rank: 1, evalText: '+0.2' },
+          { san: 'c6', uci: 'c7c6', rank: 2, evalText: '+0.1' },
+        ]
+      }
+      return []
+    })
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3', 'Nf6'],
+      cards: {
+        [first!.id]: { ...createCard(first!.id, 0), rank: 1 },
+        [second!.id]: { ...createCard(second!.id, 0), rank: 5 },
+      },
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
+    expect(screen.getByText('Rank 5 · saved Nf3')).toBeInTheDocument()
+    expect(screen.queryByText('Bf5')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await user.click(await screen.findByRole('button', { name: '1. e6 +0.2' }))
+    expect(screen.getByText('e6')).toHaveClass('move-san')
+    expect(screen.queryByText('Nc3')).not.toBeInTheDocument()
+    expect(screen.queryByText('Nf6')).not.toBeInTheDocument()
+    expect(screen.getByText('Rank 1 · saved Nc3')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
+    expect(screen.getByText('c6')).toHaveClass('move-san')
+    expect(screen.queryByText('Bf5')).not.toBeInTheDocument()
+    expect(screen.getByText('Rank 5 · saved Nf3')).toBeInTheDocument()
+  })
+
+  it('edits the switched chain after clicking its best move', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [first, second] = await persistDeck(repertoire, [
+      ['e6', 'Nc3'],
+      ['c6', 'Nf3'],
+    ])
+    rankMoves.mockImplementation(async (fen = '') => {
+      const chess = new Chess(fen)
+      if (chess.turn() === 'b') {
+        return [
+          { san: 'e6', uci: 'e7e6', rank: 1, evalText: '+0.2' },
+          { san: 'c6', uci: 'c7c6', rank: 2, evalText: '+0.1' },
+        ]
+      }
+      if (chess.turn() === 'w') {
+        return [{ san: 'Nc3', uci: 'b1c3', rank: 1, evalText: '+0.3' }]
+      }
+      return []
+    })
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3'],
+      cards: {
+        [first!.id]: { ...createCard(first!.id, 0), rank: 1 },
+        [second!.id]: { ...createCard(second!.id, 0), rank: 5 },
+      },
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
+    await user.click(await screen.findByRole('button', { name: '1. Nc3 +0.3' }))
+    await user.click(screen.getByRole('button', { name: 'Update' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    })
+    const stored = await listChains(repertoire.id)
+    expect(stored.find((chain) => chain.id === first?.id)?.sans).toBe('e6 Nc3 ')
+    expect(stored.find((chain) => chain.id === second?.id)?.sans).toBe('c6 Nc3 ')
   })
 })

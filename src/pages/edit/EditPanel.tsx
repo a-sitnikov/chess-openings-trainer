@@ -20,6 +20,7 @@ function bestMoveClass(
 interface IProps {
   repertoire: RepertoireMeta
   sans: string[]
+  chainId: string | undefined
   rank: number | undefined
   savedMoves: string[]
   currentMove: string | undefined
@@ -43,6 +44,7 @@ interface IProps {
 export function EditPanel({
   repertoire,
   sans,
+  chainId,
   rank,
   savedMoves,
   currentMove,
@@ -87,6 +89,9 @@ export function EditPanel({
       <MoveLine sans={[...repertoire.startSans, ...sans]} />
       <Text c="dimmed" size="sm">
         Rank {rank ?? '—'} · saved {savedMoves.join(', ') || 'none'}
+      </Text>
+      <Text c="dimmed" size="sm">
+        Chain {chainId ?? '—'}
       </Text>
       <Text c="dimmed" size="sm">
         Best moves

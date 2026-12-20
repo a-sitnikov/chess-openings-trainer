@@ -216,6 +216,7 @@ export function EditScreen({
       <EditPanel
         repertoire={repertoire}
         sans={sans}
+        chainId={chain?.id}
         rank={chain ? cards[chain.id]?.rank : undefined}
         savedMoves={savedMoves}
         currentMove={currentMove}
