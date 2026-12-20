@@ -37,18 +37,6 @@ export function RankedMove({
   onPlaySan,
   onHoverSan,
 }: IProps) {
-  function playSanHandle() {
-    onPlaySan(move.san)
-  }
-
-  function hoverHandle() {
-    onHoverSan(move.san)
-  }
-
-  function leaveHandle() {
-    onHoverSan(null)
-  }
-
   return (
     <Button
       className={bestMoveClass(move.san, currentMove, repertoireMoves)}
@@ -61,9 +49,9 @@ export function RankedMove({
         move.evalText,
         games != null ? gamesLabel(games) : undefined,
       ])}
-      onClick={playSanHandle}
-      onMouseEnter={hoverHandle}
-      onMouseLeave={leaveHandle}
+      onClick={() => onPlaySan(move.san)}
+      onMouseEnter={() => onHoverSan(move.san)}
+      onMouseLeave={() => onHoverSan(null)}
     >
       <MoveChipContent
         rank={move.rank}

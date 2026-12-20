@@ -1,11 +1,22 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Button, Group, Loader, Text } from '@mantine/core'
 import { MoveLine } from '../../ui/MoveLine'
 import { SaveButton } from '../../ui/SaveButton'
 import { SidePanel } from '../../ui/SidePanel'
-import { ENGINE_NAME } from '../../utils/engine/stockfish'
+import { ENGINE_NAME, getEngine } from '../../utils/engine/stockfish'
 import type { RankedMove as RankedMoveData } from '../../utils/engine/types'
-import type { ExplorerMove } from '../../utils/explorer/lichess'
-import type { RepertoireMeta } from '../../utils/repertoire/types'
+import { useMostPlayed } from './utils/useMostPlayed'
+import {
+  chainLastFen,
+  chainMoves,
+  chainSans,
+  chainsMatchingPrefix,
+  createChain,
+  saveAction,
+} from '../../utils/repertoire/chains'
+import type { Chain, RepertoireMeta } from '../../utils/repertoire/types'
+import { ensureCards, type SrsCard } from '../../utils/srs/schedule'
+import { putChain } from '../../utils/storage/local'
 import { MoveChipContent } from './MoveChipContent'
 import { RankedMove } from './RankedMove'
 
@@ -27,55 +38,113 @@ function gamesLabel(games: number): string {
   return `*${games}`
 }
 
+function nextChainMoves(chains: Chain[], sans: string[]): string[] {
+  const moves = new Set<string>()
+  for (const chain of chainsMatchingPrefix(chains, sans)) {
+    const movesList = chainMoves(chain.sans)
+    if (movesList[sans.length]) moves.add(movesList[sans.length]!)
+  }
+  return [...moves]
+}
+
+function currentChainMove(chain: Chain | null, sans: string[]): string | undefined {
+  if (!chain) return undefined
+  const moves = chainMoves(chain.sans)
+  if (sans.length >= moves.length) return undefined
+  if (!sans.every((san, index) => moves[index] === san)) return undefined
+  return moves[sans.length]
+}
+
 interface IProps {
   repertoire: RepertoireMeta
+  cards: Record<string, SrsCard>
+  chains: Chain[]
+  setChains: (chains: Chain[]) => void
+  chain: Chain | null
+  onChainChange: (chain: Chain) => void
   sans: string[]
-  chainId: string | undefined
-  rank: number | undefined
-  savedMoves: string[]
-  currentMove: string | undefined
-  saveLabel: string
-  saved: boolean
-  canSave: boolean
-  canBack: boolean
+  fen: string
   canForward: boolean
-  rankedMoves: RankedMoveData[]
-  explorerMoves: ExplorerMove[]
-  explorerBusy: boolean
-  repertoireMoves: Set<string>
   onBack: () => void
   onForward: () => void
-  onSave: () => void
   onReset: () => void
   onPlaySan: (san: string) => void
   onHoverSan: (san: string | null) => void
+  onSave: (repertoire: RepertoireMeta, cards: Record<string, SrsCard>) => void
 }
 
 export function EditPanel({
   repertoire,
+  cards,
+  chains,
+  setChains,
+  chain,
+  onChainChange,
   sans,
-  chainId,
-  rank,
-  savedMoves,
-  currentMove,
-  saveLabel,
-  saved,
-  canSave,
-  canBack,
+  fen,
   canForward,
-  rankedMoves,
-  explorerMoves,
-  explorerBusy,
-  repertoireMoves,
   onBack,
   onForward,
-  onSave,
   onReset,
   onPlaySan,
   onHoverSan,
+  onSave,
 }: IProps) {
+  const engine = useMemo(() => getEngine(), [])
+  const [rankedMoves, setRankedMoves] = useState<RankedMoveData[]>([])
+  const { explorerMoves, explorerBusy } = useMostPlayed(fen)
   const gamesBySan = new Map(explorerMoves.map((move) => [move.san, move.games]))
   const evalBySan = new Map(rankedMoves.map((move) => [move.san, move.evalText]))
+  const action = saveAction(chain, sans, chains)
+  const savedMoves = nextChainMoves(chains, sans)
+  const currentMove = currentChainMove(chain, sans)
+  const repertoireMoves = new Set(savedMoves.filter((san) => san !== currentMove))
+  const rank = chain ? cards[chain.id]?.rank : undefined
+  const chainId = chain?.id
+  const saveLabel = !chain || action === 'create' ? 'Create new' : 'Update'
+  const saved = action === 'saved'
+  const canSave = action === 'create' || action === 'update'
+  const canBack = sans.length > 0
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setRankedMoves([])
+
+    void engine.rankMoves(fen, 5).then((moves) => {
+      if (!controller.signal.aborted) setRankedMoves(moves)
+    })
+
+    return () => {
+      controller.abort()
+    }
+  }, [engine, fen])
+
+  function saveHandle() {
+    if (action === 'saved' || action === 'disabled') return
+    const nextCards = ensureCards(cards, chain ? [chain.id] : [], Date.now())
+    if (action === 'update' && chain) {
+      const nextChain = {
+        ...chain,
+        sans: chainSans(sans),
+        lastFen: chainLastFen(repertoire.startSans, sans),
+      }
+      const nextChains = chains.map((item) => (item.id === chain.id ? nextChain : item))
+      onChainChange(nextChain)
+      setChains(nextChains)
+      void putChain(nextChain).then(() => {
+        onSave(repertoire, nextCards)
+      })
+      return
+    }
+
+    const created = createChain(repertoire.id, repertoire.startSans, sans)
+    const withCard = ensureCards(nextCards, [created.id], Date.now())
+    onChainChange(created)
+    setChains([...chains, created])
+    void putChain(created).then(() => {
+      onSave(repertoire, withCard)
+    })
+  }
 
   return (
     <SidePanel
@@ -88,7 +157,7 @@ export function EditPanel({
           <Button variant="default" onClick={onForward} disabled={!canForward}>
             Forward
           </Button>
-          <SaveButton label={saveLabel} saved={saved} disabled={!canSave} onSave={onSave} />
+          <SaveButton label={saveLabel} saved={saved} disabled={!canSave} onSave={saveHandle} />
           <Button variant="default" onClick={onReset} disabled={!canBack}>
             Reset
           </Button>
@@ -130,41 +199,29 @@ export function EditPanel({
         {explorerBusy ? (
           <Loader size="sm" aria-label="Loading Lichess moves" />
         ) : (
-          explorerMoves.map((move) => {
-            function playSanHandle() {
-              onPlaySan(move.san)
-            }
-
-            function hoverHandle() {
-              onHoverSan(move.san)
-            }
-
-            function leaveHandle() {
-              onHoverSan(null)
-            }
-
-            const evalText = evalBySan.get(move.san)
-
-            return (
-              <Button
-                key={move.uci}
-                className={bestMoveClass(move.san, currentMove, repertoireMoves)}
-                size="compact-xs"
-                radius="xl"
-                variant="default"
-                aria-label={chipAriaLabel([move.san, evalText, gamesLabel(move.games)])}
-                onClick={playSanHandle}
-                onMouseEnter={hoverHandle}
-                onMouseLeave={leaveHandle}
-              >
-                <MoveChipContent
-                  san={move.san}
-                  evalText={evalText}
-                  games={move.games}
-                />
-              </Button>
-            )
-          })
+          explorerMoves.map((move) => (
+            <Button
+              key={move.uci}
+              className={bestMoveClass(move.san, currentMove, repertoireMoves)}
+              size="compact-xs"
+              radius="xl"
+              variant="default"
+              aria-label={chipAriaLabel([
+                move.san,
+                evalBySan.get(move.san),
+                gamesLabel(move.games),
+              ])}
+              onClick={() => onPlaySan(move.san)}
+              onMouseEnter={() => onHoverSan(move.san)}
+              onMouseLeave={() => onHoverSan(null)}
+            >
+              <MoveChipContent
+                san={move.san}
+                evalText={evalBySan.get(move.san)}
+                games={move.games}
+              />
+            </Button>
+          ))
         )}
       </Group>
     </SidePanel>
