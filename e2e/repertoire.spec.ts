@@ -26,6 +26,21 @@ test('creates a repertoire and keeps it after reload', async ({ page }) => {
   await expect(page.getByText("Queen's Gambit, white")).toBeVisible()
 })
 
+test('keeps the editor panel in place when the repertoire name becomes an input', async ({
+  page,
+}) => {
+  await createDefaultRepertoire(page)
+
+  const start = page.getByText('Start d4 d5 c4 · white')
+  const before = await start.boundingBox()
+  await page.getByRole('button', { name: "Queen's Gambit" }).click()
+  await expect(page.getByLabel('Name')).toBeVisible()
+  const after = await start.boundingBox()
+
+  expect(before).not.toBeNull()
+  expect(after?.y).toBe(before?.y)
+})
+
 test('plays a move on the real board and saves the line', async ({ page }) => {
   await createDefaultRepertoire(page)
 

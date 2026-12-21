@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { createChain, createRepertoire } from '../utils/repertoire/chains'
 import { clearAppStore } from '../utils/storage/db'
-import { putChain, putRepertoire } from '../utils/storage/local'
+import { listRepertoires, putChain, putRepertoire } from '../utils/storage/local'
 import { renderUi } from './render'
 
 vi.mock('../ui/Board', () => ({
@@ -189,5 +189,30 @@ describe('App page titles', () => {
     expect(screen.getByText('e6', { selector: '.edit-line .move-san' })).toHaveClass('move-san')
     expect(screen.queryByText('Illegal move in line')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+  })
+
+  it('renames a repertoire from the editor and shows the new name on the list', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await putRepertoire(repertoire)
+
+    window.history.replaceState({}, '', `/edit/${repertoire.id}`)
+    renderUi(<App />)
+
+    await user.click(await screen.findByRole('button', { name: "Queen's Gambit" }))
+    await user.clear(screen.getByLabelText('Name'))
+    await user.type(screen.getByLabelText('Name'), 'Slav Defense')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(await screen.findByRole('button', { name: 'Slav Defense' })).toBeInTheDocument()
+
+    await user.click(screen.getAllByRole('link', { name: 'Repertoires' })[0]!)
+    expect(await screen.findByText('Slav Defense, white')).toBeInTheDocument()
+    expect(screen.queryByText("Queen's Gambit, white")).not.toBeInTheDocument()
+    expect((await listRepertoires())[0]?.name).toBe('Slav Defense')
   })
 })

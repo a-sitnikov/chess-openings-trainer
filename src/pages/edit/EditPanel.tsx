@@ -18,6 +18,7 @@ import { createCard, ensureCards, type SrsCard } from 'src/utils/srs/schedule'
 import { deleteChain, putChain } from 'src/utils/storage/local'
 import { MoveChipContent } from './MoveChipContent'
 import { RankedMove } from './RankedMove'
+import { RepertoireName } from './RepertoireName'
 
 function bestMoveClass(
   san: string,
@@ -105,6 +106,10 @@ export function EditPanel({
     }
   }, [engine, fen])
 
+  function renameHandle(name: string) {
+    onSave({ ...repertoire, name }, cards)
+  }
+
   function saveHandle() {
     if (action === 'saved' || action === 'disabled') return
     if (action === 'update' && chain) {
@@ -153,7 +158,7 @@ export function EditPanel({
         </>
       }
     >
-      <Text fw={700}>{repertoire.name}</Text>
+      <RepertoireName name={repertoire.name} onSave={renameHandle} />
       <Text c="dimmed" size="sm">
         Start {repertoire.startSans.join(' ')} · {repertoire.color}
       </Text>

@@ -43,7 +43,13 @@ export function EditScreen({
 }: IProps) {
   const { chains, setChains, loading } = useChains(repertoire.id)
   const [openedAt] = useState(() => Date.now())
-  const illegalSan = firstIllegalSan([...repertoire.startSans, ...initialSans])
+  const [current, setCurrent] = useState(repertoire)
+  const illegalSan = firstIllegalSan([...current.startSans, ...initialSans])
+
+  function saveHandle(next: RepertoireMeta, nextCards: Record<string, SrsCard>) {
+    setCurrent(next)
+    onSave(next, nextCards)
+  }
 
   if (illegalSan) {
     return <EditErrorScreen san={illegalSan} />
@@ -59,12 +65,12 @@ export function EditScreen({
 
   return (
     <EditSession
-      repertoire={repertoire}
+      repertoire={current}
       cards={cards}
       chains={chains}
       setChains={setChains}
       initialChain={chainFromInitial(chains, initialSans) ?? pickEditChain(chains, cards, openedAt)}
-      onSave={onSave}
+      onSave={saveHandle}
     />
   )
 }

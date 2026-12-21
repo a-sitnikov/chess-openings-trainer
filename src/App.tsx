@@ -96,8 +96,12 @@ export default function App() {
     if (page.id === id) setLocation('/')
   }
 
-  function editSaveHandle(_repertoire: RepertoireMeta, nextCards: Record<string, SrsCard>) {
+  function editSaveHandle(nextRepertoire: RepertoireMeta, nextCards: Record<string, SrsCard>) {
     if (!routeRepertoire) return
+    void putRepertoire(nextRepertoire)
+    setRepertoires((current) =>
+      current.map((item) => (item.id === nextRepertoire.id ? nextRepertoire : item)),
+    )
     persistCards({ ...cardsByRep, [routeRepertoire.id]: nextCards })
   }
 

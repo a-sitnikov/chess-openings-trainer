@@ -144,6 +144,38 @@
   pointer-events: none;
 }
 
+.repertoire-name-row {
+  --repertoire-name-height: calc(2.25rem * var(--mantine-scale));
+  display: flex;
+  align-items: center;
+  min-height: var(--repertoire-name-height);
+}
+
+.repertoire-name {
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+}
+
+.repertoire-name-text {
+  line-height: var(--repertoire-name-height);
+}
+
+.repertoire-name-input {
+  flex: 1;
+}
+
+.repertoire-name-input .mantine-Input-input {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 700;
+}
+
+.repertoire-name-apply,
+.repertoire-name-reset {
+  --ai-size: var(--repertoire-name-height);
+}
+
 .side-panel {
   display: flex;
   flex-direction: column;

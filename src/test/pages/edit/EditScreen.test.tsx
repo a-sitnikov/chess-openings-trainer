@@ -151,6 +151,107 @@ describe('EditScreen', () => {
     expect(name.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('turns the repertoire name into an input with an apply button', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
+
+    await renderEdit(repertoire)
+    await user.click(screen.getByRole('button', { name: "Queen's Gambit" }))
+
+    const apply = screen.getByRole('button', { name: 'Apply' })
+    const reset = screen.getByRole('button', { name: 'Reset name' })
+
+    expect(screen.getByLabelText('Name')).toHaveValue("Queen's Gambit")
+    expect(apply).toHaveTextContent('✓')
+    expect(apply.compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole('button', { name: "Queen's Gambit" })).not.toBeInTheDocument()
+  })
+
+  it('resets the name editor when clicking outside without a name change', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const onSave = vi.fn()
+    await persistDeck(repertoire)
+
+    await renderEdit(repertoire, { onSave })
+    await user.click(screen.getByRole('button', { name: "Queen's Gambit" }))
+    await user.click(screen.getByText('Start d4 d5 c4 · white'))
+
+    expect(screen.getByRole('button', { name: "Queen's Gambit" })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('keeps the name editor open when clicking outside after the name changes', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const onSave = vi.fn()
+    await persistDeck(repertoire)
+
+    await renderEdit(repertoire, { onSave })
+    await user.click(screen.getByRole('button', { name: "Queen's Gambit" }))
+    await user.clear(screen.getByLabelText('Name'))
+    await user.type(screen.getByLabelText('Name'), 'Slav Defense')
+    await user.click(screen.getByText('Start d4 d5 c4 · white'))
+
+    expect(screen.getByLabelText('Name')).toHaveValue('Slav Defense')
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('resets the edited name from the reset button', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const onSave = vi.fn()
+    await persistDeck(repertoire)
+
+    await renderEdit(repertoire, { onSave })
+    await user.click(screen.getByRole('button', { name: "Queen's Gambit" }))
+    await user.clear(screen.getByLabelText('Name'))
+    await user.type(screen.getByLabelText('Name'), 'Slav Defense')
+    await user.click(screen.getByRole('button', { name: 'Reset name' }))
+
+    expect(screen.getByRole('button', { name: "Queen's Gambit" })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('applies a new repertoire name from the input', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const onSave = vi.fn()
+    await persistDeck(repertoire)
+
+    await renderEdit(repertoire, { onSave })
+    await user.click(screen.getByRole('button', { name: "Queen's Gambit" }))
+    await user.clear(screen.getByLabelText('Name'))
+    await user.type(screen.getByLabelText('Name'), 'Slav Defense')
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(await screen.findByRole('button', { name: 'Slav Defense' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+    expect(onSave).toHaveBeenCalledWith(
+      { ...repertoire, name: 'Slav Defense' },
+      {},
+    )
+  })
+
+  it('keeps the name input open when Apply is clicked with an empty name', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const onSave = vi.fn()
+    await persistDeck(repertoire)
+
+    await renderEdit(repertoire, { onSave })
+    await user.click(screen.getByRole('button', { name: "Queen's Gambit" }))
+    await user.clear(screen.getByLabelText('Name'))
+    await user.click(screen.getByRole('button', { name: 'Apply' }))
+
+    expect(await screen.findByText('Name is required')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
   it('shows Best moves as a bold title', async () => {
     const repertoire = whiteRepertoire()
     await persistDeck(repertoire)
