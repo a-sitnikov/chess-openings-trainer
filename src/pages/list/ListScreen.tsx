@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Stack } from '@mantine/core'
-import type { PageScreen } from 'src/utils/nav/routes'
+import { useLocation } from 'wouter'
+import { pagePath, type PageScreen } from 'src/utils/nav/routes'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
 import type { SrsCard } from 'src/utils/srs/schedule'
 import { DeleteModal } from './DeleteModal'
+import { EmptyList } from './EmptyList'
 import { RepertoireCard } from './RepertoireCard'
 
 interface IProps {
@@ -14,12 +16,21 @@ interface IProps {
 }
 
 export function ListScreen(props: IProps) {
+  const [, setLocation] = useLocation()
   const [pendingDelete, setPendingDelete] = useState<RepertoireMeta | null>(null)
 
   function confirmDeleteHandle() {
     if (!pendingDelete) return
     props.onDelete(pendingDelete.id)
     setPendingDelete(null)
+  }
+
+  function createHandle() {
+    setLocation(pagePath('create'))
+  }
+
+  if (props.repertoires.length === 0) {
+    return <EmptyList onCreate={createHandle} />
   }
 
   return (

@@ -11,6 +11,40 @@ afterEach(() => {
 })
 
 describe('ListScreen', () => {
+  it('shows a centered empty state with create and import when there are no repertoires', () => {
+    renderUi(
+      <ListScreen
+        repertoires={[]}
+        cardsByRep={{}}
+        onOpen={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('You have no openings in repertoire')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Import' })).toHaveAttribute('href', '/settings')
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
+  it('opens create from the empty list Create button', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState({}, '', '/')
+
+    renderUi(
+      <ListScreen
+        repertoires={[]}
+        cardsByRep={{}}
+        onOpen={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Create' }))
+
+    expect(window.location.pathname).toBe('/create')
+  })
+
   it('shows repertoire name, color, and start moves', async () => {
     const user = userEvent.setup()
     const repertoire = createRepertoire({

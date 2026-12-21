@@ -70,6 +70,10 @@
   min-width: 7.5rem;
 }
 
+.list-empty {
+  min-height: calc(100dvh - 60px - 2 * var(--mantine-spacing-md));
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(280px, 560px) minmax(280px, 1fr);
