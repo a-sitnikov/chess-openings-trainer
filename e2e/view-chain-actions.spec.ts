@@ -3,8 +3,14 @@ import { playBoardMove } from './board'
 
 async function createSavedLine(page: Page) {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: 'Create repertoire' })).toBeVisible()
-  await page.getByRole('button', { name: 'Create repertoire' }).click()
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Create' })).toBeVisible()
+  await page.getByRole('banner').getByRole('link', { name: 'Create' }).click()
+  await expect(page).toHaveURL(/\/create/)
+  await playBoardMove(page, 'd2', 'd4')
+  await playBoardMove(page, 'd7', 'd5')
+  await playBoardMove(page, 'c2', 'c4')
+  await page.getByLabel('Name').fill("Queen's Gambit")
+  await page.getByRole('button', { name: 'Save' }).click()
   await expect(page).toHaveURL(/\/edit\//)
   await playBoardMove(page, 'e7', 'e6')
   await playBoardMove(page, 'b1', 'c3')
@@ -15,7 +21,8 @@ async function createSavedLine(page: Page) {
 test('opens the editor from a view chain and deletes it from the hover menu', async ({ page }) => {
   await createSavedLine(page)
 
-  await page.getByRole('banner').getByRole('link', { name: 'View' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Repertoires' }).click()
+  await page.getByRole('button', { name: 'View' }).click()
   await expect(page.getByText("Queen's Gambit · 1 chains")).toBeVisible()
 
   const card = page.locator('.view-position-card').first()
@@ -71,7 +78,8 @@ test('opens the editor from a view chain and deletes it from the hover menu', as
   await expect(page).toHaveURL(/\/edit\/.+\?line=e6-Nc3/)
   await expect(page.getByText('Nc3', { exact: true })).toBeVisible()
 
-  await page.getByRole('banner').getByRole('link', { name: 'View' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Repertoires' }).click()
+  await page.getByRole('button', { name: 'View' }).click()
   await card.hover()
   await menuButton.click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
@@ -82,7 +90,8 @@ test('opens the editor from a view chain and deletes it from the hover menu', as
 test('uses a light hover button in the light theme', async ({ page }) => {
   await createSavedLine(page)
 
-  await page.getByRole('banner').getByRole('link', { name: 'View' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Repertoires' }).click()
+  await page.getByRole('button', { name: 'View' }).click()
   await expect(page.getByText("Queen's Gambit · 1 chains")).toBeVisible()
   await page.getByRole('button', { name: 'Toggle color scheme' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', 'light')

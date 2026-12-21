@@ -1,6 +1,6 @@
 import { normalizeSanCase } from '../chess/position'
 
-export type PageScreen = 'list' | 'edit' | 'view' | 'train'
+export type PageScreen = 'list' | 'create' | 'edit' | 'view' | 'train'
 
 export const APP_NAME = 'Chess Openings Trainer'
 
@@ -8,6 +8,7 @@ const PAGE_SCREENS = new Set<PageScreen>(['edit', 'view', 'train'])
 
 const PAGE_TITLES: Record<PageScreen, string> = {
   list: 'Repertoires',
+  create: 'Create',
   edit: 'Edit',
   view: 'View',
   train: 'Train',
@@ -22,7 +23,9 @@ export function navTitle(): string {
 }
 
 export function pagePath(screen: PageScreen, id?: string, sans: string[] = []): string {
-  if (screen === 'list' || !id) return '/'
+  if (screen === 'list') return '/'
+  if (screen === 'create') return '/create'
+  if (!id) return '/'
   const path = `/${screen}/${id}`
   if (screen !== 'edit' || sans.length === 0) return path
   return `${path}?line=${encodeURIComponent(sans.map(encodeLineSan).join('-'))}`
@@ -36,8 +39,11 @@ function encodeLineSan(san: string): string {
 
 export function parsePagePath(path: string): { screen: PageScreen; id: string | null } {
   const parts = path.split('?')[0]?.split('/').filter(Boolean) ?? []
-  if (parts.length === 2 && parts[1] && (parts[0] === 'create' || PAGE_SCREENS.has(parts[0] as PageScreen))) {
-    return { screen: parts[0] === 'create' ? 'edit' : (parts[0] as PageScreen), id: parts[1] }
+  if (parts.length === 1 && parts[0] === 'create') {
+    return { screen: 'create', id: null }
+  }
+  if (parts.length === 2 && parts[1] && PAGE_SCREENS.has(parts[0] as PageScreen)) {
+    return { screen: parts[0] as PageScreen, id: parts[1] }
   }
   return { screen: 'list', id: null }
 }

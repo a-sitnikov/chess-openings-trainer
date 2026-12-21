@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button, Card, Group, Text } from '@mantine/core'
+import { SansLine } from 'src/ui/SansLine'
 import type { PageScreen } from 'src/utils/nav/routes'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
 import type { SrsCard } from 'src/utils/srs/schedule'
@@ -24,9 +25,12 @@ export function RepertoireCard({
     <Card withBorder padding="md">
       <Group justify="space-between" align="center" wrap="wrap">
         <div>
-          <Text fw={700}>{repertoire.name}</Text>
+          <Text fw={700}>
+            {repertoire.name}, {repertoire.color}
+          </Text>
+          <SansLine className="sans-line-sm" sans={repertoire.startSans} />
           <Text c="dimmed" size="sm">
-            {repertoire.color} · due {cardList.filter((card) => card.dueAt <= now).length} · new{' '}
+            due {cardList.filter((card) => card.dueAt <= now).length} · new{' '}
             {cardList.filter((card) => card.rank === 0).length}
           </Text>
         </div>
@@ -37,7 +41,9 @@ export function RepertoireCard({
           <Button variant="default" onClick={() => onOpen(repertoire.id, 'view')}>
             View
           </Button>
-          <Button onClick={() => onOpen(repertoire.id, 'train')}>Train</Button>
+          <Button className="list-train" onClick={() => onOpen(repertoire.id, 'train')}>
+            Train
+          </Button>
           <Button color="red" onClick={() => onDelete(repertoire)}>
             Delete
           </Button>

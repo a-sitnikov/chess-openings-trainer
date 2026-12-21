@@ -9,12 +9,13 @@ import { useDisclosure } from '@mantine/hooks'
 import { Redirect, useLocation, useSearch } from 'wouter'
 import { NavLinks, TopNav } from './ui/TopNav'
 import { pagePath, pageTitle, parseEditLine, parsePagePath, type PageScreen } from './utils/nav/routes'
+import { CreateScreen } from './pages/create/CreateScreen'
 import { EditScreen } from './pages/edit/EditScreen'
 import { ListScreen } from './pages/list/ListScreen'
 import { TrainScreen } from './pages/train/TrainScreen'
 import { ViewScreen } from './pages/view/ViewScreen'
 import { createRepertoire } from './utils/repertoire/chains'
-import type { RepertoireMeta } from './utils/repertoire/types'
+import type { CreateRepertoireInput, RepertoireMeta } from './utils/repertoire/types'
 import type { SrsCard } from './utils/srs/schedule'
 import {
   deleteRepertoire,
@@ -29,14 +30,6 @@ import {
 
 type Screen = PageScreen
 
-function parseStart(text: string): string[] {
-  return text
-    .replace(/\d+\./g, ' ')
-    .split(/\s+/)
-    .map((part) => part.trim())
-    .filter(Boolean)
-}
-
 export default function App() {
   const [ready, setReady] = useState(false)
   const [repertoires, setRepertoires] = useState<RepertoireMeta[]>([])
@@ -49,9 +42,6 @@ export default function App() {
   })
   const [location, setLocation] = useLocation()
   const search = useSearch()
-  const [name, setName] = useState("Queen's Gambit")
-  const [color, setColor] = useState<'white' | 'black'>('white')
-  const [startText, setStartText] = useState('d4 d5 c4')
   const [navOpened, { toggle: toggleNav, close: closeNav }] = useDisclosure()
 
   const page = parsePagePath(location)
@@ -59,7 +49,6 @@ export default function App() {
   const routeRepertoire = page.id
     ? (repertoires.find((item) => item.id === page.id) ?? null)
     : null
-  const active = routeRepertoire ?? repertoires[0] ?? null
 
   useEffect(() => {
     document.title = pageTitle(screen)
@@ -90,15 +79,11 @@ export default function App() {
     setLocation(pagePath(next, id))
   }
 
-  function createNew() {
-    const repertoire = createRepertoire({
-      name,
-      color,
-      startSans: parseStart(startText),
-    })
+  function createSaveHandle(input: CreateRepertoireInput) {
+    const repertoire = createRepertoire(input)
     void putRepertoire(repertoire)
     setRepertoires([repertoire, ...repertoires])
-    open(repertoire.id, 'edit')
+    setLocation(pagePath('edit', repertoire.id))
   }
 
   function deleteHandle(id: string) {
@@ -152,7 +137,6 @@ export default function App() {
         <Container size={1280} h="100%" px="md">
           <TopNav
             screen={screen}
-            repertoireId={page.id ?? active?.id ?? null}
             navOpened={navOpened}
             onToggleNav={toggleNav}
           />
@@ -161,7 +145,6 @@ export default function App() {
       <AppShell.Navbar p="md">
         <NavLinks
           screen={screen}
-          repertoireId={page.id ?? active?.id ?? null}
           onNavigate={closeNav}
         />
       </AppShell.Navbar>
@@ -177,25 +160,16 @@ export default function App() {
 
         {ready && page.id && !routeRepertoire && <Redirect to="/" />}
 
-        {ready && location.startsWith('/create/') && page.id && routeRepertoire && (
-          <Redirect to={pagePath('edit', page.id)} />
-        )}
-
         {ready && screen === 'list' && location === '/' && (
           <ListScreen
             repertoires={repertoires}
             cardsByRep={cardsByRep}
-            name={name}
-            color={color}
-            startText={startText}
-            onName={setName}
-            onColor={setColor}
-            onStart={setStartText}
-            onCreate={createNew}
             onOpen={open}
             onDelete={deleteHandle}
           />
         )}
+
+        {ready && screen === 'create' && <CreateScreen onSave={createSaveHandle} />}
 
         {ready && routeRepertoire && screen === 'view' && (
           <ViewScreen

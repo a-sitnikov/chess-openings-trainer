@@ -23,6 +23,10 @@ vi.mock('../utils/explorer/lichess', () => ({
   fetchMostPlayed: async () => [],
 }))
 
+vi.mock('../utils/explorer/openingName', () => ({
+  fetchOpeningName: async () => null,
+}))
+
 afterEach(() => {
   cleanup()
 })
@@ -38,7 +42,7 @@ describe('App page titles', () => {
     renderUi(<App />)
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Create repertoire' })).toBeInTheDocument()
+      expect(screen.getAllByRole('link', { name: 'Create' })[0]).toBeInTheDocument()
     })
 
     expect(document.title).toBe('Repertoires - Chess Openings Trainer')
@@ -55,25 +59,52 @@ describe('App page titles', () => {
     window.history.replaceState({}, '', `/edit/${repertoire.id}`)
     const edit = renderUi(<App />)
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Edit' })[0]).toHaveAttribute('aria-current', 'page')
+      expect(screen.getAllByRole('link', { name: 'Repertoires' })[0]).not.toHaveAttribute('aria-current', 'page')
     })
     expect(document.title).toBe('Edit - Chess Openings Trainer')
+    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
     edit.unmount()
 
     window.history.replaceState({}, '', `/view/${repertoire.id}`)
     const view = renderUi(<App />)
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'View' })[0]).toHaveAttribute('aria-current', 'page')
+      expect(screen.getAllByRole('link', { name: 'Repertoires' })[0]).not.toHaveAttribute('aria-current', 'page')
     })
+    expect(screen.queryByRole('link', { name: 'View' })).not.toBeInTheDocument()
     expect(document.title).toBe('View - Chess Openings Trainer')
     view.unmount()
 
     window.history.replaceState({}, '', `/train/${repertoire.id}`)
     renderUi(<App />)
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Train' })[0]).toHaveAttribute('aria-current', 'page')
+      expect(document.title).toBe('Train - Chess Openings Trainer')
     })
-    expect(document.title).toBe('Train - Chess Openings Trainer')
+    expect(screen.queryAllByRole('link', { name: 'Train' })).toHaveLength(0)
+  })
+
+  it('opens the create page from the list and goes to edit after save', async () => {
+    const user = userEvent.setup()
+    renderUi(<App />)
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('link', { name: 'Create' })[0]).toBeInTheDocument()
+    })
+
+    await user.click(screen.getAllByRole('link', { name: 'Create' })[0]!)
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/create')
+    })
+    expect(document.title).toBe('Create - Chess Openings Trainer')
+    expect(screen.getByLabelText('Name')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Name'), "Queen's Gambit")
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(window.location.pathname).toMatch(/^\/edit\//)
+    })
+    expect(document.title).toBe('Edit - Chess Openings Trainer')
+    expect(await screen.findByText("Queen's Gambit")).toBeInTheDocument()
   })
 
   it('opens edit on the current train chain at its last move', async () => {

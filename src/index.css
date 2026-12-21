@@ -18,6 +18,15 @@
   font-display: swap;
 }
 
+.nav-logo {
+  color: inherit;
+  text-decoration: none;
+}
+
+.list-train {
+  min-width: 7.5rem;
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(280px, 560px) minmax(280px, 1fr);

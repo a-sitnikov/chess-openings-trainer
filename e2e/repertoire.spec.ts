@@ -3,8 +3,15 @@ import { playBoardMove } from './board'
 
 async function createDefaultRepertoire(page: Page) {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: 'Create repertoire' })).toBeVisible()
-  await page.getByRole('button', { name: 'Create repertoire' }).click()
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Create' })).toBeVisible()
+  await page.getByRole('banner').getByRole('link', { name: 'Create' }).click()
+  await expect(page).toHaveURL(/\/create/)
+  await expect(page.locator('.board-wrap:not(.mini) .cg-wrap')).toBeVisible()
+  await playBoardMove(page, 'd2', 'd4')
+  await playBoardMove(page, 'd7', 'd5')
+  await playBoardMove(page, 'c2', 'c4')
+  await page.getByLabel('Name').fill("Queen's Gambit")
+  await page.getByRole('button', { name: 'Save' }).click()
   await expect(page).toHaveURL(/\/edit\//)
   await expect(page.locator('.board-wrap:not(.mini) .cg-wrap')).toBeVisible()
 }
@@ -13,10 +20,10 @@ test('creates a repertoire and keeps it after reload', async ({ page }) => {
   await createDefaultRepertoire(page)
 
   await page.getByRole('banner').getByRole('link', { name: 'Repertoires' }).click()
-  await expect(page.getByText("Queen's Gambit")).toBeVisible()
+  await expect(page.getByText("Queen's Gambit, white")).toBeVisible()
 
   await page.reload()
-  await expect(page.getByText("Queen's Gambit")).toBeVisible()
+  await expect(page.getByText("Queen's Gambit, white")).toBeVisible()
 })
 
 test('plays a move on the real board and saves the line', async ({ page }) => {
@@ -40,7 +47,8 @@ test('trains a saved line on the real board', async ({ page }) => {
   await page.getByRole('button', { name: 'Create new' }).click()
   await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
 
-  await page.getByRole('banner').getByRole('link', { name: 'Train' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Repertoires' }).click()
+  await page.getByRole('button', { name: 'Train' }).click()
   await expect(page.getByText('Your move')).toBeVisible()
 
   await playBoardMove(page, 'e7', 'e6')

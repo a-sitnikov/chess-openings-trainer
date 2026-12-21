@@ -17,6 +17,7 @@
   "dependencies": {
     "@lichess-org/chessground": "^10.5.0",
     "@mantine/core": "^9.9.1",
+    "@mantine/form": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
     "chess.js": "^1.4.0",
     "clsx": "^2.1.1",

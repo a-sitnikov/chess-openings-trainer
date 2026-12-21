@@ -9,30 +9,40 @@ afterEach(() => {
 
 describe('TopNav', () => {
   it('shows the app header with URL links for each page', () => {
-    renderUi(<TopNav screen="list" repertoireId="rep-1" />)
+    renderUi(<TopNav screen="list" />)
 
     expect(screen.getByRole('heading', { name: 'Chess Openings Trainer' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Chess Openings Trainer' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Repertoires' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Repertoires' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.queryByRole('link', { name: 'Create' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/edit/rep-1')
-    expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('href', '/view/rep-1')
-    expect(screen.getByRole('link', { name: 'Train' })).toHaveAttribute('href', '/train/rep-1')
+    expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/create')
+    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'View' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Train' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Train' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Toggle color scheme' })).toBeInTheDocument()
   })
 
-  it('disables repertoire screens until a repertoire can be opened', () => {
-    renderUi(<TopNav screen="list" repertoireId={null} />)
+  it('keeps Create available without a Train nav item', () => {
+    renderUi(<TopNav screen="list" />)
 
-    expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'View' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Train' })).toBeDisabled()
+    expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/create')
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Train' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Train' })).not.toBeInTheDocument()
+  })
+
+  it('marks Create as the current page on the create screen', () => {
+    renderUi(<TopNav screen="create" />)
+
+    expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('keeps the app name in the nav heading on other pages', () => {
-    renderUi(<TopNav screen="edit" repertoireId="rep-1" />)
+    renderUi(<TopNav screen="edit" />)
 
     expect(screen.getByRole('heading', { name: 'Chess Openings Trainer' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Chess Openings Trainer' })).toHaveAttribute('href', '/')
   })
 })

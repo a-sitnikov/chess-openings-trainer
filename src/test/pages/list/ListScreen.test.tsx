@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 describe('ListScreen', () => {
-  it('asks for confirmation before deleting a repertoire', async () => {
+  it('shows repertoire name, color, and start moves', async () => {
     const user = userEvent.setup()
     const repertoire = createRepertoire({
       name: "Queen's Gambit",
@@ -24,24 +24,24 @@ describe('ListScreen', () => {
       <ListScreen
         repertoires={[repertoire]}
         cardsByRep={{}}
-        name=""
-        color="white"
-        startText=""
-        onName={vi.fn()}
-        onColor={vi.fn()}
-        onStart={vi.fn()}
-        onCreate={vi.fn()}
         onOpen={vi.fn()}
         onDelete={onDelete}
       />,
     )
 
     expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Create repertoire' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Create repertoire' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Color' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Start moves')).not.toBeInTheDocument()
+    expect(screen.getByText("Queen's Gambit, white")).toBeInTheDocument()
+    expect(screen.getByText('d4', { selector: '.move-san' })).toBeInTheDocument()
+    expect(screen.getByText('d5', { selector: '.move-san' })).toBeInTheDocument()
+    expect(screen.getByText('c4', { selector: '.move-san' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Name')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Color' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Start moves')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Train' })).toHaveClass('list-train')
+    expect(screen.getByRole('button', { name: 'Train' }).style.getPropertyValue('--button-height')).toBe('')
+    expect(screen.getByRole('button', { name: 'Edit' }).style.getPropertyValue('--button-height')).toBe('')
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
     expect(screen.queryByText(/N=/)).not.toBeInTheDocument()
 

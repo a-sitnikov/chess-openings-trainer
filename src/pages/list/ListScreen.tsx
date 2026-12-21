@@ -1,12 +1,5 @@
 import { useState } from 'react'
-import {
-  Button,
-  Group,
-  Paper,
-  Select,
-  Stack,
-  TextInput,
-} from '@mantine/core'
+import { Stack } from '@mantine/core'
 import type { PageScreen } from 'src/utils/nav/routes'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
 import type { SrsCard } from 'src/utils/srs/schedule'
@@ -16,23 +9,12 @@ import { RepertoireCard } from './RepertoireCard'
 interface IProps {
   repertoires: RepertoireMeta[]
   cardsByRep: Record<string, Record<string, SrsCard>>
-  name: string
-  color: 'white' | 'black'
-  startText: string
-  onName: (value: string) => void
-  onColor: (value: 'white' | 'black') => void
-  onStart: (value: string) => void
-  onCreate: () => void
   onOpen: (id: string, screen: PageScreen) => void
   onDelete: (id: string) => void
 }
 
 export function ListScreen(props: IProps) {
   const [pendingDelete, setPendingDelete] = useState<RepertoireMeta | null>(null)
-
-  function colorHandle(value: string | null) {
-    if (value === 'white' || value === 'black') props.onColor(value)
-  }
 
   function confirmDeleteHandle() {
     if (!pendingDelete) return
@@ -41,43 +23,16 @@ export function ListScreen(props: IProps) {
   }
 
   return (
-    <Stack>
-      <Paper p="md" withBorder>
-        <Group align="flex-end" wrap="wrap">
-          <TextInput
-            label="Name"
-            value={props.name}
-            onChange={(event) => props.onName(event.currentTarget.value)}
-          />
-          <Select
-            label="Color"
-            value={props.color}
-            onChange={colorHandle}
-            data={[
-              { value: 'white', label: 'White' },
-              { value: 'black', label: 'Black' },
-            ]}
-            allowDeselect={false}
-          />
-          <TextInput
-            label="Start moves"
-            value={props.startText}
-            onChange={(event) => props.onStart(event.currentTarget.value)}
-          />
-          <Button onClick={props.onCreate}>Create repertoire</Button>
-        </Group>
-      </Paper>
-      <Stack gap="sm">
-        {props.repertoires.map((repertoire) => (
-          <RepertoireCard
-            key={repertoire.id}
-            repertoire={repertoire}
-            cards={props.cardsByRep[repertoire.id] ?? {}}
-            onOpen={props.onOpen}
-            onDelete={setPendingDelete}
-          />
-        ))}
-      </Stack>
+    <Stack gap="sm">
+      {props.repertoires.map((repertoire) => (
+        <RepertoireCard
+          key={repertoire.id}
+          repertoire={repertoire}
+          cards={props.cardsByRep[repertoire.id] ?? {}}
+          onOpen={props.onOpen}
+          onDelete={setPendingDelete}
+        />
+      ))}
       <DeleteModal
         repertoire={pendingDelete}
         onClose={() => setPendingDelete(null)}
