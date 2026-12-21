@@ -21,7 +21,7 @@ async function createSavedLine(page: Page) {
 test('opens the editor from a view chain and deletes it from the hover menu', async ({ page }) => {
   await createSavedLine(page)
 
-  await page.getByRole('banner').getByRole('link', { name: 'Repertoires' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
   await page.getByRole('button', { name: 'View' }).click()
   await expect(page.getByText("Queen's Gambit · 1 chains")).toBeVisible()
 
@@ -78,7 +78,7 @@ test('opens the editor from a view chain and deletes it from the hover menu', as
   await expect(page).toHaveURL(/\/edit\/.+\?line=e6-Nc3/)
   await expect(page.getByText('Nc3', { exact: true })).toBeVisible()
 
-  await page.getByRole('banner').getByRole('link', { name: 'Repertoires' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
   await page.getByRole('button', { name: 'View' }).click()
   await card.hover()
   await menuButton.click()
@@ -90,7 +90,7 @@ test('opens the editor from a view chain and deletes it from the hover menu', as
 test('uses a light hover button in the light theme', async ({ page }) => {
   await createSavedLine(page)
 
-  await page.getByRole('banner').getByRole('link', { name: 'Repertoires' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
   await page.getByRole('button', { name: 'View' }).click()
   await expect(page.getByText("Queen's Gambit · 1 chains")).toBeVisible()
   await page.getByRole('button', { name: 'Toggle color scheme' }).click()

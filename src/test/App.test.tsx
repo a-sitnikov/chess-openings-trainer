@@ -76,17 +76,19 @@ describe('App page titles', () => {
     window.history.replaceState({}, '', `/edit/${repertoire.id}`)
     const edit = renderUi(<App />)
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Repertoires' })[0]).not.toHaveAttribute('aria-current', 'page')
+      expect(screen.getAllByRole('link', { name: 'Create' })[0]).not.toHaveAttribute('aria-current', 'page')
     })
     expect(document.title).toBe('Edit - Chess Openings Trainer')
+    expect(screen.queryByRole('link', { name: 'Repertoires' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
     edit.unmount()
 
     window.history.replaceState({}, '', `/view/${repertoire.id}`)
     const view = renderUi(<App />)
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Repertoires' })[0]).not.toHaveAttribute('aria-current', 'page')
+      expect(screen.getAllByRole('link', { name: 'Create' })[0]).not.toHaveAttribute('aria-current', 'page')
     })
+    expect(screen.queryByRole('link', { name: 'Repertoires' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'View' })).not.toBeInTheDocument()
     expect(document.title).toBe('View - Chess Openings Trainer')
     view.unmount()
@@ -212,7 +214,7 @@ describe('App page titles', () => {
 
     expect(await screen.findByRole('button', { name: 'Slav Defense' })).toBeInTheDocument()
 
-    await user.click(screen.getAllByRole('link', { name: 'Repertoires' })[0]!)
+    await user.click(screen.getByRole('link', { name: 'Chess Openings Trainer' }))
     expect(await screen.findByText('Slav Defense, white')).toBeInTheDocument()
     expect(screen.queryByText("Queen's Gambit, white")).not.toBeInTheDocument()
     expect((await listRepertoires())[0]?.name).toBe('Slav Defense')

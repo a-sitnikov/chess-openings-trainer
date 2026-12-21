@@ -19,7 +19,7 @@ async function createDefaultRepertoire(page: Page) {
 test('creates a repertoire and keeps it after reload', async ({ page }) => {
   await createDefaultRepertoire(page)
 
-  await page.getByRole('banner').getByRole('link', { name: 'Repertoires' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
   await expect(page.getByText("Queen's Gambit, white")).toBeVisible()
 
   await page.reload()
@@ -62,7 +62,7 @@ test('trains a saved line on the real board', async ({ page }) => {
   await page.getByRole('button', { name: 'Create new' }).click()
   await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
 
-  await page.getByRole('banner').getByRole('link', { name: 'Repertoires' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
   await page.getByRole('button', { name: 'Train' }).click()
   await expect(page.getByText('Your move')).toBeVisible()
 

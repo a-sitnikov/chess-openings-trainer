@@ -18,8 +18,7 @@ describe('TopNav', () => {
       'src',
       '/logo.svg',
     )
-    expect(screen.getByRole('link', { name: 'Repertoires' })).toHaveAttribute('href', '/')
-    expect(screen.getByRole('link', { name: 'Repertoires' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('link', { name: 'Repertoires' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/create')
     expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
     for (const link of screen.getAllByRole('link', { name: 'Open settings' })) {

@@ -4,7 +4,6 @@ import { navTitle, pagePath, type PageScreen } from '../utils/nav/routes'
 import { ColorSchemeToggle } from './ColorSchemeToggle'
 
 const LINKS: Array<{ screen: PageScreen; label: string }> = [
-  { screen: 'list', label: 'Repertoires' },
   { screen: 'create', label: 'Create' },
 ]
 
