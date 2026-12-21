@@ -6,6 +6,7 @@ describe('page routes', () => {
     expect(pagePath('list')).toBe('/')
     expect(pagePath('create')).toBe('/create')
     expect(pagePath('settings')).toBe('/settings')
+    expect(pagePath('import')).toBe('/import')
     expect(pagePath('edit', 'rep-1')).toBe('/edit/rep-1')
     expect(pagePath('view', 'rep-1')).toBe('/view/rep-1')
     expect(pagePath('train', 'rep-1')).toBe('/train/rep-1')
@@ -20,6 +21,8 @@ describe('page routes', () => {
     expect(parsePagePath('/create/rep-1')).toEqual({ screen: 'list', id: null })
     expect(parsePagePath('/settings')).toEqual({ screen: 'settings', id: null })
     expect(parsePagePath('/settings/rep-1')).toEqual({ screen: 'list', id: null })
+    expect(parsePagePath('/import')).toEqual({ screen: 'import', id: null })
+    expect(parsePagePath('/import/rep-1')).toEqual({ screen: 'list', id: null })
     expect(parsePagePath('/edit/rep-1')).toEqual({ screen: 'edit', id: 'rep-1' })
     expect(parsePagePath('/view/rep-1')).toEqual({ screen: 'view', id: 'rep-1' })
     expect(parsePagePath('/train/rep-1')).toEqual({ screen: 'train', id: 'rep-1' })
@@ -61,6 +64,7 @@ describe('page routes', () => {
     expect(pageTitle('view')).toBe('View - Chess Openings Trainer')
     expect(pageTitle('train')).toBe('Train - Chess Openings Trainer')
     expect(pageTitle('settings')).toBe('Settings - Chess Openings Trainer')
+    expect(pageTitle('import')).toBe('Import - Chess Openings Trainer')
   })
 
   it('uses the app name as the nav heading', () => {

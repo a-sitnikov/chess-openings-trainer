@@ -1,6 +1,6 @@
 import { normalizeSanCase } from '../chess/position'
 
-export type PageScreen = 'list' | 'create' | 'edit' | 'view' | 'train' | 'settings'
+export type PageScreen = 'list' | 'create' | 'edit' | 'view' | 'train' | 'settings' | 'import'
 
 export const APP_NAME = 'Chess Openings Trainer'
 
@@ -13,6 +13,7 @@ const PAGE_TITLES: Record<PageScreen, string> = {
   view: 'View',
   train: 'Train',
   settings: 'Settings',
+  import: 'Import',
 }
 
 export function pageTitle(screen: PageScreen): string {
@@ -27,6 +28,7 @@ export function pagePath(screen: PageScreen, id?: string, sans: string[] = []): 
   if (screen === 'list') return '/'
   if (screen === 'create') return '/create'
   if (screen === 'settings') return '/settings'
+  if (screen === 'import') return '/import'
   if (!id) return '/'
   const path = `/${screen}/${id}`
   if (screen !== 'edit' || sans.length === 0) return path
@@ -46,6 +48,9 @@ export function parsePagePath(path: string): { screen: PageScreen; id: string | 
   }
   if (parts.length === 1 && parts[0] === 'settings') {
     return { screen: 'settings', id: null }
+  }
+  if (parts.length === 1 && parts[0] === 'import') {
+    return { screen: 'import', id: null }
   }
   if (parts.length === 2 && parts[1] && PAGE_SCREENS.has(parts[0] as PageScreen)) {
     return { screen: parts[0] as PageScreen, id: parts[1] }

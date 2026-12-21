@@ -1,5 +1,6 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { strToU8, zipSync } from 'fflate'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { createChain, createRepertoire } from '../utils/repertoire/chains'
@@ -48,12 +49,12 @@ describe('App page titles', () => {
     expect(document.title).toBe('Repertoires - Chess Openings Trainer')
   })
 
-  it('opens the settings page with placeholder export and import buttons', async () => {
+  it('opens the settings page with export and import buttons', async () => {
     window.history.replaceState({}, '', '/settings')
     renderUi(<App />)
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Import / Export' })).toBeInTheDocument()
     })
 
     expect(document.title).toBe('Settings - Chess Openings Trainer')
@@ -214,5 +215,76 @@ describe('App page titles', () => {
     expect(await screen.findByText('Slav Defense, white')).toBeInTheDocument()
     expect(screen.queryByText("Queen's Gambit, white")).not.toBeInTheDocument()
     expect((await listRepertoires())[0]?.name).toBe('Slav Defense')
+  })
+
+  it('opens the import preview from a valid zip and returns to the list after import', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const zip = zipSync({
+      'repertoire.json': strToU8(JSON.stringify({ repertoires: [repertoire], chains: [] })),
+    })
+
+    window.history.replaceState({}, '', '/settings')
+    renderUi(<App />)
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled()
+    })
+
+    await user.upload(
+      screen.getByLabelText('Import zip'),
+      new File([zip], 'data.zip', { type: 'application/zip' }),
+    )
+
+    expect(await screen.findByRole('checkbox', { name: 'Repertoire' })).toBeChecked()
+    expect(document.title).toBe('Import - Chess Openings Trainer')
+
+    await user.click(screen.getByRole('button', { name: 'Import' }))
+
+    await waitFor(() => {
+      expect(screen.getByText("Queen's Gambit, white")).toBeInTheDocument()
+    })
+    expect(window.location.pathname).toBe('/')
+  })
+
+  it('returns to settings from the import Cancel button', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const zip = zipSync({
+      'repertoire.json': strToU8(JSON.stringify({ repertoires: [repertoire], chains: [] })),
+    })
+
+    window.history.replaceState({}, '', '/settings')
+    renderUi(<App />)
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled()
+    })
+
+    await user.upload(
+      screen.getByLabelText('Import zip'),
+      new File([zip], 'data.zip', { type: 'application/zip' }),
+    )
+
+    expect(await screen.findByRole('checkbox', { name: 'Repertoire' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(await screen.findByRole('heading', { name: 'Import / Export' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/settings')
+  })
+
+  it('redirects /import to settings when there is no payload', async () => {
+    window.history.replaceState({}, '', '/import')
+    renderUi(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Import / Export' })).toBeInTheDocument()
+    })
   })
 })

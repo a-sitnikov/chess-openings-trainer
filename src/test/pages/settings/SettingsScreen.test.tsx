@@ -11,11 +11,12 @@ afterEach(() => {
 describe('SettingsScreen export', () => {
   it('opens the export modal with both datasets checked', async () => {
     const user = userEvent.setup()
-    renderUi(<SettingsScreen />)
+    renderUi(<SettingsScreen onImportReady={() => {}} />)
 
     await user.click(screen.getByRole('button', { name: 'Export' }))
 
     const dialog = screen.getByRole('dialog', { name: 'Export' })
+    expect(screen.getByRole('heading', { name: 'Import / Export' })).toBeInTheDocument()
     expect(within(dialog).getByRole('checkbox', { name: 'Repertoire' })).toBeChecked()
     expect(within(dialog).getByRole('checkbox', { name: 'Train progress' })).toBeChecked()
     expect(within(dialog).getByRole('button', { name: 'Export' })).toBeEnabled()
@@ -24,7 +25,7 @@ describe('SettingsScreen export', () => {
 
   it('disables modal export when both datasets are unchecked', async () => {
     const user = userEvent.setup()
-    renderUi(<SettingsScreen />)
+    renderUi(<SettingsScreen onImportReady={() => {}} />)
 
     await user.click(screen.getByRole('button', { name: 'Export' }))
     const dialog = screen.getByRole('dialog', { name: 'Export' })
@@ -36,11 +37,23 @@ describe('SettingsScreen export', () => {
 
   it('closes the export modal on cancel', async () => {
     const user = userEvent.setup()
-    renderUi(<SettingsScreen />)
+    renderUi(<SettingsScreen onImportReady={() => {}} />)
 
     await user.click(screen.getByRole('button', { name: 'Export' }))
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('dialog', { name: 'Export' })).not.toBeInTheDocument()
+  })
+
+  it('shows an error when the chosen zip is invalid', async () => {
+    const user = userEvent.setup()
+    renderUi(<SettingsScreen onImportReady={() => {}} />)
+
+    await user.upload(
+      screen.getByLabelText('Import zip'),
+      new File(['not a zip'], 'bad.zip', { type: 'application/zip' }),
+    )
+
+    expect(await screen.findByText('Could not import data.')).toBeInTheDocument()
   })
 })

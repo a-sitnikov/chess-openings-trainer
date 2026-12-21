@@ -11,10 +11,13 @@ import { NavLinks, TopNav } from './ui/TopNav'
 import { pagePath, pageTitle, parseEditLine, parsePagePath, type PageScreen } from './utils/nav/routes'
 import { CreateScreen } from './pages/create/CreateScreen'
 import { EditScreen } from './pages/edit/EditScreen'
+import { ImportScreen } from './pages/import/ImportScreen'
 import { ListScreen } from './pages/list/ListScreen'
 import { SettingsScreen } from './pages/settings/SettingsScreen'
 import { TrainScreen } from './pages/train/TrainScreen'
 import { ViewScreen } from './pages/view/ViewScreen'
+import { applyImport, type ImportSelection } from './utils/import/apply'
+import type { ImportPayload } from './utils/import/parse'
 import { createRepertoire } from './utils/repertoire/chains'
 import type { CreateRepertoireInput, RepertoireMeta } from './utils/repertoire/types'
 import type { SrsCard } from './utils/srs/schedule'
@@ -41,6 +44,7 @@ export default function App() {
     solves: 0,
     hints: 0,
   })
+  const [importPayload, setImportPayload] = useState<ImportPayload | null>(null)
   const [location, setLocation] = useLocation()
   const search = useSearch()
   const [navOpened, { toggle: toggleNav, close: closeNav }] = useDisclosure()
@@ -128,6 +132,26 @@ export default function App() {
     persistCards({ ...cardsByRep, [routeRepertoire.id]: next })
   }
 
+  function importReadyHandle(payload: ImportPayload) {
+    setImportPayload(payload)
+    setLocation(pagePath('import'))
+  }
+
+  async function importApplyHandle(selection: ImportSelection) {
+    if (!importPayload) return
+    await applyImport(importPayload, selection)
+    setRepertoires(await listRepertoires())
+    setCardsByRep(await loadCards())
+    setStats(await loadStats())
+    setImportPayload(null)
+    setLocation('/')
+  }
+
+  function importCancelHandle() {
+    setImportPayload(null)
+    setLocation(pagePath('settings'))
+  }
+
   return (
     <AppShell
       header={{ height: 60 }}
@@ -177,7 +201,19 @@ export default function App() {
 
         {ready && screen === 'create' && <CreateScreen onSave={createSaveHandle} />}
 
-        {ready && screen === 'settings' && <SettingsScreen />}
+        {ready && screen === 'settings' && <SettingsScreen onImportReady={importReadyHandle} />}
+
+        {ready && screen === 'import' && !importPayload && <Redirect to="/settings" />}
+
+        {ready && screen === 'import' && importPayload && (
+          <ImportScreen
+            payload={importPayload}
+            repertoires={repertoires}
+            cardsByRep={cardsByRep}
+            onImport={importApplyHandle}
+            onCancel={importCancelHandle}
+          />
+        )}
 
         {ready && routeRepertoire && screen === 'view' && (
           <ViewScreen

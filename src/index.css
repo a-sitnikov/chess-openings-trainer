@@ -292,3 +292,29 @@
     margin-top: 0;
   }
 }
+
+.import-page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 60px - 2 * var(--mantine-spacing-md));
+  min-height: 0;
+}
+
+.import-sticky-top,
+.import-sticky-bottom {
+  flex-shrink: 0;
+}
+
+.import-sticky-top {
+  padding-bottom: var(--mantine-spacing-md);
+}
+
+.import-sticky-bottom {
+  padding-top: var(--mantine-spacing-md);
+}
+
+.import-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
