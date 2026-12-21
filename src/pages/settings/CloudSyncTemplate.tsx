@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Group, Text } from '@mantine/core'
+import { Button, Group, Menu, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { isAbortError } from 'src/utils/error'
-import { runCloudSync } from 'src/utils/sync/run'
+import { exportCloudSync, importCloudSync, runCloudSync } from 'src/utils/sync/run'
 import type { CloudSyncProvider, CloudSyncSession } from 'src/utils/sync/types'
 
 interface IProps {
@@ -43,19 +43,24 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
     }
   }
 
-  async function syncHandle() {
+  async function cloudActionHandle(
+    action: (signal: AbortSignal) => Promise<void>,
+    complete: string,
+    failed: string,
+    reload: boolean,
+  ) {
     syncAbort.current?.abort()
     const controller = new AbortController()
     syncAbort.current = controller
     setBusy(true)
     setError(null)
     try {
-      await runCloudSync(provider, controller.signal)
-      await onSynced()
-      notifications.show({ message: 'Sync complete', color: 'green' })
+      await action(controller.signal)
+      if (reload) await onSynced()
+      notifications.show({ message: complete, color: 'green' })
     } catch (cause) {
       if (isAbortError(cause)) return
-      notifications.show({ message: 'Sync error', color: 'red' })
+      notifications.show({ message: failed, color: 'red' })
     } finally {
       if (syncAbort.current === controller) setBusy(false)
     }
@@ -67,9 +72,55 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
         <>
           <img className="sync-provider-icon" src={provider.iconSrc} alt="" width={32} height={32} />
           <Text>{session.account}</Text>
-          <Button onClick={() => void syncHandle()} loading={busy}>
-            Sync
-          </Button>
+          <Button.Group className="sync-action-group">
+            <Button
+              miw={96}
+              onClick={() =>
+                void cloudActionHandle(
+                  (signal) => runCloudSync(provider, signal),
+                  'Sync complete',
+                  'Sync error',
+                  true,
+                )
+              }
+              loading={busy}
+            >
+              Sync
+            </Button>
+            <Menu position="bottom-end">
+              <Menu.Target>
+                <Button aria-label="Import or export" disabled={busy} px="xs">
+                  ▾
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item
+                  onClick={() =>
+                    void cloudActionHandle(
+                      (signal) => importCloudSync(provider, signal),
+                      'Import complete',
+                      'Import error',
+                      true,
+                    )
+                  }
+                >
+                  Import
+                </Menu.Item>
+                <Menu.Item
+                  onClick={() =>
+                    void cloudActionHandle(
+                      (signal) => exportCloudSync(provider, signal),
+                      'Export complete',
+                      'Export error',
+                      false,
+                    )
+                  }
+                >
+                  Export
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </Button.Group>
         </>
       ) : (
         <Button

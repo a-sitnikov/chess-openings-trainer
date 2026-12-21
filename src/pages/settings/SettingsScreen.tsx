@@ -31,22 +31,24 @@ export function SettingsScreen({ onImportReady, onSynced }: IProps) {
   }
 
   return (
-    <Stack gap="sm">
-      <Title order={2} size="h4">Import / Export</Title>
-      <Group>
-        <Button onClick={() => setExportOpened(true)}>Export</Button>
-        <Button onClick={importHandle}>Import</Button>
-      </Group>
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".zip,application/zip"
-        aria-label="Import zip"
-        hidden
-        onChange={(event) => void fileHandle(event)}
-      />
-      {error && <Text c="red">Could not import data.</Text>}
-      <ExportModal opened={exportOpened} onClose={() => setExportOpened(false)} />
+    <Stack gap="xl">
+      <Stack gap="sm">
+        <Title order={2} size="h4">Import / Export</Title>
+        <Group>
+          <Button onClick={() => setExportOpened(true)}>Export</Button>
+          <Button onClick={importHandle}>Import</Button>
+        </Group>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".zip,application/zip"
+          aria-label="Import zip"
+          hidden
+          onChange={(event) => void fileHandle(event)}
+        />
+        {error && <Text c="red">Could not import data.</Text>}
+        <ExportModal opened={exportOpened} onClose={() => setExportOpened(false)} />
+      </Stack>
       <SyncSection onSynced={onSynced} />
     </Stack>
   )

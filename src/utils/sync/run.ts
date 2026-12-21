@@ -5,7 +5,7 @@ import type { CloudSyncProvider } from './types'
 
 export const CLOUD_SYNC_FILENAME = 'chess-opening-trainer-data.zip'
 
-export async function runCloudSync(
+export async function importCloudSync(
   provider: CloudSyncProvider,
   signal: AbortSignal,
 ): Promise<void> {
@@ -13,8 +13,22 @@ export async function runCloudSync(
   if (remote) {
     await applyImport(parseImportZip(remote), { repertoire: true, trainProgress: true })
   }
+}
+
+export async function exportCloudSync(
+  provider: CloudSyncProvider,
+  signal: AbortSignal,
+): Promise<void> {
   await provider.upload(
     await buildExportZip({ repertoire: true, trainProgress: true }),
     signal,
   )
+}
+
+export async function runCloudSync(
+  provider: CloudSyncProvider,
+  signal: AbortSignal,
+): Promise<void> {
+  await importCloudSync(provider, signal)
+  await exportCloudSync(provider, signal)
 }

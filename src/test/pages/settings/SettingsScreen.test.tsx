@@ -85,7 +85,28 @@ describe('SettingsScreen sync', () => {
 
     expect(await screen.findByText('alice')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sync' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Import or export' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Yandex' })).not.toBeInTheDocument()
+  })
+
+  it('joins Sync and the import/export dropdown in one button group', async () => {
+    await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    const group = await screen.findByRole('group')
+    expect(within(group).getByRole('button', { name: 'Sync' })).toBeEnabled()
+    expect(within(group).getByRole('button', { name: 'Import or export' })).toBeEnabled()
+  })
+
+  it('opens a dropdown with Import and Export actions', async () => {
+    const user = userEvent.setup()
+    await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Import or export' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Import' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Export' })).toBeInTheDocument()
   })
 
   it('imports the remote zip, then uploads a rewritten zip', async () => {
@@ -166,5 +187,84 @@ describe('SettingsScreen sync', () => {
 
     expect(await screen.findByText('Sync error')).toBeInTheDocument()
     expect(screen.queryByText('Sync complete')).not.toBeInTheDocument()
+  })
+
+  it('imports the remote zip without uploading', async () => {
+    const user = userEvent.setup()
+    const onSynced = vi.fn(async () => {})
+    const remote = createRepertoire({
+      name: 'Remote Openings',
+      color: 'black',
+      startSans: ['e4'],
+    })
+    const zip = zipSync({
+      'repertoire.json': strToU8(JSON.stringify({ repertoires: [remote], chains: [] })),
+    })
+    await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/resources/download')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ href: 'https://downloader.example/file.zip' }),
+        }
+      }
+      if (url === 'https://downloader.example/file.zip') {
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength),
+        }
+      }
+      throw new Error(`Unexpected fetch: ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={onSynced} />)
+    await user.click(await screen.findByRole('button', { name: 'Import or export' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Import' }))
+
+    expect(await screen.findByText('Import complete')).toBeInTheDocument()
+    expect((await listRepertoires()).map((item) => item.name)).toContain('Remote Openings')
+    expect(onSynced).toHaveBeenCalledOnce()
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/resources/upload'))).toBe(
+      false,
+    )
+  })
+
+  it('uploads the local zip without downloading', async () => {
+    const user = userEvent.setup()
+    await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.includes('/resources/upload')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ href: 'https://uploader.example/upload' }),
+        }
+      }
+      if (url === 'https://uploader.example/upload') {
+        expect(init?.method).toBe('PUT')
+        return { ok: true, status: 201 }
+      }
+      throw new Error(`Unexpected fetch: ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+    await user.click(await screen.findByRole('button', { name: 'Import or export' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Export' }))
+
+    expect(await screen.findByText('Export complete')).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/resources/download'))).toBe(
+      false,
+    )
+    expect(fetchMock.mock.calls.some(([input]) => String(input) === 'https://uploader.example/upload')).toBe(
+      true,
+    )
   })
 })

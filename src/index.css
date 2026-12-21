@@ -58,6 +58,10 @@
   display: block;
 }
 
+.sync-action-group > .mantine-Button-root:first-child {
+  border-inline-end: 1px solid color-mix(in srgb, var(--mantine-color-white) 45%, transparent);
+}
+
 [data-mantine-color-scheme='dark'] .nav-logo-mark {
   filter: invert(1);
 }
