@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Group, Menu, Text } from '@mantine/core'
+import { ActionIcon, Button, Menu, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { CloudSyncDeleteModal } from './CloudSyncDeleteModal'
 import { isAbortError } from 'src/utils/error'
 import { exportCloudSync, importCloudSync, runCloudSync } from 'src/utils/sync/run'
+import { clearCloudSyncSession } from 'src/utils/sync/session'
 import type { CloudSyncProvider, CloudSyncSession } from 'src/utils/sync/types'
 
 interface IProps {
@@ -14,6 +16,7 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
   const [session, setSession] = useState<CloudSyncSession | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [deleteOpened, setDeleteOpened] = useState(false)
   const syncAbort = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -43,6 +46,26 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
     }
   }
 
+  function openDeleteHandle() {
+    setDeleteOpened(true)
+  }
+
+  function closeDeleteHandle() {
+    setDeleteOpened(false)
+  }
+
+  async function confirmDeleteHandle() {
+    setError(null)
+    try {
+      await clearCloudSyncSession(provider.id)
+      setSession(null)
+      setDeleteOpened(false)
+    } catch (cause) {
+      if (isAbortError(cause)) return
+      setError(`Could not disconnect ${provider.name}.`)
+    }
+  }
+
   async function cloudActionHandle(
     action: (signal: AbortSignal) => Promise<void>,
     complete: string,
@@ -67,11 +90,11 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
   }
 
   return (
-    <Group gap="sm">
+    <>
       {session ? (
         <>
           <img className="sync-provider-icon" src={provider.iconSrc} alt="" width={32} height={32} />
-          <Text>{session.account}</Text>
+          <Text className="sync-provider-account">{session.account}</Text>
           <Button.Group className="sync-action-group">
             <Button
               miw={96}
@@ -121,19 +144,39 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
               </Menu.Dropdown>
             </Menu>
           </Button.Group>
+          <ActionIcon
+            color="red"
+            variant="filled"
+            size="input-sm"
+            aria-label={`Delete ${provider.name}`}
+            disabled={busy}
+            onClick={openDeleteHandle}
+          >
+            ✕
+          </ActionIcon>
+          <CloudSyncDeleteModal
+            providerName={deleteOpened ? provider.name : null}
+            onClose={closeDeleteHandle}
+            onConfirm={() => void confirmDeleteHandle()}
+          />
         </>
       ) : (
         <Button
+          className="sync-connect-button"
           variant="default"
           leftSection={
             <img className="sync-provider-icon-sm" src={provider.iconSrc} alt="" width={24} height={24} />
           }
           onClick={() => void connectHandle()}
         >
-          Yandex
+          {provider.connectLabel}
         </Button>
       )}
-      {error && <Text c="red">{error}</Text>}
-    </Group>
+      {error && (
+        <Text className="sync-provider-error" c="red">
+          {error}
+        </Text>
+      )}
+    </>
   )
 }

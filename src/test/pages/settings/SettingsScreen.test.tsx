@@ -8,7 +8,7 @@ import { renderUi } from 'src/test/render'
 import { createRepertoire } from 'src/utils/repertoire/chains'
 import { clearAppStore } from 'src/utils/storage/db'
 import { listRepertoires } from 'src/utils/storage/local'
-import { saveCloudSyncSession } from 'src/utils/sync/session'
+import { loadCloudSyncSession, saveCloudSyncSession } from 'src/utils/sync/session'
 
 beforeEach(async () => {
   await clearAppStore()
@@ -71,12 +71,19 @@ describe('SettingsScreen export', () => {
 })
 
 describe('SettingsScreen sync', () => {
-  it('shows a Sync section with a Yandex connect button', async () => {
+  it('shows a Sync section with Yandex and Google connect buttons', async () => {
     renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
 
     expect(await screen.findByRole('heading', { name: 'Sync' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Yandex' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Google' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument()
+  })
+
+  it('uses the provider connect label on the disconnected button', async () => {
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    expect(await screen.findByRole('button', { name: 'Yandex' })).toBeEnabled()
   })
 
   it('shows the connected account and Sync button', async () => {
@@ -87,6 +94,55 @@ describe('SettingsScreen sync', () => {
     expect(screen.getByRole('button', { name: 'Sync' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Import or export' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Yandex' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete Yandex Disk' })).toBeEnabled()
+  })
+
+  it('asks for confirmation before disconnecting a cloud account', async () => {
+    const user = userEvent.setup()
+    await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Yandex Disk' }))
+
+    expect(screen.getByRole('dialog', { name: 'Delete' })).toBeInTheDocument()
+    expect(screen.getByText('Disconnect Yandex Disk? The cloud file stays.')).toBeInTheDocument()
+    expect(screen.getByText('alice')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog', { name: 'Delete' })).not.toBeInTheDocument()
+    expect(screen.getByText('alice')).toBeInTheDocument()
+    expect(await loadCloudSyncSession('yandex')).toEqual({ account: 'alice', token: 'token-1' })
+  })
+
+  it('disconnects the account and keeps the cloud file', async () => {
+    const user = userEvent.setup()
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    await user.click(await screen.findByRole('button', { name: 'Delete Yandex Disk' }))
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Delete' })).getByRole('button', { name: 'Delete' }),
+    )
+
+    expect(await screen.findByRole('button', { name: 'Yandex' })).toBeEnabled()
+    expect(screen.queryByText('alice')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument()
+    expect(await loadCloudSyncSession('yandex')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('shows the connected Google account and Sync button', async () => {
+    await saveCloudSyncSession('google', { account: 'Alice', token: 'token-1' })
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    expect(await screen.findByText('Alice')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sync' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Yandex' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Google' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete Google Drive' })).toBeEnabled()
   })
 
   it('joins Sync and the import/export dropdown in one button group', async () => {

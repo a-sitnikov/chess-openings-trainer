@@ -35,8 +35,8 @@ export function SettingsScreen({ onImportReady, onSynced }: IProps) {
       <Stack gap="sm">
         <Title order={2} size="h4">Import / Export</Title>
         <Group>
-          <Button onClick={() => setExportOpened(true)}>Export</Button>
           <Button onClick={importHandle}>Import</Button>
+          <Button onClick={() => setExportOpened(true)}>Export</Button>
         </Group>
         <input
           ref={fileInput}

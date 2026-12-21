@@ -340,6 +340,40 @@ describe('App Yandex OAuth return', () => {
   })
 })
 
+describe('App Google OAuth return', () => {
+  beforeEach(async () => {
+    await clearAppStore()
+    sessionStorage.clear()
+    window.history.replaceState({}, '', '/#access_token=token-1&state=oauth-state&token_type=Bearer')
+    sessionStorage.setItem(
+      'openings-trainer:google:oauth',
+      JSON.stringify({ state: 'oauth-state' }),
+    )
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url === 'https://www.googleapis.com/oauth2/v3/userinfo') {
+          return jsonResponse({ name: 'Alice', email: 'alice@example.com' })
+        }
+        throw new Error(`Unexpected fetch: ${url}`)
+      }),
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the connected Google account after OAuth return', async () => {
+    renderUi(<App />)
+
+    expect(await screen.findByText('Alice')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sync' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Google' })).not.toBeInTheDocument()
+  })
+})
+
 function abortableYandexConnectFetch(
   input: RequestInfo | URL,
   init?: RequestInit,

@@ -51,10 +51,35 @@
   display: block;
 }
 
+.sync-provider-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: var(--mantine-spacing-sm);
+  row-gap: var(--mantine-spacing-sm);
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+}
+
 .sync-provider-icon {
   width: 32px;
   height: 32px;
   display: block;
+}
+
+.sync-provider-account {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sync-connect-button,
+.sync-provider-error {
+  grid-column: 1 / -1;
+}
+
+.sync-connect-button {
+  justify-self: start;
 }
 
 .sync-provider-icon-sm {

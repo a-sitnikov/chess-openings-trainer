@@ -6,6 +6,7 @@ export interface CloudSyncSession {
 export interface CloudSyncProvider {
   id: string
   name: string
+  connectLabel: string
   iconSrc: string
   connect: () => Promise<void>
   completeConnect: (signal: AbortSignal) => Promise<CloudSyncSession | null>
