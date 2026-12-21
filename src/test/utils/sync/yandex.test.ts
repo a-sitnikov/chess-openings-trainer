@@ -59,6 +59,36 @@ describe('yandexDiskProvider', () => {
     expect(await yandexDiskProvider.download(new AbortController().signal)).toEqual(bytes)
   })
 
+  it('downloads the Yandex file without sending a Referer', async () => {
+    await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/resources/download')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ href: 'https://downloader.example/file.zip' }),
+        }
+      }
+      if (url === 'https://downloader.example/file.zip') {
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+        }
+      }
+      throw new Error(`Unexpected fetch: ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await yandexDiskProvider.download(new AbortController().signal)
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://downloader.example/file.zip',
+      expect.objectContaining({ referrerPolicy: 'no-referrer' }),
+    )
+  })
+
   it('returns null when the remote sync file is missing', async () => {
     await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
     vi.stubGlobal(

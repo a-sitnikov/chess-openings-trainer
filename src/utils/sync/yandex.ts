@@ -103,6 +103,7 @@ async function downloadYandexFile(signal: AbortSignal): Promise<Uint8Array | nul
 
   const fileResponse = await fetch(link.href, {
     headers: { Authorization: `OAuth ${session.token}` },
+    referrerPolicy: 'no-referrer',
     signal,
   })
   if (!fileResponse.ok) throw new Error('Could not sync data.')
