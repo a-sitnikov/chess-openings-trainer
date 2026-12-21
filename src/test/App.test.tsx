@@ -48,6 +48,21 @@ describe('App page titles', () => {
     expect(document.title).toBe('Repertoires - Chess Openings Trainer')
   })
 
+  it('opens the settings page with placeholder export and import buttons', async () => {
+    window.history.replaceState({}, '', '/settings')
+    renderUi(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+    })
+
+    expect(document.title).toBe('Settings - Chess Openings Trainer')
+    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Open settings' })[0]).toHaveAttribute('href', '/settings')
+    expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled()
+  })
+
   it('sets edit, view, and train titles from the current page', async () => {
     const repertoire = createRepertoire({
       name: "Queen's Gambit",

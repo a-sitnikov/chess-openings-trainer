@@ -1,5 +1,6 @@
 import { cleanup, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderUi } from '../render'
 import { TopNav } from 'src/ui/TopNav'
 
@@ -20,6 +21,10 @@ describe('TopNav', () => {
     expect(screen.getByRole('link', { name: 'Repertoires' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Repertoires' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/create')
+    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
+    for (const link of screen.getAllByRole('link', { name: 'Open settings' })) {
+      expect(link).toHaveAttribute('href', '/settings')
+    }
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'View' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Train' })).not.toBeInTheDocument()
@@ -41,6 +46,25 @@ describe('TopNav', () => {
     renderUi(<TopNav screen="create" />)
 
     expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('keeps the settings gear available without a Settings nav item', () => {
+    renderUi(<TopNav screen="settings" />)
+
+    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
+    for (const link of screen.getAllByRole('link', { name: 'Open settings' })) {
+      expect(link).toHaveAttribute('href', '/settings')
+    }
+  })
+
+  it('closes the mobile menu when the settings gear is used', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    renderUi(<TopNav screen="list" onNavigate={onNavigate} />)
+
+    await user.click(screen.getAllByRole('link', { name: 'Open settings' })[0]!)
+
+    expect(onNavigate).toHaveBeenCalled()
   })
 
   it('keeps the app name in the nav heading on other pages', () => {

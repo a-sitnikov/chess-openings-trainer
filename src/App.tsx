@@ -12,6 +12,7 @@ import { pagePath, pageTitle, parseEditLine, parsePagePath, type PageScreen } fr
 import { CreateScreen } from './pages/create/CreateScreen'
 import { EditScreen } from './pages/edit/EditScreen'
 import { ListScreen } from './pages/list/ListScreen'
+import { SettingsScreen } from './pages/settings/SettingsScreen'
 import { TrainScreen } from './pages/train/TrainScreen'
 import { ViewScreen } from './pages/view/ViewScreen'
 import { createRepertoire } from './utils/repertoire/chains'
@@ -139,6 +140,7 @@ export default function App() {
             screen={screen}
             navOpened={navOpened}
             onToggleNav={toggleNav}
+            onNavigate={closeNav}
           />
         </Container>
       </AppShell.Header>
@@ -170,6 +172,8 @@ export default function App() {
         )}
 
         {ready && screen === 'create' && <CreateScreen onSave={createSaveHandle} />}
+
+        {ready && screen === 'settings' && <SettingsScreen />}
 
         {ready && routeRepertoire && screen === 'view' && (
           <ViewScreen
