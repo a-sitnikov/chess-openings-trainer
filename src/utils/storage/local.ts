@@ -51,6 +51,10 @@ export async function listChains(repertoireId: string): Promise<Chain[]> {
   return (await repsDb.chains.where('repertoireId').equals(repertoireId).toArray()).map(normalizeChain)
 }
 
+export async function listAllChains(): Promise<Chain[]> {
+  return (await repsDb.chains.toArray()).map(normalizeChain)
+}
+
 export async function listChainsByPrefix(repertoireId: string, sans: string[]): Promise<Chain[]> {
   const prefix = chainSans(sans)
   if (!prefix) return listChains(repertoireId)
