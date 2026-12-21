@@ -1,6 +1,7 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { strToU8, zipSync } from 'fflate'
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { createChain, createRepertoire } from '../utils/repertoire/chains'
@@ -288,3 +289,77 @@ describe('App page titles', () => {
     })
   })
 })
+
+describe('App Yandex OAuth return', () => {
+  beforeEach(async () => {
+    await clearAppStore()
+    sessionStorage.clear()
+    window.history.replaceState(
+      {},
+      '',
+      '/?code=oauth-code&state=oauth-state&cid=keep-me',
+    )
+    sessionStorage.setItem(
+      'openings-trainer:yandex:pkce',
+      JSON.stringify({ verifier: 'verifier-1', state: 'oauth-state' }),
+    )
+    vi.stubGlobal('fetch', vi.fn(abortableYandexConnectFetch))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the connected Yandex account after a Strict Mode remount', async () => {
+    renderUi(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    )
+
+    expect(await screen.findByText('Alice')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sync' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Yandex' })).not.toBeInTheDocument()
+  })
+})
+
+function abortableYandexConnectFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const signal = init?.signal
+    if (signal?.aborted) {
+      reject(abortError())
+      return
+    }
+    const timer = window.setTimeout(() => {
+      const url = String(input)
+      if (url === 'https://oauth.yandex.ru/token') {
+        resolve(jsonResponse({ access_token: 'token-1' }))
+        return
+      }
+      if (url === 'https://login.yandex.ru/info?format=json') {
+        resolve(jsonResponse({ display_name: 'Alice', login: 'alice' }))
+        return
+      }
+      reject(new Error(`Unexpected fetch: ${url}`))
+    }, 20)
+    signal?.addEventListener('abort', () => {
+      window.clearTimeout(timer)
+      reject(abortError())
+    })
+  })
+}
+
+function jsonResponse(body: unknown): Response {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => body,
+  } as Response
+}
+
+function abortError(): DOMException {
+  return new DOMException('The operation was aborted.', 'AbortError')
+}

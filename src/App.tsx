@@ -17,6 +17,7 @@ import { SettingsScreen } from './pages/settings/SettingsScreen'
 import { TrainScreen } from './pages/train/TrainScreen'
 import { ViewScreen } from './pages/view/ViewScreen'
 import { applyImport, type ImportSelection } from './utils/import/apply'
+import { completeCloudSyncConnect } from './utils/sync/providers'
 import type { ImportPayload } from './utils/import/parse'
 import { createRepertoire } from './utils/repertoire/chains'
 import type { CreateRepertoireInput, RepertoireMeta } from './utils/repertoire/types'
@@ -60,13 +61,22 @@ export default function App() {
   }, [screen])
 
   useEffect(() => {
+    const controller = new AbortController()
     void (async () => {
+      try {
+        if (await completeCloudSyncConnect(controller.signal)) {
+          setLocation(pagePath('settings'))
+        }
+      } catch {
+        // Keep the app usable if the OAuth return cannot be completed.
+      }
       setRepertoires(await listRepertoires())
       setCardsByRep(await loadCards())
       setStats(await loadStats())
       setReady(true)
     })()
-  }, [])
+    return () => controller.abort()
+  }, [setLocation])
 
   useEffect(() => {
     if (!ready) return
@@ -152,6 +162,12 @@ export default function App() {
     setLocation(pagePath('settings'))
   }
 
+  async function syncedHandle() {
+    setRepertoires(await listRepertoires())
+    setCardsByRep(await loadCards())
+    setStats(await loadStats())
+  }
+
   return (
     <AppShell
       header={{ height: 60 }}
@@ -201,7 +217,9 @@ export default function App() {
 
         {ready && screen === 'create' && <CreateScreen onSave={createSaveHandle} />}
 
-        {ready && screen === 'settings' && <SettingsScreen onImportReady={importReadyHandle} />}
+        {ready && screen === 'settings' && (
+          <SettingsScreen onImportReady={importReadyHandle} onSynced={syncedHandle} />
+        )}
 
         {ready && screen === 'import' && !importPayload && <Redirect to="/settings" />}
 

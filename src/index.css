@@ -46,6 +46,18 @@
   display: block;
 }
 
+.sync-provider-icon {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+.sync-provider-icon-sm {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
 [data-mantine-color-scheme='dark'] .nav-logo-mark {
   filter: invert(1);
 }

@@ -1,17 +1,29 @@
-import { cleanup, screen, within } from '@testing-library/react'
+import { notifications } from '@mantine/notifications'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { strToU8, zipSync } from 'fflate'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsScreen } from 'src/pages/settings/SettingsScreen'
 import { renderUi } from 'src/test/render'
+import { createRepertoire } from 'src/utils/repertoire/chains'
+import { clearAppStore } from 'src/utils/storage/db'
+import { listRepertoires } from 'src/utils/storage/local'
+import { saveCloudSyncSession } from 'src/utils/sync/session'
+
+beforeEach(async () => {
+  await clearAppStore()
+})
 
 afterEach(() => {
+  notifications.clean()
   cleanup()
+  vi.unstubAllGlobals()
 })
 
 describe('SettingsScreen export', () => {
   it('opens the export modal with both datasets checked', async () => {
     const user = userEvent.setup()
-    renderUi(<SettingsScreen onImportReady={() => {}} />)
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
 
     await user.click(screen.getByRole('button', { name: 'Export' }))
 
@@ -25,7 +37,7 @@ describe('SettingsScreen export', () => {
 
   it('disables modal export when both datasets are unchecked', async () => {
     const user = userEvent.setup()
-    renderUi(<SettingsScreen onImportReady={() => {}} />)
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
 
     await user.click(screen.getByRole('button', { name: 'Export' }))
     const dialog = screen.getByRole('dialog', { name: 'Export' })
@@ -37,7 +49,7 @@ describe('SettingsScreen export', () => {
 
   it('closes the export modal on cancel', async () => {
     const user = userEvent.setup()
-    renderUi(<SettingsScreen onImportReady={() => {}} />)
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
 
     await user.click(screen.getByRole('button', { name: 'Export' }))
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -47,7 +59,7 @@ describe('SettingsScreen export', () => {
 
   it('shows an error when the chosen zip is invalid', async () => {
     const user = userEvent.setup()
-    renderUi(<SettingsScreen onImportReady={() => {}} />)
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
 
     await user.upload(
       screen.getByLabelText('Import zip'),
@@ -55,5 +67,104 @@ describe('SettingsScreen export', () => {
     )
 
     expect(await screen.findByText('Could not import data.')).toBeInTheDocument()
+  })
+})
+
+describe('SettingsScreen sync', () => {
+  it('shows a Sync section with a Yandex connect button', async () => {
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    expect(await screen.findByRole('heading', { name: 'Sync' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Yandex' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument()
+  })
+
+  it('shows the connected account and Sync button', async () => {
+    await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    expect(await screen.findByText('alice')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sync' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Yandex' })).not.toBeInTheDocument()
+  })
+
+  it('imports the remote zip, then uploads a rewritten zip', async () => {
+    const user = userEvent.setup()
+    const onSynced = vi.fn(async () => {})
+    const remote = createRepertoire({
+      name: 'Remote Openings',
+      color: 'black',
+      startSans: ['e4'],
+    })
+    const zip = zipSync({
+      'repertoire.json': strToU8(JSON.stringify({ repertoires: [remote], chains: [] })),
+    })
+    await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.includes('/resources/download')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ href: 'https://downloader.example/file.zip' }),
+        }
+      }
+      if (url === 'https://downloader.example/file.zip') {
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength),
+        }
+      }
+      if (url.includes('/resources/upload')) {
+        expect(url).toContain('overwrite=true')
+        expect(url).toContain(encodeURIComponent('app:/chess-opening-trainer-data.zip'))
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ href: 'https://uploader.example/upload' }),
+        }
+      }
+      if (url === 'https://uploader.example/upload') {
+        expect(init?.method).toBe('PUT')
+        return { ok: true, status: 201 }
+      }
+      throw new Error(`Unexpected fetch: ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={onSynced} />)
+    await user.click(await screen.findByRole('button', { name: 'Sync' }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Sync' })).toBeEnabled()
+    })
+    expect(await screen.findByText('Sync complete')).toBeInTheDocument()
+    expect(screen.queryByText('Sync error')).not.toBeInTheDocument()
+    expect((await listRepertoires()).map((item) => item.name)).toContain('Remote Openings')
+    expect(onSynced).toHaveBeenCalledOnce()
+    expect(fetchMock.mock.calls.some(([input]) => String(input) === 'https://uploader.example/upload')).toBe(
+      true,
+    )
+  })
+
+  it('shows Sync error when sync fails', async () => {
+    const user = userEvent.setup()
+    await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: false,
+        status: 500,
+        json: async () => ({}),
+      })),
+    )
+
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+    await user.click(await screen.findByRole('button', { name: 'Sync' }))
+
+    expect(await screen.findByText('Sync error')).toBeInTheDocument()
+    expect(screen.queryByText('Sync complete')).not.toBeInTheDocument()
   })
 })

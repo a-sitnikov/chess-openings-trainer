@@ -1,13 +1,15 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button, Group, Stack, Text, Title } from '@mantine/core'
 import { ExportModal } from './ExportModal'
+import { SyncSection } from './SyncSection'
 import { readImportFile, type ImportPayload } from 'src/utils/import/parse'
 
 interface IProps {
   onImportReady: (payload: ImportPayload) => void
+  onSynced: () => Promise<void>
 }
 
-export function SettingsScreen({ onImportReady }: IProps) {
+export function SettingsScreen({ onImportReady, onSynced }: IProps) {
   const [exportOpened, setExportOpened] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -45,6 +47,7 @@ export function SettingsScreen({ onImportReady }: IProps) {
       />
       {error && <Text c="red">Could not import data.</Text>}
       <ExportModal opened={exportOpened} onClose={() => setExportOpened(false)} />
+      <SyncSection onSynced={onSynced} />
     </Stack>
   )
 }
