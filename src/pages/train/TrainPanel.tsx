@@ -1,11 +1,11 @@
 import { Button, Group, Text } from '@mantine/core'
 import { MoveLine } from 'src/ui/MoveLine'
 import { SidePanel } from 'src/ui/SidePanel'
+import { useContextBoardStore } from 'src/utils/board/useContextBoardStore'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
 
 interface IProps {
   repertoire: RepertoireMeta
-  sans: string[]
   message: string
   lineComplete: boolean
   dueLeft: number
@@ -18,7 +18,6 @@ interface IProps {
 
 export function TrainPanel({
   repertoire,
-  sans,
   message,
   lineComplete,
   dueLeft,
@@ -28,6 +27,7 @@ export function TrainPanel({
   onNextCard,
   onEdit,
 }: IProps) {
+  const sans = useContextBoardStore((state) => state.sans)
   return (
     <SidePanel
       actionsJustify="space-between"

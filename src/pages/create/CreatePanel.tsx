@@ -2,25 +2,25 @@ import { Button, CloseButton, Group, Radio, Stack, TextInput } from '@mantine/co
 import { useForm } from '@mantine/form'
 import { SansLine } from 'src/ui/SansLine'
 import { SidePanel } from 'src/ui/SidePanel'
+import { useContextBoardStore } from 'src/utils/board/useContextBoardStore'
 import type { Color } from 'src/utils/chess/position'
 
 interface IProps {
   color: Color
-  startSans: string[]
   openingName: string | null
   onColor: (color: Color) => void
-  onBack: () => void
   onSave: (name: string) => void
 }
 
 export function CreatePanel({
   color,
-  startSans,
   openingName,
   onColor,
-  onBack,
   onSave,
 }: IProps) {
+  const sans = useContextBoardStore((state) => state.sans)
+  const canBack = useContextBoardStore((state) => state.canBack)
+  const back = useContextBoardStore((state) => state.back)
   const form = useForm({
     initialValues: { name: '' },
     validate: {
@@ -49,7 +49,7 @@ export function CreatePanel({
     <SidePanel
       actions={
         <>
-          <Button variant="default" onClick={onBack} disabled={startSans.length === 0}>
+          <Button variant="default" onClick={back} disabled={!canBack}>
             Back
           </Button>
           <Button type="submit" form="create-repertoire">
@@ -77,7 +77,7 @@ export function CreatePanel({
           </Radio.Group>
         </Stack>
       </form>
-      <SansLine multiline sans={startSans} />
+      <SansLine multiline sans={sans} />
       {openingName ? (
         <Group justify="flex-start">
           <Button variant="default" color="gray" onClick={pickNameHandle}>

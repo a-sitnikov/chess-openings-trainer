@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { useStore } from 'zustand'
 import { Board } from 'src/ui/Board'
-import { applySans, lastMoveSquares, type Color } from 'src/utils/chess/position'
+import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
+import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
+import type { Color } from 'src/utils/chess/position'
 import type { CreateRepertoireInput } from 'src/utils/repertoire/types'
 import { CreatePanel } from './CreatePanel'
 import { useOpeningName } from './utils/useOpeningName'
@@ -10,41 +13,32 @@ interface IProps {
 }
 
 export function CreateScreen({ onSave }: IProps) {
+  const store = useCreateBoardStore({ startSans: [] })
   const [color, setColor] = useState<Color>('white')
-  const [sans, setSans] = useState<string[]>([])
-  const fen = applySans(sans).fen()
+  const { sans, fen, lastMove, playSan } = useStore(store)
   const openingName = useOpeningName(fen, sans.length > 0)
-
-  function playSan(san: string) {
-    setSans([...sans, san])
-  }
-
-  function backHandle() {
-    if (sans.length === 0) return
-    setSans(sans.slice(0, -1))
-  }
 
   function saveHandle(name: string) {
     onSave({ name, color, startSans: sans })
   }
 
   return (
-    <div className="layout">
-      <Board
-        fen={fen}
-        orientation={color}
-        movableColor="both"
-        lastMove={lastMoveSquares(sans)}
-        onMove={playSan}
-      />
-      <CreatePanel
-        color={color}
-        startSans={sans}
-        openingName={openingName}
-        onColor={setColor}
-        onBack={backHandle}
-        onSave={saveHandle}
-      />
-    </div>
+    <BoardStoreProvider store={store}>
+      <div className="layout">
+        <Board
+          fen={fen}
+          orientation={color}
+          movableColor="both"
+          lastMove={lastMove}
+          onMove={playSan}
+        />
+        <CreatePanel
+          color={color}
+          openingName={openingName}
+          onColor={setColor}
+          onSave={saveHandle}
+        />
+      </div>
+    </BoardStoreProvider>
   )
 }

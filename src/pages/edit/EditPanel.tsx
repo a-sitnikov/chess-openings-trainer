@@ -3,6 +3,7 @@ import { Button, Group, Loader, Text } from '@mantine/core'
 import { SansLine } from 'src/ui/SansLine'
 import { SaveButton } from 'src/ui/SaveButton'
 import { SidePanel } from 'src/ui/SidePanel'
+import { useContextBoardStore } from 'src/utils/board/useContextBoardStore'
 import { ENGINE_NAME, getEngine } from 'src/utils/engine/stockfish'
 import type { RankedMove as RankedMoveData } from 'src/utils/engine/types'
 import { useMostPlayed } from './utils/useMostPlayed'
@@ -60,13 +61,6 @@ interface IProps {
   setChains: (chains: Chain[]) => void
   chain: Chain | null
   onChainChange: (chain: Chain) => void
-  sans: string[]
-  fen: string
-  canForward: boolean
-  onBack: () => void
-  onForward: () => void
-  onReset: () => void
-  onPlaySan: (san: string) => void
   onHoverSan: (san: string | null) => void
   onSave: (repertoire: RepertoireMeta, cards: Record<string, SrsCard>) => void
 }
@@ -78,16 +72,17 @@ export function EditPanel({
   setChains,
   chain,
   onChainChange,
-  sans,
-  fen,
-  canForward,
-  onBack,
-  onForward,
-  onReset,
-  onPlaySan,
   onHoverSan,
   onSave,
 }: IProps) {
+  const sans = useContextBoardStore((state) => state.sans)
+  const fen = useContextBoardStore((state) => state.fen)
+  const canBack = useContextBoardStore((state) => state.canBack)
+  const canForward = useContextBoardStore((state) => state.canForward)
+  const playSan = useContextBoardStore((state) => state.playSan)
+  const back = useContextBoardStore((state) => state.back)
+  const forward = useContextBoardStore((state) => state.forward)
+  const reset = useContextBoardStore((state) => state.reset)
   const engine = useMemo(() => getEngine(), [])
   const [ranked, setRanked] = useState<{ fen: string; moves: RankedMoveData[] } | null>(null)
   const rankedMoves = ranked?.fen === fen ? ranked.moves : []
@@ -97,7 +92,6 @@ export function EditPanel({
   const savedMoves = nextChainMoves(chains, sans)
   const currentMove = currentChainMove(chain, sans)
   const repertoireMoves = new Set(savedMoves.filter((san) => san !== currentMove))
-  const canBack = sans.length > 0
 
   useEffect(() => {
     const controller = new AbortController()
@@ -141,10 +135,10 @@ export function EditPanel({
       actionsGap="xs"
       actions={
         <>
-          <Button variant="default" onClick={onBack} disabled={!canBack}>
+          <Button variant="default" onClick={back} disabled={!canBack}>
             Back
           </Button>
-          <Button variant="default" onClick={onForward} disabled={!canForward}>
+          <Button variant="default" onClick={forward} disabled={!canForward}>
             Forward
           </Button>
           <SaveButton
@@ -153,7 +147,7 @@ export function EditPanel({
             disabled={!(action === 'create' || action === 'update')}
             onSave={saveHandle}
           />
-          <Button variant="default" onClick={onReset} disabled={!canBack}>
+          <Button variant="default" onClick={reset} disabled={!canBack}>
             Reset
           </Button>
         </>
@@ -192,7 +186,7 @@ export function EditPanel({
             games={explorerMoves.find((explorerMove) => explorerMove.san === move.san)?.games}
             currentMove={currentMove}
             repertoireMoves={repertoireMoves}
-            onPlaySan={onPlaySan}
+            onPlaySan={playSan}
             onHoverSan={onHoverSan}
           />
         ))}
@@ -216,7 +210,7 @@ export function EditPanel({
                 evalBySan.get(move.san),
                 gamesLabel(move.games),
               ])}
-              onClick={() => onPlaySan(move.san)}
+              onClick={() => playSan(move.san)}
               onMouseEnter={() => onHoverSan(move.san)}
               onMouseLeave={() => onHoverSan(null)}
             >

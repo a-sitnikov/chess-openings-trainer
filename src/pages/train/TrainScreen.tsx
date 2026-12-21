@@ -1,10 +1,12 @@
 import { useEffect, useEffectEvent, useState } from 'react'
+import { useStore } from 'zustand'
 import { Center, Loader } from '@mantine/core'
 import { Board } from 'src/ui/Board'
-import { startFen } from 'src/utils/repertoire/chains'
+import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
+import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import { useChains } from 'src/utils/repertoire/useChains'
-import { TrainerSession } from 'src/utils/trainer/session'
+import { TrainerSession, type TrainerState } from 'src/utils/trainer/session'
 import { ensureCards, type SrsCard } from 'src/utils/srs/schedule'
 import type { TrainerStats } from 'src/utils/storage/local'
 import { TrainPanel } from './TrainPanel'
@@ -25,10 +27,17 @@ export function TrainScreen({
   onEdit,
 }: IProps) {
   const [startedAt] = useState(() => Date.now())
+  const store = useCreateBoardStore({ startSans: repertoire.startSans })
+  const { fen, lastMove } = useStore(store)
   const { chains, loading } = useChains(repertoire.id)
   const [session, setSession] = useState<TrainerSession | null>(null)
-  const [state, setState] = useState<ReturnType<TrainerSession['getState']> | null>(null)
+  const [state, setState] = useState<TrainerState | null>(null)
   const [localStats, setLocalStats] = useState(stats)
+
+  function showState(next: TrainerState) {
+    setState(next)
+    store.getState().showLine(next.sans, next.sans.length)
+  }
 
   const createSession = useEffectEvent(
     (loaded: Chain[]) =>
@@ -44,6 +53,8 @@ export function TrainScreen({
       }),
   )
 
+  const showStarted = useEffectEvent(showState)
+
   useEffect(() => {
     if (!chains) return
     let cancelled = false
@@ -51,7 +62,7 @@ export function TrainScreen({
     void next.start().then((started) => {
       if (cancelled) return
       setSession(next)
-      setState(started)
+      showStarted(started)
     })
     return () => {
       cancelled = true
@@ -66,7 +77,7 @@ export function TrainScreen({
   function moveHandle(san: string) {
     if (!session) return
     void session.playMove(san).then((result) => {
-      setState(result)
+      showState(result)
       if (result.lastResult === 'wrong') {
         const nextStats = { ...localStats, misses: localStats.misses + 1 }
         setLocalStats(nextStats)
@@ -105,7 +116,7 @@ export function TrainScreen({
 
   function nextCardHandle() {
     if (!session) return
-    void session.nextChain().then(setState)
+    void session.nextChain().then(showState)
   }
 
   if (loading || !chains || !session || !state) {
@@ -117,32 +128,33 @@ export function TrainScreen({
   }
 
   return (
-    <div className="layout">
-      <Board
-        fen={state.fen || startFen(repertoire)}
-        orientation={repertoire.color}
-        movableColor="both"
-        lastMove={state.lastMove ?? undefined}
-        hintSquares={state.hintSquares}
-        solveMoves={state.solveMoves}
-        successSquare={
-          state.lineComplete && state.chainSans.length > 0 ? state.lastMove?.[1] : undefined
-        }
-        viewOnly={state.lineComplete}
-        onMove={moveHandle}
-      />
-      <TrainPanel
-        repertoire={repertoire}
-        sans={state.sans}
-        message={state.message}
-        lineComplete={state.lineComplete}
-        dueLeft={state.dueLeft}
-        misses={localStats.misses}
-        onHint={hintHandle}
-        onSolve={solveHandle}
-        onNextCard={nextCardHandle}
-        onEdit={() => onEdit(state.chainSans)}
-      />
-    </div>
+    <BoardStoreProvider store={store}>
+      <div className="layout">
+        <Board
+          fen={fen}
+          orientation={repertoire.color}
+          movableColor="both"
+          lastMove={lastMove}
+          hintSquares={state.hintSquares}
+          solveMoves={state.solveMoves}
+          successSquare={
+            state.lineComplete && state.chainSans.length > 0 ? state.lastMove?.[1] : undefined
+          }
+          viewOnly={state.lineComplete}
+          onMove={moveHandle}
+        />
+        <TrainPanel
+          repertoire={repertoire}
+          message={state.message}
+          lineComplete={state.lineComplete}
+          dueLeft={state.dueLeft}
+          misses={localStats.misses}
+          onHint={hintHandle}
+          onSolve={solveHandle}
+          onNextCard={nextCardHandle}
+          onEdit={() => onEdit(state.chainSans)}
+        />
+      </div>
+    </BoardStoreProvider>
   )
 }
