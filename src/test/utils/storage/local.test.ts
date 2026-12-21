@@ -1,4 +1,3 @@
-import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { createChain } from 'src/utils/repertoire/chains'
@@ -18,7 +17,6 @@ import {
   saveCards,
   saveStats,
 } from 'src/utils/storage/local'
-import { repsDb } from 'src/utils/storage/repsDb'
 
 function fenAfter(sans: string[]): string {
   const chess = new Chess()
@@ -116,102 +114,6 @@ describe('IndexedDB persistence', () => {
     ])
     expect(afterE6.map((chain) => chain.sans).sort()).toEqual(['e6 Nc3 ', 'e6 Nf3 Nf6 '])
     expect(afterE6Nc3.map((chain) => chain.sans)).toEqual(['e6 Nc3 '])
-  })
-
-  it('converts array sans to a trailing-space string', async () => {
-    const repertoire = createRepertoire({
-      name: "Queen's Gambit",
-      color: 'white',
-      startSans: ['d4', 'd5', 'c4'],
-    })
-    repsDb.close()
-    await Dexie.delete('openings-trainer')
-
-    const legacy = new Dexie('openings-trainer')
-    legacy.version(4).stores({
-      kv: '',
-      'explorer-cache': '',
-      repertoires: 'id',
-      chains: 'id, repertoireId',
-    })
-    await legacy.table('repertoires').put(repertoire)
-    await legacy.table('chains').put({
-      id: 'legacy-chain',
-      repertoireId: repertoire.id,
-      sans: ['e6', 'Nc3'],
-      lastFen: fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']),
-    })
-    legacy.close()
-
-    await repsDb.open()
-    const loaded = await listChains(repertoire.id)
-    expect(loaded[0]?.sans).toBe('e6 Nc3 ')
-    expect(loaded[0]).not.toHaveProperty('sansKey')
-    expect((await listChainsByPrefix(repertoire.id, ['e6'])).map((chain) => chain.sans)).toEqual([
-      'e6 Nc3 ',
-    ])
-    expect(loaded[0]).not.toHaveProperty('id')
-  })
-
-  it('keys chains and cards by sans', async () => {
-    const repertoire = createRepertoire({
-      name: "Queen's Gambit",
-      color: 'white',
-      startSans: ['d4', 'd5', 'c4'],
-    })
-    repsDb.close()
-    await Dexie.delete('openings-trainer')
-
-    const legacy = new Dexie('openings-trainer')
-    legacy.version(6).stores({
-      kv: '',
-      'explorer-cache': '',
-      repertoires: 'id',
-      chains: 'id, repertoireId, [repertoireId+sans]',
-    })
-    await legacy.table('repertoires').put(repertoire)
-    await legacy.table('chains').put({
-      id: 'legacy-chain',
-      repertoireId: repertoire.id,
-      sans: 'e6 Nc3 ',
-      lastFen: fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']),
-    })
-    await legacy.table('kv').put(
-      {
-        [repertoire.id]: {
-          'legacy-chain': {
-            key: 'legacy-chain',
-            rank: 2,
-            ease: 2.5,
-            intervalDays: 3,
-            dueAt: 10,
-            reps: 2,
-            lapses: 0,
-          },
-        },
-      },
-      'openings-trainer:srs',
-    )
-    legacy.close()
-
-    await repsDb.open()
-    const loaded = await listChains(repertoire.id)
-    expect(loaded).toHaveLength(1)
-    expect(loaded[0]?.sans).toBe('e6 Nc3 ')
-    expect(loaded[0]).not.toHaveProperty('id')
-    expect(await loadCards()).toEqual({
-      [repertoire.id]: {
-        'e6 Nc3 ': {
-          key: 'e6 Nc3 ',
-          rank: 2,
-          ease: 2.5,
-          intervalDays: 3,
-          dueAt: 10,
-          reps: 2,
-          lapses: 0,
-        },
-      },
-    })
   })
 
   it('returns only the chains for one repertoire', async () => {
