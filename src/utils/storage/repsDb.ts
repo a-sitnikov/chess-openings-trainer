@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { Chain, RepertoireMeta } from '../repertoire/types'
+import { applyMigrations } from './migration/applyMigrations'
 
 export class AppDatabase extends Dexie {
   kv!: Table<unknown, string>
@@ -10,13 +11,7 @@ export class AppDatabase extends Dexie {
 
   constructor() {
     super('openings-trainer')
-    this.version(12).stores({
-      kv: '',
-      'explorer-cache': '',
-      'opening-names': '',
-      repertoires: 'id',
-      chains: '[repertoireId+sans], repertoireId',
-    })
+    applyMigrations(this)
     this.explorerCache = this.table('explorer-cache')
     this.openingNames = this.table('opening-names')
   }

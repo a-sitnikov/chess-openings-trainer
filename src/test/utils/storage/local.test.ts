@@ -1,3 +1,4 @@
+import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { createChain } from 'src/utils/repertoire/chains'
@@ -17,6 +18,7 @@ import {
   saveCards,
   saveStats,
 } from 'src/utils/storage/local'
+import { repsDb } from 'src/utils/storage/repsDb'
 
 function fenAfter(sans: string[]): string {
   const chess = new Chess()
@@ -114,6 +116,37 @@ describe('IndexedDB persistence', () => {
     ])
     expect(afterE6.map((chain) => chain.sans).sort()).toEqual(['e6 Nc3 ', 'e6 Nf3 Nf6 '])
     expect(afterE6Nc3.map((chain) => chain.sans)).toEqual(['e6 Nc3 '])
+  })
+
+  it('fills repertoire totals from stored chains', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    repsDb.close()
+    await Dexie.delete('openings-trainer')
+
+    const legacy = new Dexie('openings-trainer')
+    legacy.version(11).stores({
+      kv: '',
+      'explorer-cache': '',
+      'opening-names': '',
+      repertoires: 'id',
+      chains: '[repertoireId+sans], repertoireId',
+    })
+    await legacy.table('repertoires').put({
+      id: repertoire.id,
+      name: repertoire.name,
+      color: repertoire.color,
+      startSans: repertoire.startSans,
+    })
+    await legacy.table('chains').put(createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3']))
+    await legacy.table('chains').put(createChain(repertoire.id, repertoire.startSans, ['c6', 'Nc3']))
+    legacy.close()
+
+    await repsDb.open()
+    expect((await getRepertoire(repertoire.id))?.total).toBe(2)
   })
 
   it('returns only the chains for one repertoire', async () => {
