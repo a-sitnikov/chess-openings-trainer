@@ -35,6 +35,7 @@ describe('ListScreen', () => {
     expect(screen.queryByRole('combobox', { name: 'Color' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Start moves')).not.toBeInTheDocument()
     expect(screen.getByText("Queen's Gambit, white")).toBeInTheDocument()
+    expect(screen.getByText('total 0 · due 0 · new 0')).toBeInTheDocument()
     expect(screen.getByText('d4', { selector: '.move-san' })).toBeInTheDocument()
     expect(screen.getByText('d5', { selector: '.move-san' })).toBeInTheDocument()
     expect(screen.getByText('c4', { selector: '.move-san' })).toBeInTheDocument()

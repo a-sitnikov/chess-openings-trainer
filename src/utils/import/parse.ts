@@ -61,7 +61,8 @@ function parseRepertoire(value: unknown): RepertoireMeta {
     typeof value.name !== 'string' ||
     !isColor(value.color) ||
     !Array.isArray(value.startSans) ||
-    value.startSans.some((san) => typeof san !== 'string')
+    value.startSans.some((san) => typeof san !== 'string') ||
+    (value.total !== undefined && typeof value.total !== 'number')
   ) {
     throw new Error('Could not import data.')
   }
@@ -70,6 +71,7 @@ function parseRepertoire(value: unknown): RepertoireMeta {
     name: value.name,
     color: value.color,
     startSans: value.startSans,
+    total: typeof value.total === 'number' ? value.total : 0,
   }
 }
 

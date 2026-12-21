@@ -6,5 +6,6 @@ export function repertoireMeta(repertoire: RepertoireMeta): RepertoireMeta {
     name: repertoire.name,
     color: repertoire.color,
     startSans: [...repertoire.startSans],
+    total: repertoire.total,
   }
 }

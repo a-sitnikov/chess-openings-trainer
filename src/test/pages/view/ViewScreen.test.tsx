@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Chess } from 'chess.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +8,7 @@ import { createChain } from 'src/utils/repertoire/chains'
 import { createRepertoire } from 'src/utils/repertoire/chains'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
 import { clearAppStore } from 'src/utils/storage/db'
-import { putChain, putRepertoire } from 'src/utils/storage/local'
+import { getRepertoire, putChain, putRepertoire } from 'src/utils/storage/local'
 
 vi.mock('src/ui/Board', () => ({
   Board: ({ fen }: { fen: string }) => <div data-testid="board">{fen}</div>,
@@ -173,7 +173,10 @@ describe('ViewScreen', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
     await user.click(screen.getByRole('button', { name: 'Delete chain' }))
 
-    expect(onDelete).toHaveBeenCalledTimes(1)
+    await waitFor(() => {
+      expect(onDelete).toHaveBeenCalledTimes(1)
+    })
     expect(await screen.findByText('No saved chains yet.')).toBeInTheDocument()
+    expect((await getRepertoire(repertoire.id))?.total).toBe(0)
   })
 })

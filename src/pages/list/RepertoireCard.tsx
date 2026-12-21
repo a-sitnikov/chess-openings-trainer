@@ -30,7 +30,7 @@ export function RepertoireCard({
           </Text>
           <SansLine className="sans-line-sm" sans={repertoire.startSans} />
           <Text c="dimmed" size="sm">
-            due {cardList.filter((card) => card.dueAt <= now).length} · new{' '}
+            total {repertoire.total} · due {cardList.filter((card) => card.dueAt <= now).length} · new{' '}
             {cardList.filter((card) => card.rank === 0).length}
           </Text>
         </div>

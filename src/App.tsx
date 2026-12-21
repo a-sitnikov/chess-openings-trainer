@@ -24,6 +24,7 @@ import type { CreateRepertoireInput, RepertoireMeta } from './utils/repertoire/t
 import type { SrsCard } from './utils/srs/schedule'
 import {
   deleteRepertoire,
+  getRepertoire,
   listRepertoires,
   loadCards,
   loadStats,
@@ -112,11 +113,16 @@ export default function App() {
 
   function editSaveHandle(nextRepertoire: RepertoireMeta, nextCards: Record<string, SrsCard>) {
     if (!routeRepertoire) return
-    void putRepertoire(nextRepertoire)
-    setRepertoires((current) =>
-      current.map((item) => (item.id === nextRepertoire.id ? nextRepertoire : item)),
-    )
+    void persistRepertoire(nextRepertoire)
     persistCards({ ...cardsByRep, [routeRepertoire.id]: nextCards })
+  }
+
+  async function persistRepertoire(nextRepertoire: RepertoireMeta) {
+    await putRepertoire(nextRepertoire)
+    const stored = (await getRepertoire(nextRepertoire.id)) ?? nextRepertoire
+    setRepertoires((current) =>
+      current.map((item) => (item.id === stored.id ? stored : item)),
+    )
   }
 
   function trainSaveHandle(nextCards: Record<string, SrsCard>, nextStats: TrainerStats) {
@@ -140,6 +146,7 @@ export default function App() {
     const next = { ...current }
     delete next[sans]
     persistCards({ ...cardsByRep, [routeRepertoire.id]: next })
+    void persistRepertoire(routeRepertoire)
   }
 
   function importReadyHandle(payload: ImportPayload) {

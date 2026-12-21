@@ -7,6 +7,7 @@ import { clearAppStore } from 'src/utils/storage/db'
 import {
   deleteChain,
   deleteRepertoire,
+  getRepertoire,
   listChains,
   listChainsByPrefix,
   listRepertoires,
@@ -42,8 +43,37 @@ describe('IndexedDB persistence', () => {
     const loaded = await listRepertoires()
     expect(loaded).toHaveLength(1)
     expect(loaded[0]?.name).toBe("Queen's Gambit")
+    expect(loaded[0]?.total).toBe(1)
     expect(loaded[0]).not.toHaveProperty('nodes')
     expect(loaded[0]).not.toHaveProperty('sans')
+  })
+
+  it('updates the stored total when a chain is saved or deleted', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const first = createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3'])
+    const second = createChain(repertoire.id, repertoire.startSans, ['c6', 'Nc3'])
+    await putRepertoire(repertoire)
+
+    expect((await getRepertoire(repertoire.id))?.total).toBe(0)
+
+    await putChain(first)
+    expect((await getRepertoire(repertoire.id))?.total).toBe(1)
+
+    await putChain(second)
+    expect((await getRepertoire(repertoire.id))?.total).toBe(2)
+
+    await putChain(first)
+    expect((await getRepertoire(repertoire.id))?.total).toBe(2)
+
+    await putRepertoire({ ...repertoire, name: 'Slav Defense' })
+    expect((await getRepertoire(repertoire.id))?.total).toBe(2)
+
+    await deleteChain(repertoire.id, first.sans)
+    expect((await getRepertoire(repertoire.id))?.total).toBe(1)
   })
 
   it('stores a chain with its last position', async () => {

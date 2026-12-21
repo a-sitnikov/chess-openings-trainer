@@ -11,7 +11,7 @@ import { createRepertoire } from 'src/utils/repertoire/chains'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
 import { createCard, type SrsCard } from 'src/utils/srs/schedule'
 import { clearAppStore } from 'src/utils/storage/db'
-import { listChains, putChain, putRepertoire } from 'src/utils/storage/local'
+import { getRepertoire, listChains, putChain, putRepertoire } from 'src/utils/storage/local'
 
 const { rankMoves, fetchMostPlayed } = vi.hoisted(() => ({
   rankMoves: vi.fn(async (_fen?: string, _multipv?: number): Promise<RankedMove[]> => []),
@@ -314,6 +314,7 @@ describe('EditScreen', () => {
     expect(stored).toHaveLength(1)
     expect(stored[0]?.sans).toBe('e6 Nc3 ')
     expect(stored[0]?.lastFen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
+    expect((await getRepertoire(repertoire.id))?.total).toBe(1)
     expect(onSave).toHaveBeenCalled()
   })
 

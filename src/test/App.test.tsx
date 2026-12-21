@@ -220,6 +220,21 @@ describe('App page titles', () => {
     expect((await listRepertoires())[0]?.name).toBe('Slav Defense')
   })
 
+  it('shows the stored chain total on the list', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await putRepertoire(repertoire)
+    await putChain(createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3']))
+
+    renderUi(<App />)
+
+    expect(await screen.findByText('total 1 · due 0 · new 0')).toBeInTheDocument()
+    expect((await listRepertoires())[0]?.total).toBe(1)
+  })
+
   it('opens the import preview from a valid zip and returns to the list after import', async () => {
     const user = userEvent.setup()
     const repertoire = createRepertoire({

@@ -10,6 +10,7 @@ export function createRepertoire(input: CreateRepertoireInput): RepertoireMeta {
     name: input.name,
     color: input.color,
     startSans: [...input.startSans],
+    total: 0,
   }
 }
 
