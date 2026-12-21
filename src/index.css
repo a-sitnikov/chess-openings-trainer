@@ -21,6 +21,19 @@
 .nav-logo {
   color: inherit;
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nav-logo-mark {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+[data-mantine-color-scheme='dark'] .nav-logo-mark {
+  filter: invert(1);
 }
 
 .list-train {

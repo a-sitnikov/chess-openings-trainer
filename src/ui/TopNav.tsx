@@ -25,6 +25,13 @@ export function TopNav({
         <Burger opened={navOpened} onClick={onToggleNav} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
         <Title order={1} size="h3">
           <Link className="nav-logo" href="/">
+            <img
+              className="nav-logo-mark"
+              src={`${import.meta.env.BASE_URL}logo.svg`}
+              alt=""
+              width={32}
+              height={32}
+            />
             {navTitle()}
           </Link>
         </Title>

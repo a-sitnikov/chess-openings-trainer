@@ -13,6 +13,10 @@ describe('TopNav', () => {
 
     expect(screen.getByRole('heading', { name: 'Chess Openings Trainer' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Chess Openings Trainer' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Chess Openings Trainer' }).querySelector('.nav-logo-mark')).toHaveAttribute(
+      'src',
+      '/logo.svg',
+    )
     expect(screen.getByRole('link', { name: 'Repertoires' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: 'Repertoires' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/create')
