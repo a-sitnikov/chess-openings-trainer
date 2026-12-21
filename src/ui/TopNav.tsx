@@ -25,7 +25,7 @@ export function TopNav({
     <Group h="100%" justify="space-between" wrap="nowrap">
       <Group gap="sm" wrap="nowrap">
         <Burger opened={navOpened} onClick={onToggleNav} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
-        <Title order={1} size="h3">
+        <Title order={1} size="h3" className="nav-title">
           <Link className="nav-logo" href="/" aria-label={navTitle()}>
             <img
               className="nav-logo-mark"
