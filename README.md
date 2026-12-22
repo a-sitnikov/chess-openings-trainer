@@ -1,32 +1,57 @@
-# React + TypeScript + Vite
+# Chess Openings Trainer
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A browser app for building chess opening repertoires and drilling them with spaced repetition.
 
-Currently, two official plugins are available:
+Live app: [https://a-sitnikov.github.io/chess-openings-trainer/](https://a-sitnikov.github.io/chess-openings-trainer/)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Data stays in the browser (IndexedDB). Optional zip import/export and cloud sync with Yandex Disk or Google Drive.
 
-## React Compiler
+## Features
 
-The React Compiler is enabled via [`reactCompilerPreset`](https://react.dev/learn/react-compiler/installation) in `vite.config.ts`.
+- Create a repertoire for White or Black, optionally starting from a move sequence. After the first moves, the Lichess opening name can fill the repertoire name.
+- Edit lines on the board. Stockfish ranks candidate moves; the Lichess masters explorer shows how often those moves appear in games.
+- Save each line as a **chain**. View lists saved chains with due dates; from a chain you can edit, train, or delete it.
+- Train due chains: play your side, the opponent replies from the saved line. Hint and Solve help when you are stuck. A miss, hint, or solve marks the attempt failed.
+- Spaced repetition: a clean line is scheduled later; a failed attempt comes back soon.
+- Settings: theme, engine depth and move count, zip import/export of repertoire and/or train progress, and cloud sync.
 
-## Expanding the Oxlint configuration
+## Use
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+1. Open the app and choose **Create**.
+2. Play the starting position, pick a color, name the repertoire, and save.
+3. On **Edit**, play a line and save it with **Create new** (or **Update** an existing chain).
+4. Open **Train** and play the due lines.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Development
+
+Requires [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/) 12. The `packageManager` field pins pnpm 12.6.0.
+
+```bash
+pnpm install
+pnpm dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`pnpm install` copies Stockfish WASM files into `public/stockfish`.
+
+| Script | Purpose |
+| --- | --- |
+| `pnpm dev` | Vite dev server |
+| `pnpm build` | Typecheck and production build |
+| `pnpm preview` | Serve the production build |
+| `pnpm lint` | Oxlint |
+| `pnpm test` | Vitest unit and component tests |
+| `pnpm test:e2e` | Playwright tests (starts the dev server) |
+| `pnpm storybook` | Storybook on port 6006 |
+| `pnpm build-storybook` | Static Storybook build |
+
+Playwright needs a Chromium install once:
+
+```bash
+pnpm exec playwright install chromium
+```
+
+Production builds use the `/chess-openings-trainer/` base path and hash routing for GitHub Pages. Pushes to `main` deploy through `.github/workflows/deploy.yml`.
+
+## License
+
+[GPL-3.0-or-later](LICENSE)
