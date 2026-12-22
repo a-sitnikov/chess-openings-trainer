@@ -1,14 +1,16 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TrainScreen } from 'src/pages/train/TrainScreen'
 import { renderUi } from 'src/test/render'
 import { createChain, startFen } from 'src/utils/repertoire/chains'
 import { createRepertoire } from 'src/utils/repertoire/chains'
-import { createCard } from 'src/utils/srs/schedule'
+import { createCard, type SrsCard } from 'src/utils/srs/schedule'
 import { clearAppStore } from 'src/utils/storage/db'
-import { putChain, putRepertoire } from 'src/utils/storage/local'
+import { putChain, putRepertoire, type TrainerStats } from 'src/utils/storage/local'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
+import { TRAINER_START_DELAY_MS, TRAINER_WRONG_REVERT_MS } from 'src/utils/trainer/delays'
 import { Chess } from 'chess.js'
 
 vi.mock('src/ui/Board', () => ({
@@ -65,6 +67,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
 })
 
 async function persistDeck(repertoire: RepertoireMeta, lines: string[][] = []) {
@@ -516,5 +519,142 @@ describe('TrainScreen', () => {
     )
 
     expect(await screen.findByText('No due cards')).toBeInTheDocument()
+  })
+
+  it('saves the miss, then the failed retry with the card graded Again', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const [chain] = await persistDeck(repertoire, [['e6', 'Nc3']])
+    // The trainer passes its live cards object, so copy each save when it happens.
+    const saves: Array<{ card: SrsCard | undefined; stats: TrainerStats }> = []
+
+    renderUi(
+      <TrainScreen
+        repertoire={repertoire}
+        cards={{ [chain!.sans]: createCard(chain!.sans, 0) }}
+        stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
+        onSave={(cards, stats) => {
+          saves.push(structuredClone({ card: cards[chain!.sans], stats }))
+        }}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    })
+    expect(saves).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: 'play Nf3' }))
+    const missSave = {
+      card: createCard(chain!.sans, 0),
+      stats: { misses: 1, failedRetries: 0, solves: 0, hints: 0 },
+    }
+    expect(saves).toEqual([missSave])
+
+    await waitFor(() => {
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    })
+    await user.click(screen.getByRole('button', { name: 'play Nc3' }))
+    await waitFor(() => {
+      expect(screen.getByTestId('success-square')).toHaveTextContent('c3')
+    })
+    expect(saves).toEqual([
+      missSave,
+      {
+        card: expect.objectContaining({ key: chain!.sans, lapses: 1, reps: 0, ease: 2.3 }),
+        stats: { misses: 1, failedRetries: 1, solves: 0, hints: 0 },
+      },
+    ])
+  })
+
+  it('ignores a pending wrong-move revert after Next', async () => {
+    const onSave = vi.fn()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const chains = await persistDeck(repertoire, [
+      ['e6', 'Nc3'],
+      ['c6', 'Nc3'],
+    ])
+
+    renderUi(
+      <TrainScreen
+        repertoire={repertoire}
+        cards={{
+          [chains[0]!.sans]: createCard(chains[0]!.sans, 0),
+          // An already reviewed due card is picked before new ones, so Next opens this chain.
+          [chains[1]!.sans]: { ...createCard(chains[1]!.sans, 0), rank: 1, reps: 1 },
+        }}
+        stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
+        initialSans={['e6', 'Nc3']}
+        onSave={onSave}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    })
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    fireEvent.click(screen.getByRole('button', { name: 'play Nf3' }))
+    expect(screen.getByTestId('fail-square')).toHaveTextContent('f3')
+    expect(onSave).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+
+    // The old revert timer is due now, but the new chain's opponent intro is not.
+    await act(() => vi.advanceTimersByTimeAsync(TRAINER_WRONG_REVERT_MS))
+    expect(screen.getByTestId('train-fen')).toHaveTextContent(startFen(repertoire))
+    expect(screen.getByTestId('fail-square')).toHaveTextContent('')
+    // Hint saves only when the trainer is not busy, so no save means it is still locked.
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }))
+    expect(onSave).toHaveBeenCalledTimes(1)
+
+    await act(() =>
+      vi.advanceTimersByTimeAsync(TRAINER_START_DELAY_MS - TRAINER_WRONG_REVERT_MS),
+    )
+    expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'c6']))
+    expect(screen.getByText('Your move')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }))
+    expect(onSave).toHaveBeenCalledTimes(2)
+  })
+
+  it('plays one opponent move and stays on the user turn under StrictMode', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const [chain] = await persistDeck(repertoire, [['e6', 'Nc3', 'Nf6', 'Nf3']])
+
+    renderUi(
+      <StrictMode>
+        <TrainScreen
+          repertoire={repertoire}
+          cards={{ [chain!.sans]: createCard(chain!.sans, 0) }}
+          stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
+          onSave={vi.fn()}
+          onEdit={vi.fn()}
+        />
+      </StrictMode>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    })
+    // Leave time for any leftover timer from the first effect run to change the board.
+    await act(() => new Promise((resolve) => setTimeout(resolve, TRAINER_START_DELAY_MS)))
+    expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    expect(
+      [...document.querySelectorAll('.move-san')].map((element) => element.textContent),
+    ).toEqual(['d4', 'd5', 'c4', 'e6'])
+    expect(screen.getByText('Your move')).toBeInTheDocument()
   })
 })
