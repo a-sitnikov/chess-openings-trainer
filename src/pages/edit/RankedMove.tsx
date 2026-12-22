@@ -1,16 +1,7 @@
 import { Button } from '@mantine/core'
+import clsx from 'clsx'
 import type { RankedMove as RankedMoveData } from 'src/utils/engine/types'
 import { MoveChipContent } from './MoveChipContent'
-
-function bestMoveClass(
-  san: string,
-  currentMove: string | undefined,
-  repertoireMoves: Set<string>,
-): string | undefined {
-  if (san === currentMove) return 'current-move'
-  if (repertoireMoves.has(san)) return 'repertoire-move'
-  return undefined
-}
 
 function chipAriaLabel(parts: Array<string | number | undefined>): string {
   return parts.filter((part) => part !== undefined).join(' ')
@@ -39,7 +30,10 @@ export function RankedMove({
 }: IProps) {
   return (
     <Button
-      className={bestMoveClass(move.san, currentMove, repertoireMoves)}
+      className={clsx({
+        'current-move': move.san === currentMove,
+        'repertoire-move': move.san !== currentMove && repertoireMoves.has(move.san),
+      })}
       size="compact-xs"
       radius="xl"
       variant="default"

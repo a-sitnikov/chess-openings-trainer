@@ -3,8 +3,11 @@ import { Chess } from 'chess.js'
 import {
   chainLastFen,
   chainMoves,
+  chainMovesOnLine,
   chainSans,
   createChain,
+  currentChainMove,
+  nextChainMoves,
   pickChainForLine,
   pickEditChain,
   saveAction,
@@ -131,5 +134,36 @@ describe('chains', () => {
     expect(saveAction(current, ['c6', 'Nf3'], [current, other])).toBe('saved')
     expect(saveAction(current, ['c6'], [current, other])).toBe('disabled')
     expect(saveAction(current, ['Bf5'], [current, other])).toBe('create')
+  })
+
+  it('returns the next chain move while the line still follows the chain', () => {
+    const chain = createChain('rep-1', startSans, lineSans)
+
+    expect(currentChainMove(chain, [])).toBe('e6')
+    expect(currentChainMove(chain, ['e6'])).toBe('Nc3')
+    expect(currentChainMove(chain, lineSans)).toBeUndefined()
+    expect(currentChainMove(chain, ['c6'])).toBeUndefined()
+    expect(currentChainMove(null, ['e6'])).toBeUndefined()
+  })
+
+  it('returns the chain moves while the line still follows the chain', () => {
+    const chain = createChain('rep-1', startSans, lineSans)
+
+    expect(chainMovesOnLine(chain, [])).toEqual(lineSans)
+    expect(chainMovesOnLine(chain, ['e6', 'Nc3'])).toEqual(lineSans)
+    expect(chainMovesOnLine(chain, lineSans)).toEqual(lineSans)
+    expect(chainMovesOnLine(chain, ['e6', 'Nc3', 'Nf6', 'Nf3'])).toBeNull()
+    expect(chainMovesOnLine(chain, ['c6'])).toBeNull()
+    expect(chainMovesOnLine(null, ['e6'])).toBeNull()
+  })
+
+  it('lists the next saved moves from chains that match the line', () => {
+    const first = createChain('rep-1', startSans, ['e6', 'Nc3'])
+    const second = createChain('rep-1', startSans, ['c6', 'Nf3'])
+    const branch = createChain('rep-1', startSans, ['e6', 'Nf3'])
+
+    expect(nextChainMoves([first, second, branch], []).sort()).toEqual(['c6', 'e6'])
+    expect(nextChainMoves([first, second, branch], ['e6']).sort()).toEqual(['Nc3', 'Nf3'])
+    expect(nextChainMoves([first, second, branch], ['e6', 'Nc3'])).toEqual([])
   })
 })

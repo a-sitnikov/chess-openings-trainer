@@ -937,6 +937,49 @@ describe('EditScreen', () => {
     })
   })
 
+  it('enables Forward after a move switches to a chain with unplayed moves', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [first, second] = await persistDeck(repertoire, [
+      ['e6', 'Nc3', 'Nf6'],
+      ['c6', 'Nf3', 'Bf5'],
+    ])
+    rankMoves.mockImplementation(async (fen = '') => {
+      const chess = new Chess(fen)
+      if (chess.turn() === 'b') {
+        return [
+          { san: 'e6', uci: 'e7e6', rank: 1, evalText: '+0.2' },
+          { san: 'c6', uci: 'c7c6', rank: 2, evalText: '+0.1' },
+        ]
+      }
+      return []
+    })
+
+    await renderEdit(repertoire, {
+      initialSans: ['e6', 'Nc3', 'Nf6'],
+      cards: {
+        [first!.sans]: { ...createCard(first!.sans, 0), rank: 1 },
+        [second!.sans]: { ...createCard(second!.sans, 0), rank: 5 },
+      },
+    })
+
+    await backToStart(user)
+    await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
+
+    expect(editLine().getByText('Nf3')).toHaveClass('move-san-unplayed')
+    expect(editLine().getByText('Bf5')).toHaveClass('move-san-unplayed')
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Forward' })).toBeEnabled()
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Forward' }))
+
+    expect(editLine().getByText('Nf3')).toHaveClass('move-san')
+    expect(editLine().getByText('Bf5')).toHaveClass('move-san-unplayed')
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['g1', 'f3']))
+    expect(screen.getByRole('button', { name: 'Forward' })).toBeEnabled()
+  })
+
   it('keeps switching chains from other best moves without jumping to the end', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
