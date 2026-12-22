@@ -4,12 +4,22 @@ interface IProps {
   sans: string[]
   multiline?: boolean
   className?: string
+  startCount?: number
+  playedCount?: number
+}
+
+function sanClass(index: number, startCount?: number, playedCount?: number): string {
+  if (startCount !== undefined && index < startCount) return 'move-san-muted'
+  if (playedCount !== undefined && index >= playedCount) return 'move-san-muted'
+  return 'move-san'
 }
 
 export function SansLine({
   sans,
   multiline,
   className,
+  startCount,
+  playedCount,
 }: IProps) {
   return (
     <div className={clsx('sans-line', multiline && 'sans-line-multiline', className)}>
@@ -22,10 +32,10 @@ export function SansLine({
               {white ? (
                 <>
                   <span className="move-no">{`${Math.floor(index / 2) + 1}. `}</span>
-                  <span className="move-san">{san}</span>
+                  <span className={sanClass(index, startCount, playedCount)}>{san}</span>
                 </>
               ) : (
-                <span className="move-san">{san}</span>
+                <span className={sanClass(index, startCount, playedCount)}>{san}</span>
               )}
             </span>
           )

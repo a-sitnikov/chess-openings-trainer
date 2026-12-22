@@ -55,6 +55,14 @@ function currentChainMove(chain: Chain | null, sans: string[]): string | undefin
   return moves[sans.length]
 }
 
+function lineSans(chain: Chain | null, sans: string[]): string[] {
+  if (!chain) return sans
+  const moves = chainMoves(chain.sans)
+  if (sans.length > moves.length) return sans
+  if (!sans.every((san, index) => moves[index] === san)) return sans
+  return moves
+}
+
 interface IProps {
   repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
@@ -83,7 +91,6 @@ export function EditPanel({
   const playSan = useContextBoardStore((state) => state.playSan)
   const back = useContextBoardStore((state) => state.back)
   const forward = useContextBoardStore((state) => state.forward)
-  const reset = useContextBoardStore((state) => state.reset)
   const engine = useMemo(() => getEngine(), [])
   const [ranked, setRanked] = useState<{ fen: string; moves: RankedMoveData[] } | null>(null)
   const rankedMoves = ranked?.fen === fen ? ranked.moves : []
@@ -152,9 +159,6 @@ export function EditPanel({
             disabled={!(action === 'create' || action === 'update')}
             onSave={saveHandle}
           />
-          <Button variant="default" onClick={reset} disabled={!canBack}>
-            Reset
-          </Button>
         </>
       }
     >
@@ -164,7 +168,13 @@ export function EditPanel({
         requiredError="Name is required"
         onSave={renameHandle}
       />
-      <SansLine className="edit-line" multiline sans={[...repertoire.startSans, ...sans]} />
+      <SansLine
+        className="edit-line"
+        multiline
+        sans={[...repertoire.startSans, ...lineSans(chain, sans)]}
+        startCount={repertoire.startSans.length}
+        playedCount={repertoire.startSans.length + sans.length}
+      />
       <Text fw={700}>Best moves</Text>
       <Text c="dimmed" size="sm">
         {ENGINE_NAME}

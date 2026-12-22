@@ -103,6 +103,12 @@ function editLine() {
   return within(document.querySelector('.edit-line') as HTMLElement)
 }
 
+async function backToStart(user: ReturnType<typeof userEvent.setup>) {
+  while (!screen.getByRole('button', { name: 'Back' }).hasAttribute('disabled')) {
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+  }
+}
+
 async function renderEdit(
   repertoire: RepertoireMeta,
   props: {
@@ -320,6 +326,9 @@ describe('EditScreen', () => {
 
     await renderEdit(repertoire)
 
+    expect(editLine().getByText('d4')).toHaveClass('move-san-muted')
+    expect(editLine().getByText('d5')).toHaveClass('move-san-muted')
+    expect(editLine().getByText('c4')).toHaveClass('move-san-muted')
     expect(editLine().getByText('e6')).toHaveClass('move-san')
     expect(editLine().getByText('Nc3')).toHaveClass('move-san')
     expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['b1', 'c3']))
@@ -348,7 +357,7 @@ describe('EditScreen', () => {
 
     expect(editLine().getByText('e6')).toHaveClass('move-san')
     expect(editLine().getByText('Nc3')).toHaveClass('move-san')
-    expect(editLine().queryByText('Nf6')).not.toBeInTheDocument()
+    expect(editLine().getByText('Nf6')).toHaveClass('move-san-muted')
     await waitFor(() => {
       expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
         JSON.stringify([{ from: 'g8', to: 'f6' }]),
@@ -382,7 +391,7 @@ describe('EditScreen', () => {
       },
     })
 
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await backToStart(user)
     await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
     await user.click(screen.getByRole('button', { name: 'play Nf3' }))
     await waitFor(() => {
@@ -394,7 +403,8 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }))
 
     expect(editLine().getByText('c6')).toHaveClass('move-san')
-    expect(editLine().queryByText('Nf3')).not.toBeInTheDocument()
+    expect(editLine().getByText('Nf3')).toHaveClass('move-san-muted')
+    expect(editLine().getByText('Bf5')).toHaveClass('move-san-muted')
     await waitFor(() => {
       expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
         JSON.stringify([{ from: 'g1', to: 'f3' }]),
@@ -421,7 +431,7 @@ describe('EditScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Back' }))
 
-    expect(editLine().queryByText('Nf6')).not.toBeInTheDocument()
+    expect(editLine().getByText('Nf6')).toHaveClass('move-san-muted')
     await waitFor(() => {
       expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
         JSON.stringify([{ from: 'g8', to: 'f6' }]),
@@ -514,22 +524,36 @@ describe('EditScreen', () => {
     expect(editLine().getByText('Nf3')).toHaveClass('move-san')
   })
 
-  it('disables Reset at the start position', async () => {
+  it('drops the old chain continuation after leaving the chain', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire, [['e6', 'Nc3', 'Nf6']])
+
+    await renderEdit(repertoire, { initialSans: ['e6', 'Nc3', 'Nf6'] })
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'play Nf3' }))
+
+    expect(editLine().getByText('Nf3')).toHaveClass('move-san')
+    expect(editLine().queryByText('Nc3')).not.toBeInTheDocument()
+    expect(editLine().queryByText('Nf6')).not.toBeInTheDocument()
+    expect(editLine().getByText('c4')).toHaveClass('move-san-muted')
+  })
+
+  it('has no Reset button and Back reaches the start position', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
     await persistDeck(repertoire)
 
     await renderEdit(repertoire)
 
-    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'play e6' }))
+    await backToStart(user)
 
-    expect(screen.getByRole('button', { name: 'Reset' })).toBeEnabled()
-
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
-
-    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled()
     expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c2', 'c4']))
   })
 
@@ -582,7 +606,7 @@ describe('EditScreen', () => {
         [first!.sans]: { ...createCard(first!.sans, 0), rank: 1 },
       },
     })
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await backToStart(user)
 
     await waitFor(() => {
       expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
@@ -661,7 +685,7 @@ describe('EditScreen', () => {
     })
 
     await renderEdit(repertoire)
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await backToStart(user)
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '1. e6 +0.2 *1200' })).toHaveClass('current-move')
@@ -726,7 +750,7 @@ describe('EditScreen', () => {
         [first!.sans]: { ...createCard(first!.sans, 0), rank: 1 },
       },
     })
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await backToStart(user)
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '1. e6 +0.2 *1200' })).toHaveClass('current-move')
@@ -750,7 +774,8 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }))
 
     expect(editLine().getByText('e6')).not.toHaveClass('current-move')
-    expect(editLine().queryByText('Nc3')).not.toBeInTheDocument()
+    expect(editLine().getByText('Nc3')).toHaveClass('move-san-muted')
+    expect(editLine().getByText('Nc3')).not.toHaveClass('current-move')
   })
 
   it('switches to the existing chain when a saved trainer move is played', async () => {
@@ -771,7 +796,7 @@ describe('EditScreen', () => {
 
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
 
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await backToStart(user)
     await user.click(screen.getByRole('button', { name: 'play c6' }))
 
     await waitFor(() => {
@@ -832,12 +857,12 @@ describe('EditScreen', () => {
       },
     })
 
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await backToStart(user)
     await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
 
     expect(editLine().getByText('c6')).toHaveClass('move-san')
-    expect(editLine().queryByText('Nf3')).not.toBeInTheDocument()
-    expect(editLine().queryByText('Bf5')).not.toBeInTheDocument()
+    expect(editLine().getByText('Nf3')).toHaveClass('move-san-muted')
+    expect(editLine().getByText('Bf5')).toHaveClass('move-san-muted')
     expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c7', 'c6']))
     await waitFor(() => {
       expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
@@ -872,30 +897,33 @@ describe('EditScreen', () => {
       },
     })
 
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await backToStart(user)
     await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
     await waitFor(() => {
       expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
         JSON.stringify([{ from: 'g1', to: 'f3' }]),
       )
     })
-    expect(editLine().queryByText('Bf5')).not.toBeInTheDocument()
+    expect(editLine().getByText('c6')).toHaveClass('move-san')
+    expect(editLine().getByText('Nf3')).toHaveClass('move-san-muted')
+    expect(editLine().getByText('Bf5')).toHaveClass('move-san-muted')
 
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await backToStart(user)
     await user.click(await screen.findByRole('button', { name: '1. e6 +0.2' }))
     expect(editLine().getByText('e6')).toHaveClass('move-san')
-    expect(editLine().queryByText('Nc3')).not.toBeInTheDocument()
-    expect(editLine().queryByText('Nf6')).not.toBeInTheDocument()
+    expect(editLine().getByText('Nc3')).toHaveClass('move-san-muted')
+    expect(editLine().getByText('Nf6')).toHaveClass('move-san-muted')
     await waitFor(() => {
       expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
         JSON.stringify([{ from: 'b1', to: 'c3' }]),
       )
     })
 
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await backToStart(user)
     await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
     expect(editLine().getByText('c6')).toHaveClass('move-san')
-    expect(editLine().queryByText('Bf5')).not.toBeInTheDocument()
+    expect(editLine().getByText('Nf3')).toHaveClass('move-san-muted')
+    expect(editLine().getByText('Bf5')).toHaveClass('move-san-muted')
     await waitFor(() => {
       expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
         JSON.stringify([{ from: 'g1', to: 'f3' }]),
@@ -932,7 +960,7 @@ describe('EditScreen', () => {
       },
     })
 
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    await backToStart(user)
     await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
     await user.click(await screen.findByRole('button', { name: '1. Nc3 +0.3' }))
     await user.click(screen.getByRole('button', { name: 'Update' }))

@@ -82,13 +82,10 @@ describe('createBoardStore', () => {
     expect(store.getState()).toBe(atStart)
   })
 
-  it('resets to the start position', () => {
+  it('has no reset action', () => {
     const store = createBoardStore({ startSans: ['d4'], line: ['d5', 'c4'] })
 
-    store.getState().reset()
-
-    expect(store.getState().line).toEqual([])
-    expect(store.getState().fen).toBe(fenAfter(['d4']))
+    expect('reset' in store.getState()).toBe(false)
   })
 
   it('shows a line and clamps the ply', () => {

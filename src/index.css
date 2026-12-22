@@ -288,6 +288,10 @@
   color: var(--mantine-color-text);
 }
 
+.move-san-muted {
+  color: var(--mantine-color-dimmed);
+}
+
 .sans-line {
   overflow: hidden;
   white-space: nowrap;
