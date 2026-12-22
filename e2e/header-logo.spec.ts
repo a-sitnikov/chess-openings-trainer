@@ -41,7 +41,7 @@ test('shows the app name next to the logo', async ({ page }) => {
   }
 })
 
-test('truncates the app name when the header is too narrow', async ({ page }) => {
+test('keeps the app name on one line in a narrow header', async ({ page }) => {
   for (const viewport of [
     { width: 390, height: 844 },
     { width: 320, height: 568 },
@@ -64,10 +64,42 @@ test('truncates the app name when the header is too narrow', async ({ page }) =>
     expect(labelBox!.y).toBeGreaterThanOrEqual(headerBox!.y)
     expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(headerBox!.y + headerBox!.height + 1)
     expect(labelBox!.x + labelBox!.width).toBeLessThanOrEqual(settingsBox!.x)
-
     expect(await label.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis')
-    expect(await label.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
   }
+})
+
+test('truncates the app name when the header is too narrow', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/')
+
+  const label = page.locator('.nav-logo-label')
+  expect(await label.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+})
+
+test('uses a smaller title and logo on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+
+  const logo = page.locator('.nav-logo-mark')
+  const label = page.locator('.nav-logo-label')
+  const logoBox = await logo.boundingBox()
+  expect(logoBox).not.toBeNull()
+  expect(logoBox!.width).toBe(24)
+  expect(logoBox!.height).toBe(24)
+  expect(await label.evaluate((el) => getComputedStyle(el).fontSize)).toBe('18px')
+})
+
+test('keeps the desktop title and logo sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+
+  const logo = page.locator('.nav-logo-mark')
+  const label = page.locator('.nav-logo-label')
+  const logoBox = await logo.boundingBox()
+  expect(logoBox).not.toBeNull()
+  expect(logoBox!.width).toBe(32)
+  expect(logoBox!.height).toBe(32)
+  expect(await label.evaluate((el) => getComputedStyle(el).fontSize)).not.toBe('18px')
 })
 
 test('shows the full app name when the header is wide enough', async ({ page }) => {

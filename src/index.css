@@ -58,6 +58,17 @@
   min-width: 0;
 }
 
+@media (max-width: 48em) {
+  .nav-logo-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .nav-logo-label {
+    font-size: 18px;
+  }
+}
+
 .sync-provider-grid {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
