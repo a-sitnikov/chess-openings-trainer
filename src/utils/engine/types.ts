@@ -6,6 +6,6 @@ export interface RankedMove {
 }
 
 export interface EngineApi {
-  bestMove(fen: string): Promise<string>
-  rankMoves(fen: string, multipv?: number): Promise<RankedMove[]>
+  bestMove(fen: string, depth?: number): Promise<string>
+  rankMoves(fen: string, multipv?: number, depth?: number): Promise<RankedMove[]>
 }

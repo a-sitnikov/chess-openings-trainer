@@ -8,6 +8,7 @@ import { renderUi } from 'src/test/render'
 import { createRepertoire } from 'src/utils/repertoire/chains'
 import { clearAppStore } from 'src/utils/storage/db'
 import { listRepertoires } from 'src/utils/storage/local'
+import { loadEngineSettings, saveEngineSettings } from 'src/utils/engine/settings'
 import { loadCloudSyncSession, saveCloudSyncSession } from 'src/utils/sync/session'
 import { version } from 'src/version'
 
@@ -27,6 +28,42 @@ describe('SettingsScreen version', () => {
 
     expect(screen.getByRole('heading', { name: 'Version' })).toBeInTheDocument()
     expect(screen.getByText(version)).toBeInTheDocument()
+  })
+})
+
+describe('SettingsScreen engine', () => {
+  it('shows the default depth and moves', async () => {
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    expect(screen.getByRole('heading', { name: 'Engine' })).toBeInTheDocument()
+    expect(await screen.findByRole('textbox', { name: 'Depth' })).toHaveValue('12')
+    expect(screen.getByRole('textbox', { name: 'Moves' })).toHaveValue('5')
+  })
+
+  it('loads saved depth and moves', async () => {
+    await saveEngineSettings({ depth: 16, moves: 3 })
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    expect(await screen.findByRole('textbox', { name: 'Depth' })).toHaveValue('16')
+    expect(screen.getByRole('textbox', { name: 'Moves' })).toHaveValue('3')
+  })
+
+  it('saves depth and moves from the Engine section', async () => {
+    const user = userEvent.setup()
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    const depth = await screen.findByRole('textbox', { name: 'Depth' })
+    const moves = screen.getByRole('textbox', { name: 'Moves' })
+    await user.clear(depth)
+    await user.type(depth, '18')
+    await user.tab()
+    await user.clear(moves)
+    await user.type(moves, '7')
+    await user.tab()
+
+    await waitFor(async () => {
+      expect(await loadEngineSettings()).toEqual({ depth: 18, moves: 7 })
+    })
   })
 })
 

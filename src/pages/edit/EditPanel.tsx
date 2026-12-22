@@ -6,6 +6,7 @@ import { SidePanel } from 'src/ui/SidePanel'
 import { useContextBoardStore } from 'src/utils/board/useContextBoardStore'
 import { ENGINE_NAME, getEngine } from 'src/utils/engine/stockfish'
 import type { RankedMove as RankedMoveData } from 'src/utils/engine/types'
+import { useEngineSettings } from 'src/utils/engine/useEngineSettings'
 import { useMostPlayed } from './utils/useMostPlayed'
 import {
   chainMoves,
@@ -94,6 +95,7 @@ export function EditPanel({
   const back = useContextBoardStore((state) => state.back)
   const forward = useContextBoardStore((state) => state.forward)
   const engine = useMemo(() => getEngine(), [])
+  const engineSettings = useEngineSettings()
   const [ranked, setRanked] = useState<{ fen: string; moves: RankedMoveData[] } | null>(null)
   const rankedMoves = ranked?.fen === fen ? ranked.moves : []
   const { explorerMoves, explorerBusy } = useMostPlayed(fen)
@@ -104,16 +106,17 @@ export function EditPanel({
   const repertoireMoves = new Set(savedMoves.filter((san) => san !== currentMove))
 
   useEffect(() => {
+    if (!engineSettings) return
     const controller = new AbortController()
 
-    void engine.rankMoves(fen, 5).then((moves) => {
+    void engine.rankMoves(fen, engineSettings.moves, engineSettings.depth).then((moves) => {
       if (!controller.signal.aborted) setRanked({ fen, moves })
     })
 
     return () => {
       controller.abort()
     }
-  }, [engine, fen])
+  }, [engine, engineSettings, fen])
 
   function saveHandle() {
     if (action === 'saved' || action === 'disabled') return

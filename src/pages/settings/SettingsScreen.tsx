@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button, Group, Stack, Text, Title } from '@mantine/core'
+import { EngineSettingsSection } from './EngineSettingsSection'
 import { ExportModal } from './ExportModal'
 import { SyncSection } from './SyncSection'
 import { ColorSchemeSwitcher } from 'src/ui/ColorSchemeSwitcher'
@@ -40,6 +41,7 @@ export function SettingsScreen({ onImportReady, onSynced }: IProps) {
           <ColorSchemeSwitcher />
         </Group>
       </Stack>
+      <EngineSettingsSection />
       <Stack gap="sm">
         <Title order={2} size="h4">Import / Export</Title>
         <Group>

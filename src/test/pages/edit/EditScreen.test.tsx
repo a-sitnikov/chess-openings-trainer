@@ -9,12 +9,13 @@ import type { ExplorerMove } from 'src/utils/explorer/lichess'
 import { createChain } from 'src/utils/repertoire/chains'
 import { createRepertoire } from 'src/utils/repertoire/chains'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
+import { saveEngineSettings } from 'src/utils/engine/settings'
 import { createCard, type SrsCard } from 'src/utils/srs/schedule'
 import { clearAppStore } from 'src/utils/storage/db'
 import { getRepertoire, listChains, putChain, putRepertoire } from 'src/utils/storage/local'
 
 const { rankMoves, fetchMostPlayed } = vi.hoisted(() => ({
-  rankMoves: vi.fn(async (_fen?: string, _multipv?: number): Promise<RankedMove[]> => []),
+  rankMoves: vi.fn(async (_fen?: string, _multipv?: number, _depth?: number): Promise<RankedMove[]> => []),
   fetchMostPlayed: vi.fn(async (_fen?: string, _signal?: AbortSignal): Promise<ExplorerMove[]> => []),
 }))
 
@@ -170,6 +171,29 @@ describe('EditScreen', () => {
     expect(name.closest('.side-panel')).toContainElement(name)
     expect(bestMoves.closest('.side-panel')).toContainElement(bestMoves)
     expect(name.compareDocumentPosition(bestMoves) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('ranks moves with the default engine depth and move count', async () => {
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
+
+    await renderEdit(repertoire)
+
+    await waitFor(() => {
+      expect(rankMoves).toHaveBeenCalledWith(fenAfter(repertoire.startSans), 5, 12)
+    })
+  })
+
+  it('ranks moves with saved engine depth and move count', async () => {
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
+    await saveEngineSettings({ depth: 16, moves: 3 })
+
+    await renderEdit(repertoire)
+
+    await waitFor(() => {
+      expect(rankMoves).toHaveBeenCalledWith(fenAfter(repertoire.startSans), 3, 16)
+    })
   })
 
   it('puts the repertoire name above the board on a narrow screen', async () => {

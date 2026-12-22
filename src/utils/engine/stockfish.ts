@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js'
+import { DEFAULT_ENGINE_SETTINGS } from './settings'
 import type { EngineApi, RankedMove } from './types'
 
 export const ENGINE_NAME = 'Stockfish'
@@ -7,6 +8,7 @@ interface Pending {
   kind: 'best' | 'rank'
   fen: string
   multipv: number
+  depth: number
   resolve: (value: string | RankedMove[]) => void
   reject: (error: Error) => void
   lines: string[]
@@ -56,18 +58,27 @@ export class StockfishEngine implements EngineApi {
     })
   }
 
-  async bestMove(fen: string): Promise<string> {
-    return (await this.enqueue('best', fen, 1)) as string
+  async bestMove(fen: string, depth = DEFAULT_ENGINE_SETTINGS.depth): Promise<string> {
+    return (await this.enqueue('best', fen, 1, depth)) as string
   }
 
-  async rankMoves(fen: string, multipv = 5): Promise<RankedMove[]> {
-    return (await this.enqueue('rank', fen, multipv)) as RankedMove[]
+  async rankMoves(
+    fen: string,
+    multipv = DEFAULT_ENGINE_SETTINGS.moves,
+    depth = DEFAULT_ENGINE_SETTINGS.depth,
+  ): Promise<RankedMove[]> {
+    return (await this.enqueue('rank', fen, multipv, depth)) as RankedMove[]
   }
 
-  private async enqueue(kind: 'best' | 'rank', fen: string, multipv: number): Promise<string | RankedMove[]> {
+  private async enqueue(
+    kind: 'best' | 'rank',
+    fen: string,
+    multipv: number,
+    depth: number,
+  ): Promise<string | RankedMove[]> {
     await this.ready
     return new Promise((resolve, reject) => {
-      this.queue.push({ kind, fen, multipv, resolve, reject, lines: [] })
+      this.queue.push({ kind, fen, multipv, depth, resolve, reject, lines: [] })
       this.pump()
     })
   }
@@ -79,7 +90,7 @@ export class StockfishEngine implements EngineApi {
     this.current = next
     this.worker.postMessage(`setoption name MultiPV value ${next.multipv}`)
     this.worker.postMessage(`position fen ${next.fen}`)
-    this.worker.postMessage('go depth 12')
+    this.worker.postMessage(`go depth ${next.depth}`)
   }
 
   private onLine(line: string): void {
