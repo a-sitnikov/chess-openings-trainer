@@ -44,6 +44,7 @@ function fenAfter(sans: string[]): string {
 }
 
 beforeEach(async () => {
+  mockMatchMedia(false)
   await clearAppStore()
 })
 
@@ -60,6 +61,22 @@ async function persistDeck(repertoire: RepertoireMeta, lines: string[][] = []) {
     chains.push(chain)
   }
   return chains
+}
+
+function mockMatchMedia(matches: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }),
+  })
 }
 
 describe('TrainScreen', () => {
@@ -234,7 +251,50 @@ describe('TrainScreen', () => {
 
     const name = screen.getByText("Queen's Gambit")
     const line = screen.getByText('d4')
+    expect(name.closest('.side-panel')).toContainElement(name)
+    expect(line.closest('.side-panel')).toContainElement(line)
     expect(name.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('puts the repertoire name above the board on a narrow screen', async () => {
+    mockMatchMedia(true)
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const [chain] = await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    renderUi(
+      <TrainScreen
+        repertoire={repertoire}
+        cards={{ [chain!.sans]: createCard(chain!.sans, 0) }}
+        stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
+        onSave={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(startFen(repertoire))
+    })
+
+    const name = screen.getByText("Queen's Gambit")
+    const board = screen.getByTestId('train-fen')
+    const line = screen.getByText('d4')
+    expect(name.closest('.side-panel')).toBeNull()
+    expect(line.closest('.side-panel')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Hint' }).closest('.side-panel')).toBeNull()
+    expect(document.querySelector('.side-panel')).toBeNull()
+    expect(name.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(board.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByText("Queen's Gambit")).toHaveLength(1)
+    expect(document.querySelector('.train-layout')).toContainElement(
+      screen.getByRole('button', { name: 'Hint' }).closest('.train-actions'),
+    )
+    expect(screen.getByRole('button', { name: 'Hint' }).closest('.train-body')).toContainElement(
+      screen.getByRole('button', { name: 'Hint' }),
+    )
   })
 
   it('opens edit on the current chain', async () => {

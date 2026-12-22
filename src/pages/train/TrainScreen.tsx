@@ -9,7 +9,9 @@ import { useChains } from 'src/utils/repertoire/useChains'
 import { TrainerSession, type TrainerState } from 'src/utils/trainer/session'
 import { ensureCards, type SrsCard } from 'src/utils/srs/schedule'
 import type { TrainerStats } from 'src/utils/storage/local'
+import { useMediaQuery } from 'src/utils/hooks/useMediaQuery'
 import { TrainPanel } from './TrainPanel'
+import { TrainTitle } from './TrainTitle'
 
 interface IProps {
   repertoire: RepertoireMeta
@@ -33,6 +35,7 @@ export function TrainScreen({
   const [session, setSession] = useState<TrainerSession | null>(null)
   const [state, setState] = useState<TrainerState | null>(null)
   const [localStats, setLocalStats] = useState(stats)
+  const stacked = useMediaQuery('(max-width: 860px)')
 
   function showState(next: TrainerState) {
     setState(next)
@@ -129,7 +132,8 @@ export function TrainScreen({
 
   return (
     <BoardStoreProvider store={store}>
-      <div className="layout">
+      <div className="layout train-layout">
+        {stacked ? <TrainTitle name={repertoire.name} /> : null}
         <Board
           fen={fen}
           orientation={repertoire.color}
@@ -145,6 +149,7 @@ export function TrainScreen({
         />
         <TrainPanel
           repertoire={repertoire}
+          framed={!stacked}
           message={state.message}
           lineComplete={state.lineComplete}
           dueLeft={state.dueLeft}

@@ -1,11 +1,14 @@
-import { Button, Group, Text } from '@mantine/core'
+import { Stack, Text } from '@mantine/core'
 import { MoveLine } from 'src/ui/MoveLine'
 import { SidePanel } from 'src/ui/SidePanel'
 import { useContextBoardStore } from 'src/utils/board/useContextBoardStore'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
+import { TrainActions } from './TrainActions'
+import { TrainTitle } from './TrainTitle'
 
 interface IProps {
   repertoire: RepertoireMeta
+  framed: boolean
   message: string
   lineComplete: boolean
   dueLeft: number
@@ -18,6 +21,7 @@ interface IProps {
 
 export function TrainPanel({
   repertoire,
+  framed,
   message,
   lineComplete,
   dueLeft,
@@ -28,37 +32,9 @@ export function TrainPanel({
   onEdit,
 }: IProps) {
   const sans = useContextBoardStore((state) => state.sans)
-  return (
-    <SidePanel
-      actionsJustify="space-between"
-      actions={
-        <>
-          <Group gap="xs">
-            <Button
-              variant="default"
-              disabled={lineComplete}
-              onClick={onHint}
-            >
-              Hint
-            </Button>
-            <Button
-              variant="default"
-              disabled={lineComplete}
-              onClick={onSolve}
-            >
-              Solve
-            </Button>
-            <Button onClick={onNextCard}>
-              Next card
-            </Button>
-          </Group>
-          <Button variant="default" ml="auto" onClick={onEdit}>
-            Edit
-          </Button>
-        </>
-      }
-    >
-      <Text fw={700}>{repertoire.name}</Text>
+  const body = (
+    <>
+      {framed ? <TrainTitle name={repertoire.name} /> : null}
       <MoveLine sans={[...repertoire.startSans, ...sans]} />
       <Text fw={700} c={message === 'Wrong move' ? 'red' : undefined}>
         {message}
@@ -66,6 +42,26 @@ export function TrainPanel({
       <Text c="dimmed" size="sm">
         due left {dueLeft} · misses {misses}
       </Text>
-    </SidePanel>
+    </>
   )
+  const actions = (
+    <TrainActions
+      lineComplete={lineComplete}
+      onHint={onHint}
+      onSolve={onSolve}
+      onNextCard={onNextCard}
+      onEdit={onEdit}
+    />
+  )
+
+  if (!framed) {
+    return (
+      <Stack className="train-body" gap="sm">
+        {body}
+        {actions}
+      </Stack>
+    )
+  }
+
+  return <SidePanel actions={actions}>{body}</SidePanel>
 }
