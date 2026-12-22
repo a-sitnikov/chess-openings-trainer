@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js'
-import { moveFromSan } from '../chess/position'
+import { moveFromSan, sideToMove } from '../chess/position'
 import { chainMoves, pickDueChain, startFen } from '../repertoire/chains'
 import type { Chain, RepertoireMeta } from '../repertoire/types'
 import {
@@ -82,6 +82,7 @@ export class TrainerSession {
     if (!this.startPromise) {
       this.startPromise = (async () => {
         this.loadChain(pickDueChain(this.chains, this.cards, this.now()))
+        this.playOpponentMoves()
         return this.getState()
       })()
     }
@@ -114,7 +115,8 @@ export class TrainerSession {
     if (this.chess.history().length >= chainMoves(this.chain.sans).length) {
       this.completeChain()
     } else {
-      this.message = 'Your move'
+      this.playOpponentMoves()
+      if (!this.lineComplete) this.message = 'Your move'
     }
     return this.getState()
   }
@@ -141,6 +143,7 @@ export class TrainerSession {
 
   async nextChain(): Promise<TrainerState> {
     this.loadChain(pickDueChain(this.chains, this.cards, this.now()))
+    this.playOpponentMoves()
     return this.getState()
   }
 
@@ -169,6 +172,22 @@ export class TrainerSession {
     this.cards[this.chain.sans] =
       this.failedRetry || this.usedHelp ? gradeAgain(card, this.now()) : gradeGood(card, this.now())
     this.graded = true
+  }
+
+  private playOpponentMoves(): void {
+    if (!this.chain || this.lineComplete) return
+    while (sideToMove(this.chess.fen()) !== this.repertoire.color) {
+      const expected = this.expectedMove()
+      if (!expected) {
+        this.completeChain()
+        return
+      }
+      this.chess.move(expected)
+      if (this.chess.history().length >= chainMoves(this.chain.sans).length) {
+        this.completeChain()
+        return
+      }
+    }
   }
 
   private expectedMove(): string | null {

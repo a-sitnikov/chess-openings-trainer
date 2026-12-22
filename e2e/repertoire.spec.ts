@@ -123,7 +123,7 @@ test('trains a saved line on the real board', async ({ page }) => {
   await page.getByRole('button', { name: 'Train' }).click()
   await expect(page.getByText('Your move')).toBeVisible()
 
-  await playBoardMove(page, 'e7', 'e6')
+  await expect(page.locator('.move-san', { hasText: /^e6$/ })).toBeVisible()
   await expect(page.getByText('Your move')).toBeVisible()
 
   await playBoardMove(page, 'b1', 'c3')

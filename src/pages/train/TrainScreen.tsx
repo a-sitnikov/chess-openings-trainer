@@ -137,7 +137,7 @@ export function TrainScreen({
         <Board
           fen={fen}
           orientation={repertoire.color}
-          movableColor="both"
+          movableColor={repertoire.color}
           lastMove={lastMove}
           hintSquares={state.hintSquares}
           solveMoves={state.solveMoves}
