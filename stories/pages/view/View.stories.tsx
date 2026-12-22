@@ -1,29 +1,21 @@
-import type { ReactNode } from 'react'
 import preview from '../preview'
-import { RepertoireCard } from 'src/pages/list/RepertoireCard'
-import { QUEENS_GAMBIT, QUEENS_GAMBIT_CARDS } from './repertoireStoryData'
-
-function withListWidth(Story: () => ReactNode) {
-  return (
-    <div style={{ width: '100%', maxWidth: 960 }}>
-      <Story />
-    </div>
-  )
-}
+import { ViewScreen } from 'src/pages/view/ViewScreen'
+import { QUEENS_GAMBIT } from '../list/repertoireStoryData'
+import { StatefulView } from './StatefulView'
+import { VIEW_CARDS } from './viewStoryData'
 
 const meta = preview.meta({
-  title: 'Pages/RepertoireCard',
-  component: RepertoireCard,
+  title: 'Pages/View',
+  component: ViewScreen,
   tags: ['autodocs'],
   args: {
     repertoire: QUEENS_GAMBIT,
-    cards: QUEENS_GAMBIT_CARDS,
-    onOpen: () => undefined,
+    cards: VIEW_CARDS,
+    onEdit: () => undefined,
     onDelete: () => undefined,
   },
-  decorators: [withListWidth],
   parameters: {
-    layout: 'padded',
+    layout: 'fullscreen',
     viewport: {
       options: {
         desktop: {
@@ -39,6 +31,7 @@ const meta = preview.meta({
       },
     },
   },
+  render: () => <StatefulView />,
 })
 
 export const Desktop = meta.story({
