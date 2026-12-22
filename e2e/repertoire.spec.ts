@@ -88,11 +88,11 @@ test('keeps the editor panel in place when the repertoire name becomes an input'
 }) => {
   await createDefaultRepertoire(page)
 
-  const start = page.getByText('Start d4 d5 c4 · white')
-  const before = await start.boundingBox()
+  const bestMoves = page.getByText('Best moves')
+  const before = await bestMoves.boundingBox()
   await page.getByRole('button', { name: "Queen's Gambit" }).click()
   await expect(page.getByLabel('Name')).toBeVisible()
-  const after = await start.boundingBox()
+  const after = await bestMoves.boundingBox()
 
   expect(before).not.toBeNull()
   expect(after?.y).toBe(before?.y)

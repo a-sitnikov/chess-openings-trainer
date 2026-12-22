@@ -164,26 +164,7 @@ export function EditPanel({
         requiredError="Name is required"
         onSave={renameHandle}
       />
-      <Text c="dimmed" size="sm">
-        Start {repertoire.startSans.join(' ')} · {repertoire.color}
-      </Text>
       <SansLine className="edit-line" multiline sans={[...repertoire.startSans, ...sans]} />
-      <Text c="dimmed" size="sm">
-        Rank {chain ? (cards[chain.sans]?.rank ?? '—') : '—'} · saved {savedMoves.join(', ') || 'none'}
-      </Text>
-      <Text c="dimmed" size="sm">
-        Chain
-      </Text>
-      {chain ? (
-        <SansLine
-          className="chain-line sans-line-sm"
-          sans={[...repertoire.startSans, ...chainMoves(chain.sans)]}
-        />
-      ) : (
-        <Text c="dimmed" size="sm">
-          —
-        </Text>
-      )}
       <Text fw={700}>Best moves</Text>
       <Text c="dimmed" size="sm">
         {ENGINE_NAME}

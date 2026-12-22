@@ -103,10 +103,6 @@ function editLine() {
   return within(document.querySelector('.edit-line') as HTMLElement)
 }
 
-function chainLine() {
-  return document.querySelector('.chain-line')
-}
-
 async function renderEdit(
   repertoire: RepertoireMeta,
   props: {
@@ -146,9 +142,9 @@ describe('EditScreen', () => {
     await renderEdit(repertoire)
 
     const name = screen.getByText("Queen's Gambit")
-    const start = screen.getByText('Start d4 d5 c4 · white')
+    const bestMoves = screen.getByText('Best moves')
 
-    expect(name.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(name.compareDocumentPosition(bestMoves) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('turns the repertoire name into an input with an apply button', async () => {
@@ -176,7 +172,7 @@ describe('EditScreen', () => {
 
     await renderEdit(repertoire, { onSave })
     await user.click(screen.getByRole('button', { name: "Queen's Gambit" }))
-    await user.click(screen.getByText('Start d4 d5 c4 · white'))
+    await user.click(screen.getByText('Best moves'))
 
     expect(screen.getByRole('button', { name: "Queen's Gambit" })).toBeInTheDocument()
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
@@ -193,7 +189,7 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: "Queen's Gambit" }))
     await user.clear(screen.getByLabelText('Name'))
     await user.type(screen.getByLabelText('Name'), 'Slav Defense')
-    await user.click(screen.getByText('Start d4 d5 c4 · white'))
+    await user.click(screen.getByText('Best moves'))
 
     expect(screen.getByLabelText('Name')).toHaveValue('Slav Defense')
     expect(onSave).not.toHaveBeenCalled()
@@ -346,7 +342,6 @@ describe('EditScreen', () => {
       },
     })
 
-    expect(chainLine()).toHaveTextContent('Nf6')
     expect(editLine().getByText('Nf6')).toHaveClass('move-san')
 
     await user.click(screen.getByRole('button', { name: 'Back' }))
@@ -354,8 +349,11 @@ describe('EditScreen', () => {
     expect(editLine().getByText('e6')).toHaveClass('move-san')
     expect(editLine().getByText('Nc3')).toHaveClass('move-san')
     expect(editLine().queryByText('Nf6')).not.toBeInTheDocument()
-    expect(chainLine()).toHaveTextContent('Nf6')
-    expect(screen.getByText('Rank 1 · saved Nf6')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'g8', to: 'f6' }]),
+      )
+    })
   })
 
   it('goes one move back on the chain switched from another best move', async () => {
@@ -387,14 +385,22 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }))
     await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
     await user.click(screen.getByRole('button', { name: 'play Nf3' }))
-    expect(chainLine()).toHaveTextContent('Bf5')
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'c8', to: 'f5' }]),
+      )
+    })
 
     await user.click(screen.getByRole('button', { name: 'Back' }))
 
     expect(editLine().getByText('c6')).toHaveClass('move-san')
     expect(editLine().queryByText('Nf3')).not.toBeInTheDocument()
-    expect(chainLine()).toHaveTextContent('Bf5')
-    expect(chainLine()).not.toHaveTextContent('Nf6')
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'g1', to: 'f3' }]),
+      )
+    })
+    expect(screen.getByTestId('edit-arrows')).not.toHaveTextContent('f8')
   })
 
   it('goes one move back on a branching chain opened from View', async () => {
@@ -416,33 +422,12 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }))
 
     expect(editLine().queryByText('Nf6')).not.toBeInTheDocument()
-    expect(chainLine()).toHaveTextContent('Nf6')
-    expect(chainLine()).not.toHaveTextContent('Bf5')
-  })
-
-  it('shows the current chain moves in the panel', async () => {
-    const user = userEvent.setup()
-    const repertoire = whiteRepertoire()
-    const [first, second] = await persistDeck(repertoire, [
-      ['e6', 'Nc3'],
-      ['c6', 'Nf3'],
-    ])
-
-    await renderEdit(repertoire, {
-      initialSans: ['e6', 'Nc3'],
-      cards: {
-        [first!.sans]: { ...createCard(first!.sans, 0), rank: 1 },
-        [second!.sans]: { ...createCard(second!.sans, 0), rank: 5 },
-      },
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'g8', to: 'f6' }]),
+      )
     })
-
-    expect(chainLine()).toHaveTextContent('Nc3')
-
-    await user.click(screen.getByRole('button', { name: 'Reset' }))
-    await user.click(screen.getByRole('button', { name: 'play c6' }))
-
-    expect(chainLine()).toHaveTextContent('Nf3')
-    expect(chainLine()).not.toHaveTextContent('Nc3')
+    expect(screen.getByTestId('edit-arrows')).not.toHaveTextContent('f5')
   })
 
   it('updates the chain when the line extends past the last move', async () => {
@@ -784,17 +769,20 @@ describe('EditScreen', () => {
       },
     })
 
-    expect(screen.getByText('Rank 1 · saved none')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
     await user.click(screen.getByRole('button', { name: 'play c6' }))
 
-    expect(screen.getByText('Rank 5 · saved Nf3')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'g1', to: 'f3' }]),
+      )
+    })
     expect(screen.getByRole('button', { name: 'Update' })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: 'play Nf3' }))
 
-    expect(screen.getByText('Rank 5 · saved none')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
   })
 
@@ -851,7 +839,11 @@ describe('EditScreen', () => {
     expect(editLine().queryByText('Nf3')).not.toBeInTheDocument()
     expect(editLine().queryByText('Bf5')).not.toBeInTheDocument()
     expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c7', 'c6']))
-    expect(screen.getByText('Rank 5 · saved Nf3')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'g1', to: 'f3' }]),
+      )
+    })
   })
 
   it('keeps switching chains from other best moves without jumping to the end', async () => {
@@ -882,7 +874,11 @@ describe('EditScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
     await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
-    expect(screen.getByText('Rank 5 · saved Nf3')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'g1', to: 'f3' }]),
+      )
+    })
     expect(editLine().queryByText('Bf5')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
@@ -890,13 +886,21 @@ describe('EditScreen', () => {
     expect(editLine().getByText('e6')).toHaveClass('move-san')
     expect(editLine().queryByText('Nc3')).not.toBeInTheDocument()
     expect(editLine().queryByText('Nf6')).not.toBeInTheDocument()
-    expect(screen.getByText('Rank 1 · saved Nc3')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'b1', to: 'c3' }]),
+      )
+    })
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
     await user.click(await screen.findByRole('button', { name: '2. c6 +0.1' }))
     expect(editLine().getByText('c6')).toHaveClass('move-san')
     expect(editLine().queryByText('Bf5')).not.toBeInTheDocument()
-    expect(screen.getByText('Rank 5 · saved Nf3')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByTestId('edit-arrows')).toHaveTextContent(
+        JSON.stringify([{ from: 'g1', to: 'f3' }]),
+      )
+    })
   })
 
   it('edits the switched chain after clicking its best move', async () => {
