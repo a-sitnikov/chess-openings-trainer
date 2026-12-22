@@ -228,36 +228,43 @@
   pointer-events: none;
 }
 
-.repertoire-name-row {
-  --repertoire-name-height: calc(2.25rem * var(--mantine-scale));
+.editable-text-row {
+  --editable-text-height: calc(2.25rem * var(--mantine-scale));
   display: flex;
   align-items: center;
-  min-height: var(--repertoire-name-height);
+  min-height: var(--editable-text-height);
 }
 
-.repertoire-name {
+.editable-text {
   cursor: pointer;
   text-align: left;
   display: flex;
   align-items: center;
+  gap: 0.35rem;
 }
 
-.repertoire-name-text {
-  line-height: var(--repertoire-name-height);
+.editable-text-pen {
+  display: inline-block;
+  line-height: var(--editable-text-height);
+  transform: rotate(180deg);
 }
 
-.repertoire-name-input {
+.editable-text-text {
+  line-height: var(--editable-text-height);
+}
+
+.editable-text-input {
   flex: 1;
 }
 
-.repertoire-name-input .mantine-Input-input {
+.editable-text-input .mantine-Input-input {
   font-size: var(--mantine-font-size-md);
   font-weight: 700;
 }
 
-.repertoire-name-apply,
-.repertoire-name-reset {
-  --ai-size: var(--repertoire-name-height);
+.editable-text-apply,
+.editable-text-reset {
+  --ai-size: var(--editable-text-height);
 }
 
 .side-panel {
