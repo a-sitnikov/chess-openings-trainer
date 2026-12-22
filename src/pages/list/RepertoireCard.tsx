@@ -24,7 +24,7 @@ export function RepertoireCard({
 
   return (
     <Card withBorder padding="md">
-      <Group justify="space-between" align="center" wrap="wrap">
+      <Group justify="space-between" align="center" wrap="wrap" className="list-card">
         <div>
           <Text fw={700}>
             {repertoire.name}, {repertoire.color}
@@ -35,7 +35,7 @@ export function RepertoireCard({
             {cardList.filter((card) => card.rank === 0).length}
           </Text>
         </div>
-        <Group gap="xs">
+        <Group gap="xs" wrap="nowrap" className="list-actions">
           <Button variant="default" onClick={() => onOpen(repertoire.id, 'edit')}>
             Edit
           </Button>

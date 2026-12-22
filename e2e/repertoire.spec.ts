@@ -16,6 +16,52 @@ async function createDefaultRepertoire(page: Page) {
   await expect(page.locator('.board-wrap:not(.mini) .cg-wrap')).toBeVisible()
 }
 
+test('keeps list action buttons on one full-width row on mobile', async ({ page }) => {
+  await createDefaultRepertoire(page)
+  await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(viewport)
+
+    const card = page.locator('.mantine-Card-root').first()
+    const edit = card.getByRole('button', { name: 'Edit' })
+    const view = card.getByRole('button', { name: 'View' })
+    const train = card.getByRole('button', { name: 'Train' })
+    const del = card.getByRole('button', { name: "Delete Queen's Gambit" })
+
+    const cardBox = await card.boundingBox()
+    const editBox = await edit.boundingBox()
+    const viewBox = await view.boundingBox()
+    const trainBox = await train.boundingBox()
+    const deleteBox = await del.boundingBox()
+    expect(cardBox).not.toBeNull()
+    expect(editBox).not.toBeNull()
+    expect(viewBox).not.toBeNull()
+    expect(trainBox).not.toBeNull()
+    expect(deleteBox).not.toBeNull()
+
+    expect(Math.abs(editBox!.y - viewBox!.y)).toBeLessThan(1)
+    expect(Math.abs(editBox!.y - trainBox!.y)).toBeLessThan(1)
+    expect(Math.abs(editBox!.y - deleteBox!.y)).toBeLessThan(1)
+
+    const paddingLeft = await card.evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingLeft))
+    const paddingRight = await card.evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingRight))
+    expect(Math.abs(editBox!.x - (cardBox!.x + paddingLeft))).toBeLessThan(2)
+    expect(Math.abs(deleteBox!.x + deleteBox!.width - (cardBox!.x + cardBox!.width - paddingRight))).toBeLessThan(2)
+
+    for (const button of [edit, view, train]) {
+      const labelFits = await button.evaluate((el) => {
+        const label = el.querySelector('.mantine-Button-label')
+        return label instanceof HTMLElement && label.scrollWidth <= label.clientWidth + 1
+      })
+      expect(labelFits).toBe(true)
+    }
+  }
+})
+
 test('matches the list delete button height to the other action buttons', async ({ page }) => {
   await createDefaultRepertoire(page)
   await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
