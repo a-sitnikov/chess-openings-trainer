@@ -44,10 +44,11 @@ describe('App page titles', () => {
     renderUi(<App />)
 
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Create' })[0]).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/create')
     })
 
     expect(document.title).toBe('Repertoires - Chess Openings Trainer')
+    expect(screen.queryByRole('button', { name: 'Toggle navigation' })).not.toBeInTheDocument()
   })
 
   it('opens the settings page with export and import buttons', async () => {
@@ -76,8 +77,9 @@ describe('App page titles', () => {
     window.history.replaceState({}, '', `/edit/${repertoire.id}`)
     const edit = renderUi(<App />)
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Create' })[0]).not.toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('button', { name: "Queen's Gambit" })).toBeEnabled()
     })
+    expect(screen.queryByRole('link', { name: 'Create' })).not.toBeInTheDocument()
     expect(document.title).toBe('Edit - Chess Openings Trainer')
     expect(screen.queryByRole('link', { name: 'Repertoires' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
@@ -86,8 +88,9 @@ describe('App page titles', () => {
     window.history.replaceState({}, '', `/view/${repertoire.id}`)
     const view = renderUi(<App />)
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Create' })[0]).not.toHaveAttribute('aria-current', 'page')
+      expect(screen.getByText('No saved chains yet.')).toBeInTheDocument()
     })
+    expect(screen.queryByRole('link', { name: 'Create' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Repertoires' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'View' })).not.toBeInTheDocument()
     expect(document.title).toBe('View - Chess Openings Trainer')
@@ -106,10 +109,10 @@ describe('App page titles', () => {
     renderUi(<App />)
 
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Create' })[0]).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Create' })).toBeInTheDocument()
     })
 
-    await user.click(screen.getAllByRole('link', { name: 'Create' })[0]!)
+    await user.click(screen.getByRole('link', { name: 'Create' }))
     await waitFor(() => {
       expect(window.location.pathname).toBe('/create')
     })

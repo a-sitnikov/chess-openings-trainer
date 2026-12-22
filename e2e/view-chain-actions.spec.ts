@@ -3,8 +3,8 @@ import { playBoardMove } from './board'
 
 async function createSavedLine(page: Page) {
   await page.goto('/')
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Create' })).toBeVisible()
-  await page.getByRole('banner').getByRole('link', { name: 'Create' }).click()
+  await expect(page.getByRole('link', { name: 'Create' })).toBeVisible()
+  await page.getByRole('link', { name: 'Create' }).click()
   await expect(page).toHaveURL(/\/create/)
   await playBoardMove(page, 'd2', 'd4')
   await playBoardMove(page, 'd7', 'd5')

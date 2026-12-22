@@ -22,3 +22,59 @@ test('centers the logo in the header', async ({ page }) => {
     expect(Math.abs(logoCenter - headerCenter)).toBeLessThan(1)
   }
 })
+
+test('shows the app name next to the logo', async ({ page }) => {
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+
+    const label = page.locator('.nav-logo-label')
+    await expect(label).toHaveText('Chess Openings Trainer')
+
+    const labelBox = await label.boundingBox()
+    expect(labelBox).not.toBeNull()
+    expect(labelBox!.width).toBeGreaterThan(50)
+    expect(labelBox!.height).toBeGreaterThan(10)
+  }
+})
+
+test('truncates the app name when the header is too narrow', async ({ page }) => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/')
+
+    const header = page.getByRole('banner')
+    const label = page.locator('.nav-logo-label')
+    const settings = header.getByRole('link', { name: 'Open settings' })
+
+    const headerBox = await header.boundingBox()
+    const labelBox = await label.boundingBox()
+    const settingsBox = await settings.boundingBox()
+    expect(headerBox).not.toBeNull()
+    expect(labelBox).not.toBeNull()
+    expect(settingsBox).not.toBeNull()
+
+    expect(labelBox!.height).toBeLessThan(40)
+    expect(labelBox!.y).toBeGreaterThanOrEqual(headerBox!.y)
+    expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(headerBox!.y + headerBox!.height + 1)
+    expect(labelBox!.x + labelBox!.width).toBeLessThanOrEqual(settingsBox!.x)
+
+    expect(await label.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis')
+    expect(await label.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  }
+})
+
+test('shows the full app name when the header is wide enough', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+
+  const label = page.locator('.nav-logo-label')
+  await expect(label).toHaveText('Chess Openings Trainer')
+  expect(await label.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(false)
+})

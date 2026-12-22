@@ -29,7 +29,7 @@ describe('ListScreen', () => {
       />,
     )
 
-    expect(screen.queryByRole('button', { name: 'Create' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/create')
     expect(screen.queryByRole('button', { name: 'Create repertoire' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Color' })).not.toBeInTheDocument()
@@ -46,7 +46,11 @@ describe('ListScreen', () => {
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
     expect(screen.queryByText(/N=/)).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    const deleteButton = screen.getByRole('button', { name: "Delete Queen's Gambit" })
+    expect(deleteButton).toHaveTextContent('✕')
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+
+    await user.click(deleteButton)
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(onDelete).not.toHaveBeenCalled()
@@ -54,9 +58,43 @@ describe('ListScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onDelete).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: "Delete Queen's Gambit" }))
     await user.click(screen.getByRole('button', { name: 'Delete repertoire' }))
 
     expect(onDelete).toHaveBeenCalledWith(repertoire.id)
+  })
+
+  it('shows Create above the repertoire list', () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+
+    renderUi(
+      <ListScreen
+        repertoires={[repertoire]}
+        cardsByRep={{}}
+        onOpen={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    const create = screen.getByRole('link', { name: 'Create' })
+    const card = screen.getByText("Queen's Gambit, white")
+    expect(create.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('keeps Create available when the list is empty', () => {
+    renderUi(
+      <ListScreen
+        repertoires={[]}
+        cardsByRep={{}}
+        onOpen={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/create')
   })
 })

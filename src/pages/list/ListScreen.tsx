@@ -1,9 +1,8 @@
-import { useState } from 'react'
-import { Stack } from '@mantine/core'
-import type { PageScreen } from 'src/utils/nav/routes'
+import { Button, Group, Stack } from '@mantine/core'
+import { Link } from 'wouter'
+import { pagePath, type PageScreen } from 'src/utils/nav/routes'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
 import type { SrsCard } from 'src/utils/srs/schedule'
-import { DeleteModal } from './DeleteModal'
 import { RepertoireCard } from './RepertoireCard'
 
 interface IProps {
@@ -14,30 +13,22 @@ interface IProps {
 }
 
 export function ListScreen(props: IProps) {
-  const [pendingDelete, setPendingDelete] = useState<RepertoireMeta | null>(null)
-
-  function confirmDeleteHandle() {
-    if (!pendingDelete) return
-    props.onDelete(pendingDelete.id)
-    setPendingDelete(null)
-  }
-
   return (
     <Stack gap="sm">
+      <Group>
+        <Button component={Link} href={pagePath('create')}>
+          Create
+        </Button>
+      </Group>
       {props.repertoires.map((repertoire) => (
         <RepertoireCard
           key={repertoire.id}
           repertoire={repertoire}
           cards={props.cardsByRep[repertoire.id] ?? {}}
           onOpen={props.onOpen}
-          onDelete={setPendingDelete}
+          onDelete={() => props.onDelete(repertoire.id)}
         />
       ))}
-      <DeleteModal
-        repertoire={pendingDelete}
-        onClose={() => setPendingDelete(null)}
-        onConfirm={confirmDeleteHandle}
-      />
     </Stack>
   )
 }

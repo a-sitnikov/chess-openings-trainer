@@ -5,9 +5,8 @@ import {
   Container,
   Loader,
 } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
 import { Redirect, useLocation, useSearch } from 'wouter'
-import { NavLinks, TopNav } from './ui/TopNav'
+import { TopNav } from './ui/TopNav'
 import { pagePath, pageTitle, parseEditLine, parsePagePath, type PageScreen } from './utils/nav/routes'
 import { CreateScreen } from './pages/create/CreateScreen'
 import { EditScreen } from './pages/edit/EditScreen'
@@ -49,7 +48,6 @@ export default function App() {
   const [importPayload, setImportPayload] = useState<ImportPayload | null>(null)
   const [location, setLocation] = useLocation()
   const search = useSearch()
-  const [navOpened, { toggle: toggleNav, close: closeNav }] = useDisclosure()
 
   const page = parsePagePath(location)
   const screen = page.screen
@@ -178,29 +176,13 @@ export default function App() {
   return (
     <AppShell
       header={{ height: 60 }}
-      navbar={{
-        width: 260,
-        breakpoint: 'sm',
-        collapsed: { desktop: true, mobile: !navOpened },
-      }}
       padding="md"
     >
       <AppShell.Header>
         <Container size={1280} h="100%" px="md">
-          <TopNav
-            screen={screen}
-            navOpened={navOpened}
-            onToggleNav={toggleNav}
-            onNavigate={closeNav}
-          />
+          <TopNav />
         </Container>
       </AppShell.Header>
-      <AppShell.Navbar p="md">
-        <NavLinks
-          screen={screen}
-          onNavigate={closeNav}
-        />
-      </AppShell.Navbar>
       <AppShell.Main>
         <Container size={1280} px={0}>
         {!ready && (

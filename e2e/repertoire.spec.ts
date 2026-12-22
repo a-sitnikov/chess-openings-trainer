@@ -3,8 +3,8 @@ import { playBoardMove } from './board'
 
 async function createDefaultRepertoire(page: Page) {
   await page.goto('/')
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Create' })).toBeVisible()
-  await page.getByRole('banner').getByRole('link', { name: 'Create' }).click()
+  await expect(page.getByRole('link', { name: 'Create' })).toBeVisible()
+  await page.getByRole('link', { name: 'Create' }).click()
   await expect(page).toHaveURL(/\/create/)
   await expect(page.locator('.board-wrap:not(.mini) .cg-wrap')).toBeVisible()
   await playBoardMove(page, 'd2', 'd4')
@@ -15,6 +15,17 @@ async function createDefaultRepertoire(page: Page) {
   await expect(page).toHaveURL(/\/edit\//)
   await expect(page.locator('.board-wrap:not(.mini) .cg-wrap')).toBeVisible()
 }
+
+test('matches the list delete button height to the other action buttons', async ({ page }) => {
+  await createDefaultRepertoire(page)
+  await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
+
+  const editBox = await page.getByRole('button', { name: 'Edit' }).boundingBox()
+  const deleteBox = await page.getByRole('button', { name: "Delete Queen's Gambit" }).boundingBox()
+  expect(editBox).not.toBeNull()
+  expect(deleteBox).not.toBeNull()
+  expect(deleteBox!.height).toBe(editBox!.height)
+})
 
 test('creates a repertoire and keeps it after reload', async ({ page }) => {
   await createDefaultRepertoire(page)

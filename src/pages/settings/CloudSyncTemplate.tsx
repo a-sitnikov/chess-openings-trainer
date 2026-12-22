@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ActionIcon, Button, Menu, Text } from '@mantine/core'
+import { Button, Menu, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { CloudSyncDeleteModal } from './CloudSyncDeleteModal'
+import { DeleteButton } from 'src/ui/DeleteButton'
 import { isAbortError } from 'src/utils/error'
 import { exportCloudSync, importCloudSync, runCloudSync } from 'src/utils/sync/run'
 import { clearCloudSyncSession } from 'src/utils/sync/session'
@@ -16,7 +16,6 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
   const [session, setSession] = useState<CloudSyncSession | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [deleteOpened, setDeleteOpened] = useState(false)
   const syncAbort = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -46,20 +45,11 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
     }
   }
 
-  function openDeleteHandle() {
-    setDeleteOpened(true)
-  }
-
-  function closeDeleteHandle() {
-    setDeleteOpened(false)
-  }
-
   async function confirmDeleteHandle() {
     setError(null)
     try {
       await clearCloudSyncSession(provider.id)
       setSession(null)
-      setDeleteOpened(false)
     } catch (cause) {
       if (isAbortError(cause)) return
       setError(`Could not disconnect ${provider.name}.`)
@@ -144,19 +134,12 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
               </Menu.Dropdown>
             </Menu>
           </Button.Group>
-          <ActionIcon
-            color="red"
-            variant="filled"
-            size="input-sm"
-            aria-label={`Delete ${provider.name}`}
+          <DeleteButton
+            label={`Delete ${provider.name}`}
+            title="Delete"
+            message={`Disconnect ${provider.name}? The cloud file stays.`}
+            confirmLabel="Delete"
             disabled={busy}
-            onClick={openDeleteHandle}
-          >
-            ✕
-          </ActionIcon>
-          <CloudSyncDeleteModal
-            providerName={deleteOpened ? provider.name : null}
-            onClose={closeDeleteHandle}
             onConfirm={() => void confirmDeleteHandle()}
           />
         </>

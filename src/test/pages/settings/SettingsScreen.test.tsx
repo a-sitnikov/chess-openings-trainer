@@ -95,6 +95,8 @@ describe('SettingsScreen sync', () => {
     expect(screen.getByRole('button', { name: 'Import or export' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Yandex' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete Yandex Disk' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Delete Yandex Disk' })).toHaveTextContent('✕')
+    expect(screen.getByRole('button', { name: 'Delete Yandex Disk' })).toHaveAttribute('data-size', 'input-sm')
   })
 
   it('asks for confirmation before disconnecting a cloud account', async () => {

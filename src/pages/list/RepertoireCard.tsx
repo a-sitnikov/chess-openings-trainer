@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button, Card, Group, Text } from '@mantine/core'
+import { DeleteButton } from 'src/ui/DeleteButton'
 import { SansLine } from 'src/ui/SansLine'
 import type { PageScreen } from 'src/utils/nav/routes'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
@@ -9,7 +10,7 @@ interface IProps {
   repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
   onOpen: (id: string, screen: PageScreen) => void
-  onDelete: (repertoire: RepertoireMeta) => void
+  onDelete: () => void
 }
 
 export function RepertoireCard({
@@ -44,9 +45,13 @@ export function RepertoireCard({
           <Button className="list-train" onClick={() => onOpen(repertoire.id, 'train')}>
             Train
           </Button>
-          <Button color="red" onClick={() => onDelete(repertoire)}>
-            Delete
-          </Button>
+          <DeleteButton
+            label={`Delete ${repertoire.name}`}
+            title="Delete repertoire"
+            message={`Delete ${repertoire.name}?`}
+            confirmLabel="Delete repertoire"
+            onConfirm={onDelete}
+          />
         </Group>
       </Group>
     </Card>
