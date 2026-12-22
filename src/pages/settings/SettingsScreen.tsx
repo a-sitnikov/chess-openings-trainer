@@ -4,6 +4,7 @@ import { ExportModal } from './ExportModal'
 import { SyncSection } from './SyncSection'
 import { ColorSchemeSwitcher } from 'src/ui/ColorSchemeSwitcher'
 import { readImportFile, type ImportPayload } from 'src/utils/import/parse'
+import { version } from 'src/version'
 
 interface IProps {
   onImportReady: (payload: ImportPayload) => void
@@ -57,6 +58,10 @@ export function SettingsScreen({ onImportReady, onSynced }: IProps) {
         <ExportModal opened={exportOpened} onClose={() => setExportOpened(false)} />
       </Stack>
       <SyncSection onSynced={onSynced} />
+      <Stack gap="sm">
+        <Title order={2} size="h4">Version</Title>
+        <Text>{version}</Text>
+      </Stack>
     </Stack>
   )
 }

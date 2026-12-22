@@ -9,6 +9,7 @@ import { createRepertoire } from 'src/utils/repertoire/chains'
 import { clearAppStore } from 'src/utils/storage/db'
 import { listRepertoires } from 'src/utils/storage/local'
 import { loadCloudSyncSession, saveCloudSyncSession } from 'src/utils/sync/session'
+import { version } from 'src/version'
 
 beforeEach(async () => {
   await clearAppStore()
@@ -18,6 +19,15 @@ afterEach(() => {
   notifications.clean()
   cleanup()
   vi.unstubAllGlobals()
+})
+
+describe('SettingsScreen version', () => {
+  it('shows the package.json version', () => {
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    expect(screen.getByRole('heading', { name: 'Version' })).toBeInTheDocument()
+    expect(screen.getByText(version)).toBeInTheDocument()
+  })
 })
 
 describe('SettingsScreen theme', () => {
