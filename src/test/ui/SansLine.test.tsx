@@ -59,29 +59,31 @@ describe('SansLine', () => {
     render(<SansLine sans={['d4', 'd5', 'c4']} />)
 
     expect(screen.getByText('d4')).toHaveClass('move-san')
-    expect(screen.getByText('d4')).not.toHaveClass('move-san-muted')
+    expect(screen.getByText('d4')).not.toHaveClass('move-san-start')
+    expect(screen.getByText('d4')).not.toHaveClass('move-san-unplayed')
     expect(screen.getByText('d5')).toHaveClass('move-san')
     expect(screen.getByText('c4')).toHaveClass('move-san')
   })
 
-  it('darkens only start moves when startCount is set', () => {
+  it('marks only start moves when startCount is set', () => {
     render(<SansLine sans={['d4', 'd5', 'c4', 'e6']} startCount={3} />)
 
-    expect(screen.getByText('d4')).toHaveClass('move-san-muted')
+    expect(screen.getByText('d4')).toHaveClass('move-san-start')
     expect(screen.getByText('d4')).not.toHaveClass('move-san')
-    expect(screen.getByText('d5')).toHaveClass('move-san-muted')
-    expect(screen.getByText('c4')).toHaveClass('move-san-muted')
+    expect(screen.getByText('d5')).toHaveClass('move-san-start')
+    expect(screen.getByText('c4')).toHaveClass('move-san-start')
     expect(screen.getByText('e6')).toHaveClass('move-san')
-    expect(screen.getByText('e6')).not.toHaveClass('move-san-muted')
+    expect(screen.getByText('e6')).not.toHaveClass('move-san-start')
   })
 
-  it('darkens the unplayed tail when playedCount is set', () => {
+  it('uses a different class for the unplayed tail than for start moves', () => {
     render(<SansLine sans={['d4', 'd5', 'c4', 'e6', 'Nc3']} startCount={3} playedCount={4} />)
 
-    expect(screen.getByText('d4')).toHaveClass('move-san-muted')
-    expect(screen.getByText('c4')).toHaveClass('move-san-muted')
+    expect(screen.getByText('d4')).toHaveClass('move-san-start')
+    expect(screen.getByText('c4')).toHaveClass('move-san-start')
     expect(screen.getByText('e6')).toHaveClass('move-san')
-    expect(screen.getByText('Nc3')).toHaveClass('move-san-muted')
+    expect(screen.getByText('Nc3')).toHaveClass('move-san-unplayed')
     expect(screen.getByText('Nc3')).not.toHaveClass('move-san')
+    expect(screen.getByText('Nc3')).not.toHaveClass('move-san-start')
   })
 })

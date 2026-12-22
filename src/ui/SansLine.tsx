@@ -9,8 +9,8 @@ interface IProps {
 }
 
 function sanClass(index: number, startCount?: number, playedCount?: number): string {
-  if (startCount !== undefined && index < startCount) return 'move-san-muted'
-  if (playedCount !== undefined && index >= playedCount) return 'move-san-muted'
+  if (startCount !== undefined && index < startCount) return 'move-san-start'
+  if (playedCount !== undefined && index >= playedCount) return 'move-san-unplayed'
   return 'move-san'
 }
 

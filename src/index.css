@@ -336,8 +336,16 @@ main.mantine-AppShell-main:has(.layout.edit-layout) {
   color: var(--mantine-color-text);
 }
 
-.move-san-muted {
+.move-san-start {
   color: var(--mantine-color-dimmed);
+}
+
+.move-san-unplayed {
+  color: var(--mantine-color-gray-7);
+}
+
+[data-mantine-color-scheme='dark'] .move-san-unplayed {
+  color: var(--mantine-color-dark-3);
 }
 
 .sans-line {
