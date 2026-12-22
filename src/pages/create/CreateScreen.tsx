@@ -10,9 +10,10 @@ import { useOpeningName } from './utils/useOpeningName'
 
 interface IProps {
   onSave: (input: CreateRepertoireInput) => void
+  onCancel: () => void
 }
 
-export function CreateScreen({ onSave }: IProps) {
+export function CreateScreen({ onSave, onCancel }: IProps) {
   const store = useCreateBoardStore({ startSans: [] })
   const [color, setColor] = useState<Color>('white')
   const { sans, fen, lastMove, playSan } = useStore(store)
@@ -37,6 +38,7 @@ export function CreateScreen({ onSave }: IProps) {
           openingName={openingName}
           onColor={setColor}
           onSave={saveHandle}
+          onCancel={onCancel}
         />
       </div>
     </BoardStoreProvider>

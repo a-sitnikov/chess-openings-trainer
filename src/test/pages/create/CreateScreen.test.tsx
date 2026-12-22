@@ -49,7 +49,7 @@ afterEach(() => {
 
 describe('CreateScreen', () => {
   it('opens on the initial board with white orientation', () => {
-    renderUi(<CreateScreen onSave={vi.fn()} />)
+    renderUi(<CreateScreen onSave={vi.fn()} onCancel={vi.fn()} />)
 
     expect(screen.getByTestId('create-fen')).toHaveTextContent(START_FEN)
     expect(screen.getByTestId('create-orientation')).toHaveTextContent('white')
@@ -60,7 +60,7 @@ describe('CreateScreen', () => {
 
   it('plays start moves on the board and undoes the last move with Back', async () => {
     const user = userEvent.setup()
-    renderUi(<CreateScreen onSave={vi.fn()} />)
+    renderUi(<CreateScreen onSave={vi.fn()} onCancel={vi.fn()} />)
 
     await user.click(screen.getByRole('button', { name: 'play d4' }))
     expect(screen.getByText('d4', { selector: '.move-san' })).toBeInTheDocument()
@@ -75,7 +75,7 @@ describe('CreateScreen', () => {
 
   it('flips the board when Black is selected', async () => {
     const user = userEvent.setup()
-    renderUi(<CreateScreen onSave={vi.fn()} />)
+    renderUi(<CreateScreen onSave={vi.fn()} onCancel={vi.fn()} />)
 
     await user.click(screen.getByRole('radio', { name: 'Black' }))
     expect(screen.getByTestId('create-orientation')).toHaveTextContent('black')
@@ -84,7 +84,7 @@ describe('CreateScreen', () => {
   it('shows the Lichess opening name after start moves and fills Name on click', async () => {
     const user = userEvent.setup()
     fetchOpeningName.mockResolvedValue("Queen's Gambit")
-    renderUi(<CreateScreen onSave={vi.fn()} />)
+    renderUi(<CreateScreen onSave={vi.fn()} onCancel={vi.fn()} />)
 
     await user.click(screen.getByRole('button', { name: 'play d4' }))
     await user.click(screen.getByRole('button', { name: 'play d5' }))
@@ -103,7 +103,7 @@ describe('CreateScreen', () => {
   it('shows a form error when Save is clicked with an empty name', async () => {
     const user = userEvent.setup()
     const onSave = vi.fn()
-    renderUi(<CreateScreen onSave={onSave} />)
+    renderUi(<CreateScreen onSave={onSave} onCancel={vi.fn()} />)
 
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
@@ -114,7 +114,7 @@ describe('CreateScreen', () => {
   it('saves the name, color, and start moves', async () => {
     const user = userEvent.setup()
     const onSave = vi.fn()
-    renderUi(<CreateScreen onSave={onSave} />)
+    renderUi(<CreateScreen onSave={onSave} onCancel={vi.fn()} />)
 
     await user.click(screen.getByRole('button', { name: 'play d4' }))
     await user.click(screen.getByRole('button', { name: 'play d5' }))
@@ -130,5 +130,18 @@ describe('CreateScreen', () => {
         startSans: ['d4', 'd5', 'c4'],
       })
     })
+  })
+
+  it('calls onCancel from the Cancel button without saving', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn()
+    const onCancel = vi.fn()
+    renderUi(<CreateScreen onSave={onSave} onCancel={onCancel} />)
+
+    await user.type(screen.getByLabelText('Name'), "Queen's Gambit")
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onSave).not.toHaveBeenCalled()
   })
 })

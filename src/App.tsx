@@ -100,6 +100,10 @@ export default function App() {
     setLocation(pagePath('edit', repertoire.id))
   }
 
+  function createCancelHandle() {
+    setLocation(pagePath('list'))
+  }
+
   function deleteHandle(id: string) {
     void deleteRepertoire(id)
     setRepertoires(repertoires.filter((item) => item.id !== id))
@@ -204,7 +208,9 @@ export default function App() {
           />
         )}
 
-        {ready && screen === 'create' && <CreateScreen onSave={createSaveHandle} />}
+        {ready && screen === 'create' && (
+          <CreateScreen onSave={createSaveHandle} onCancel={createCancelHandle} />
+        )}
 
         {ready && screen === 'settings' && (
           <SettingsScreen onImportReady={importReadyHandle} onSynced={syncedHandle} />

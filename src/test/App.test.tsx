@@ -129,6 +129,31 @@ describe('App page titles', () => {
     expect(await screen.findByText("Queen's Gambit")).toBeInTheDocument()
   })
 
+  it('returns to the list from the create Cancel button without saving', async () => {
+    const user = userEvent.setup()
+    renderUi(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Create' })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('link', { name: 'Create' }))
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/create')
+    })
+
+    await user.type(screen.getByLabelText('Name'), "Queen's Gambit")
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/')
+    })
+    expect(document.title).toBe('Repertoires - Chess Openings Trainer')
+    expect(screen.getByRole('link', { name: 'Create' })).toBeInTheDocument()
+    expect(screen.queryByText("Queen's Gambit, white")).not.toBeInTheDocument()
+    expect(await listRepertoires()).toEqual([])
+  })
+
   it('opens edit on the current train chain at its last move', async () => {
     const user = userEvent.setup()
     const repertoire = createRepertoire({
