@@ -32,7 +32,7 @@ export function TrainActions({
         Solve
       </Button>
       <Button onClick={onNextCard}>
-        Next card
+        Next
       </Button>
       <Button variant="default" ml="auto" aria-label="Edit" onClick={onEdit}>
         <span className="train-edit-pen" aria-hidden="true">

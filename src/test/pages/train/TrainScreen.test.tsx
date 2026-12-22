@@ -185,7 +185,7 @@ describe('TrainScreen', () => {
       expect(screen.getByTestId('success-square').textContent).toBe('c3')
     })
 
-    await user.click(screen.getByRole('button', { name: 'Next card' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
 
     await waitFor(() => {
       expect([
@@ -288,8 +288,8 @@ describe('TrainScreen', () => {
     expect(line.closest('.side-panel')).toBeNull()
     expect(screen.getByRole('button', { name: 'Hint' }).closest('.side-panel')).toBeNull()
     expect(document.querySelector('.side-panel')).toBeNull()
-    expect(name.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(board.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(name.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(line.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getAllByText("Queen's Gambit")).toHaveLength(1)
     expect(document.querySelector('.train-layout')).toContainElement(
       screen.getByRole('button', { name: 'Hint' }).closest('.train-actions'),

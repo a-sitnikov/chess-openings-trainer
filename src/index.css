@@ -159,6 +159,10 @@ main.mantine-AppShell-main:has(.layout.edit-layout) {
   aspect-ratio: 1;
 }
 
+.train-board-slot {
+  display: contents;
+}
+
 .board-wrap.mini {
   width: 100%;
 }
@@ -433,13 +437,40 @@ main.mantine-AppShell-main:has(.layout.edit-layout) {
   }
 
   .train-layout {
+    --train-board-top-reserve: 9rem;
+    --train-board-bottom-reserve: 10rem;
+    --train-board-size: min(
+      calc(100vw - 2 * var(--mantine-spacing-md)),
+      560px,
+      calc(
+        100dvh - 2 * max(var(--train-board-top-reserve), var(--train-board-bottom-reserve))
+      )
+    );
     display: flex;
     flex-direction: column;
     min-height: calc(100dvh - 60px - 2 * var(--mantine-spacing-md));
   }
 
-  .train-body {
+  .train-board-slot {
+    display: block;
     flex: 1;
+    min-height: var(--train-board-size);
+  }
+
+  .train-layout .board-wrap {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: var(--train-board-size);
+    transform: translate(-50%, -50%);
+  }
+
+  .train-body {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 2;
+    margin-top: auto;
   }
 
   .train-actions {
@@ -447,6 +478,12 @@ main.mantine-AppShell-main:has(.layout.edit-layout) {
     bottom: var(--mantine-spacing-md);
     margin-top: auto;
     background: var(--mantine-color-body);
+  }
+
+  @media (max-height: 640px) {
+    .train-layout {
+      --train-board-bottom-reserve: 13rem;
+    }
   }
 
   .edit-layout {

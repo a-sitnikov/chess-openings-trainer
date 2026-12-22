@@ -28,7 +28,7 @@ describe('TrainActions', () => {
 
     await user.click(screen.getByRole('button', { name: 'Hint' }))
     await user.click(screen.getByRole('button', { name: 'Solve' }))
-    await user.click(screen.getByRole('button', { name: 'Next card' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('button', { name: 'Edit' }))
 
     expect(onHint).toHaveBeenCalledTimes(1)
@@ -50,7 +50,7 @@ describe('TrainActions', () => {
 
     expect(screen.getByRole('button', { name: 'Hint' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Solve' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Next card' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Edit' })).toBeEnabled()
   })
 
@@ -86,11 +86,11 @@ describe('TrainActions', () => {
     const group = hint.closest('.mantine-Group-root')
 
     expect(group).toContainElement(screen.getByRole('button', { name: 'Solve' }))
-    expect(group).toContainElement(screen.getByRole('button', { name: 'Next card' }))
+    expect(group).toContainElement(screen.getByRole('button', { name: 'Next' }))
     expect(group).toContainElement(edit)
     expect(edit).toHaveStyle({ marginLeft: 'auto' })
     expect(
-      screen.getByRole('button', { name: 'Next card' }).compareDocumentPosition(edit) &
+      screen.getByRole('button', { name: 'Next' }).compareDocumentPosition(edit) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
   })

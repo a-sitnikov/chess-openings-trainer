@@ -3,6 +3,7 @@ import { useStore } from 'zustand'
 import { Center, Loader } from '@mantine/core'
 import { Board } from 'src/ui/Board'
 import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
+import { MoveLine } from 'src/ui/MoveLine'
 import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import { useChains } from 'src/utils/repertoire/useChains'
@@ -30,7 +31,7 @@ export function TrainScreen({
 }: IProps) {
   const [startedAt] = useState(() => Date.now())
   const store = useCreateBoardStore({ startSans: repertoire.startSans })
-  const { fen, lastMove } = useStore(store)
+  const { fen, lastMove, sans } = useStore(store)
   const { chains, loading } = useChains(repertoire.id)
   const [session, setSession] = useState<TrainerSession | null>(null)
   const [state, setState] = useState<TrainerState | null>(null)
@@ -134,19 +135,22 @@ export function TrainScreen({
     <BoardStoreProvider store={store}>
       <div className="layout train-layout">
         {stacked ? <TrainTitle name={repertoire.name} /> : null}
-        <Board
-          fen={fen}
-          orientation={repertoire.color}
-          movableColor={repertoire.color}
-          lastMove={lastMove}
-          hintSquares={state.hintSquares}
-          solveMoves={state.solveMoves}
-          successSquare={
-            state.lineComplete && state.chainSans.length > 0 ? state.lastMove?.[1] : undefined
-          }
-          viewOnly={state.lineComplete}
-          onMove={moveHandle}
-        />
+        {stacked ? <MoveLine sans={[...repertoire.startSans, ...sans]} /> : null}
+        <div className="train-board-slot">
+          <Board
+            fen={fen}
+            orientation={repertoire.color}
+            movableColor={repertoire.color}
+            lastMove={lastMove}
+            hintSquares={state.hintSquares}
+            solveMoves={state.solveMoves}
+            successSquare={
+              state.lineComplete && state.chainSans.length > 0 ? state.lastMove?.[1] : undefined
+            }
+            viewOnly={state.lineComplete}
+            onMove={moveHandle}
+          />
+        </div>
         <TrainPanel
           repertoire={repertoire}
           framed={!stacked}
