@@ -307,14 +307,14 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: 'play Nc3' }))
     await user.click(screen.getByRole('button', { name: 'Create new' }))
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    await waitFor(async () => {
+      const stored = await listChains(repertoire.id)
+      expect(stored).toHaveLength(1)
+      expect(stored[0]?.sans).toBe('e6 Nc3 ')
+      expect(stored[0]?.lastFen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
+      expect((await getRepertoire(repertoire.id))?.total).toBe(1)
     })
-    const stored = await listChains(repertoire.id)
-    expect(stored).toHaveLength(1)
-    expect(stored[0]?.sans).toBe('e6 Nc3 ')
-    expect(stored[0]?.lastFen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
-    expect((await getRepertoire(repertoire.id))?.total).toBe(1)
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
     expect(onSave).toHaveBeenCalled()
   })
 
@@ -455,13 +455,13 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: 'play Nf6' }))
     await user.click(screen.getByRole('button', { name: 'Update' }))
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    await waitFor(async () => {
+      const stored = await listChains(repertoire.id)
+      expect(stored).toHaveLength(1)
+      expect(stored[0]?.sans).toBe('e6 Nc3 Nf6 ')
+      expect(stored.find((item) => item.sans === chain?.sans)).toBeUndefined()
     })
-    const stored = await listChains(repertoire.id)
-    expect(stored).toHaveLength(1)
-    expect(stored[0]?.sans).toBe('e6 Nc3 Nf6 ')
-    expect(stored.find((item) => item.sans === chain?.sans)).toBeUndefined()
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
   })
 
   it('updates the chain when the last move changes', async () => {
@@ -475,11 +475,10 @@ describe('EditScreen', () => {
     await user.click(screen.getByRole('button', { name: 'play Nf3' }))
     await user.click(screen.getByRole('button', { name: 'Update' }))
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    await waitFor(async () => {
+      expect((await listChains(repertoire.id))[0]?.sans).toBe('e6 Nf3 ')
     })
-    const stored = await listChains(repertoire.id)
-    expect(stored[0]?.sans).toBe('e6 Nf3 ')
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
   })
 
   it('resets progress when the chain is updated', async () => {
@@ -520,13 +519,13 @@ describe('EditScreen', () => {
     expect(screen.getByRole('button', { name: 'Create new' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Create new' }))
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    await waitFor(async () => {
+      const stored = await listChains(repertoire.id)
+      expect(stored).toHaveLength(2)
+      expect(stored.find((chain) => chain.sans === original?.sans)?.sans).toBe('e6 Nc3 Nf6 ')
+      expect(stored.find((chain) => chain.sans !== original?.sans)?.sans).toBe('e6 Nf3 ')
     })
-    const stored = await listChains(repertoire.id)
-    expect(stored).toHaveLength(2)
-    expect(stored.find((chain) => chain.sans === original?.sans)?.sans).toBe('e6 Nc3 Nf6 ')
-    expect(stored.find((chain) => chain.sans !== original?.sans)?.sans).toBe('e6 Nf3 ')
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
     expect(editLine().getByText('Nf3')).toHaveClass('move-san')
   })
 
@@ -934,12 +933,12 @@ describe('EditScreen', () => {
     await user.click(await screen.findByRole('button', { name: '1. Nc3 +0.3' }))
     await user.click(screen.getByRole('button', { name: 'Update' }))
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    await waitFor(async () => {
+      const stored = await listChains(repertoire.id)
+      expect(stored.find((chain) => chain.sans === first?.sans)?.sans).toBe('e6 Nc3 ')
+      expect(stored.find((chain) => chain.sans === 'c6 Nc3 ')?.sans).toBe('c6 Nc3 ')
     })
-    const stored = await listChains(repertoire.id)
-    expect(stored.find((chain) => chain.sans === first?.sans)?.sans).toBe('e6 Nc3 ')
-    expect(stored.find((chain) => chain.sans === 'c6 Nc3 ')?.sans).toBe('c6 Nc3 ')
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
   })
 
   it('shows evaluation and player count on best moves as separate info', async () => {

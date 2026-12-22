@@ -263,9 +263,9 @@ describe('App page titles', () => {
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
     await waitFor(() => {
-      expect(screen.getByText("Queen's Gambit, white")).toBeInTheDocument()
+      expect(window.location.pathname).toBe('/')
     })
-    expect(window.location.pathname).toBe('/')
+    expect(screen.getByText("Queen's Gambit, white")).toBeInTheDocument()
   })
 
   it('returns to settings from the import Cancel button', async () => {
