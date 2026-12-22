@@ -6,7 +6,7 @@ import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
 import type { Color } from 'src/utils/chess/position'
 import type { CreateRepertoireInput } from 'src/utils/repertoire/types'
 import { CreatePanel } from './CreatePanel'
-import { useOpeningName } from './utils/useOpeningName'
+import { useOpeningName } from './hooks/useOpeningName'
 
 interface IProps {
   onSave: (input: CreateRepertoireInput) => void

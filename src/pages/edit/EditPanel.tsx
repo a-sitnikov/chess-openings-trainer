@@ -8,7 +8,7 @@ import { useContextBoardStore } from 'src/utils/board/useContextBoardStore'
 import { ENGINE_NAME, getEngine } from 'src/utils/engine/stockfish'
 import type { RankedMove as RankedMoveData } from 'src/utils/engine/types'
 import { useEngineSettings } from 'src/utils/engine/useEngineSettings'
-import { useMostPlayed } from './utils/useMostPlayed'
+import { useMostPlayed } from './hooks/useMostPlayed'
 import {
   chainMovesOnLine,
   createChain,
