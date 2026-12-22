@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import {
+  chainFromInitial,
   chainLastFen,
   chainMoves,
   chainMovesOnLine,
@@ -69,6 +70,32 @@ describe('chains', () => {
 
     expect(saveAction(chain, ['e6', 'Nf3'])).toBe('create')
     expect(saveAction(chain, ['c6', 'Nc3'])).toBe('create')
+  })
+
+  it('returns null when Edit opens with no requested line', () => {
+    const chain = createChain('rep-1', startSans, lineSans)
+
+    expect(chainFromInitial([chain], [])).toBeNull()
+  })
+
+  it('opens the exact requested chain for Edit', () => {
+    const exact = createChain('rep-1', startSans, ['e6', 'Nc3'])
+    const longer = createChain('rep-1', startSans, ['e6', 'Nc3', 'Nf6'])
+
+    expect(chainFromInitial([longer, exact], ['e6', 'Nc3'])?.sans).toBe(exact.sans)
+  })
+
+  it('opens the first matching chain when the requested line is only a prefix', () => {
+    const first = createChain('rep-1', startSans, ['e6', 'Nc3'])
+    const second = createChain('rep-1', startSans, ['e6', 'Nf3'])
+
+    expect(chainFromInitial([first, second], ['e6'])?.sans).toBe(first.sans)
+  })
+
+  it('returns null when no chain matches the requested line', () => {
+    const chain = createChain('rep-1', startSans, ['e6', 'Nc3'])
+
+    expect(chainFromInitial([chain], ['c6'])).toBeNull()
   })
 
   it('opens the due chain for Edit', () => {

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Chess } from 'chess.js'
 import { Center, Loader } from '@mantine/core'
-import { chainSans, chainsMatchingPrefix, pickEditChain } from 'src/utils/repertoire/chains'
-import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
+import { chainFromInitial, pickEditChain } from 'src/utils/repertoire/chains'
+import type { RepertoireMeta } from 'src/utils/repertoire/types'
 import { useChains } from 'src/utils/repertoire/useChains'
 import type { SrsCard } from 'src/utils/srs/schedule'
 import { EditErrorScreen } from './EditErrorScreen'
@@ -18,14 +18,6 @@ function firstIllegalSan(sans: string[]): string | null {
     }
   }
   return null
-}
-
-function chainFromInitial(chains: Chain[], initialSans: string[]): Chain | null {
-  if (initialSans.length === 0) return null
-  const matches = chainsMatchingPrefix(chains, initialSans)
-  return (
-    matches.find((chain) => chain.sans === chainSans(initialSans)) ?? matches[0] ?? null
-  )
 }
 
 interface IProps {

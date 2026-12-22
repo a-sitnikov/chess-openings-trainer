@@ -106,6 +106,14 @@ export function pickDueChain(
   return chains.find((chain) => chain.sans === next.key) ?? null
 }
 
+export function chainFromInitial(chains: Chain[], initialSans: string[]): Chain | null {
+  if (initialSans.length === 0) return null
+  const matches = chainsMatchingPrefix(chains, initialSans)
+  return (
+    matches.find((chain) => chain.sans === chainSans(initialSans)) ?? matches[0] ?? null
+  )
+}
+
 export function pickEditChain(
   chains: Chain[],
   cards: Record<string, SrsCard>,
