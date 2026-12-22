@@ -46,6 +46,28 @@ export function chainsMatchingPrefix(chains: Chain[], sans: string[]): Chain[] {
   return chains.filter((chain) => chain.sans.startsWith(prefix))
 }
 
+export function nextChainMoves(chains: Chain[], sans: string[]): string[] {
+  const moves = new Set<string>()
+  for (const chain of chainsMatchingPrefix(chains, sans)) {
+    const movesList = chainMoves(chain.sans)
+    if (movesList[sans.length]) moves.add(movesList[sans.length]!)
+  }
+  return [...moves]
+}
+
+export function currentChainMove(chain: Chain | null, sans: string[]): string | undefined {
+  if (!chain) return undefined
+  const moves = chainMoves(chain.sans)
+  if (sans.length >= moves.length) return undefined
+  if (!sans.every((san, index) => moves[index] === san)) return undefined
+  return moves[sans.length]
+}
+
+export function chainMovesOnLine(chain: Chain | null, sans: string[]): string[] | null {
+  if (!chain || !isPrefixOrSame(chain, sans)) return null
+  return chainMoves(chain.sans)
+}
+
 export function saveAction(chain: Chain | null, sans: string[], chains: Chain[] = []): SaveAction {
   if (sans.length === 0) return 'disabled'
   const prefixMatches = chainsMatchingPrefix(chains, sans)
@@ -82,6 +104,14 @@ export function pickDueChain(
   const next = dueQueue(cardsFor(chains, cards, now), now, chains.length)[0]
   if (!next) return null
   return chains.find((chain) => chain.sans === next.key) ?? null
+}
+
+export function chainFromInitial(chains: Chain[], initialSans: string[]): Chain | null {
+  if (initialSans.length === 0) return null
+  const matches = chainsMatchingPrefix(chains, initialSans)
+  return (
+    matches.find((chain) => chain.sans === chainSans(initialSans)) ?? matches[0] ?? null
+  )
 }
 
 export function pickEditChain(

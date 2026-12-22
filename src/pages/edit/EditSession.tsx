@@ -4,20 +4,17 @@ import { Board } from 'src/ui/Board'
 import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
 import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
 import { arrowsForSans } from 'src/utils/chess/position'
-import { chainMoves, pickChainForLine } from 'src/utils/repertoire/chains'
+import {
+  chainMoves,
+  chainMovesOnLine,
+  currentChainMove,
+  pickChainForLine,
+} from 'src/utils/repertoire/chains'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import type { SrsCard } from 'src/utils/srs/schedule'
 import { useMediaQuery } from 'src/utils/hooks/useMediaQuery'
 import { EditPanel } from './EditPanel'
 import { EditTitle } from './EditTitle'
-
-function currentChainMove(chain: Chain | null, sans: string[]): string | undefined {
-  if (!chain) return undefined
-  const moves = chainMoves(chain.sans)
-  if (sans.length >= moves.length) return undefined
-  if (!sans.every((san, index) => moves[index] === san)) return undefined
-  return moves[sans.length]
-}
 
 interface IProps {
   repertoire: RepertoireMeta
@@ -42,7 +39,7 @@ export function EditSession({
   })
   const [chain, setChain] = useState(initialChain)
   const [hoverSan, setHoverSan] = useState<string | null>(null)
-  const { sans, fen, lastMove, playSan } = useStore(store)
+  const { sans, fen, lastMove, playSan, line } = useStore(store)
   const currentMove = currentChainMove(chain, sans)
   const repertoireArrows = currentMove ? arrowsForSans(fen, [currentMove]) : []
   const stacked = useMediaQuery('(max-width: 860px)')
@@ -55,6 +52,15 @@ export function EditSession({
       }),
     [store, chains],
   )
+
+  useEffect(() => {
+    const nextLine = chainMovesOnLine(chain, sans)
+    if (!nextLine) return
+    if (line.length === nextLine.length && line.every((san, index) => nextLine[index] === san)) {
+      return
+    }
+    store.getState().showLine(nextLine, sans.length)
+  }, [chain, line, sans, store])
 
   return (
     <BoardStoreProvider store={store}>

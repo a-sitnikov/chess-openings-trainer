@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Group, Loader, Stack, Text } from '@mantine/core'
+import clsx from 'clsx'
 import { SansLine } from 'src/ui/SansLine'
 import { SaveButton } from 'src/ui/SaveButton'
 import { SidePanel } from 'src/ui/SidePanel'
@@ -7,11 +8,12 @@ import { useContextBoardStore } from 'src/utils/board/useContextBoardStore'
 import { ENGINE_NAME, getEngine } from 'src/utils/engine/stockfish'
 import type { RankedMove as RankedMoveData } from 'src/utils/engine/types'
 import { useEngineSettings } from 'src/utils/engine/useEngineSettings'
-import { useMostPlayed } from './utils/useMostPlayed'
+import { useMostPlayed } from './hooks/useMostPlayed'
 import {
-  chainMoves,
-  chainsMatchingPrefix,
+  chainMovesOnLine,
   createChain,
+  currentChainMove,
+  nextChainMoves,
   saveAction,
 } from 'src/utils/repertoire/chains'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
@@ -21,47 +23,12 @@ import { EditTitle } from './EditTitle'
 import { MoveChipContent } from './MoveChipContent'
 import { RankedMove } from './RankedMove'
 
-function bestMoveClass(
-  san: string,
-  currentMove: string | undefined,
-  repertoireMoves: Set<string>,
-): string | undefined {
-  if (san === currentMove) return 'current-move'
-  if (repertoireMoves.has(san)) return 'repertoire-move'
-  return undefined
-}
-
 function chipAriaLabel(parts: Array<string | number | undefined>): string {
   return parts.filter((part) => part !== undefined).join(' ')
 }
 
 function gamesLabel(games: number): string {
   return `*${games}`
-}
-
-function nextChainMoves(chains: Chain[], sans: string[]): string[] {
-  const moves = new Set<string>()
-  for (const chain of chainsMatchingPrefix(chains, sans)) {
-    const movesList = chainMoves(chain.sans)
-    if (movesList[sans.length]) moves.add(movesList[sans.length]!)
-  }
-  return [...moves]
-}
-
-function currentChainMove(chain: Chain | null, sans: string[]): string | undefined {
-  if (!chain) return undefined
-  const moves = chainMoves(chain.sans)
-  if (sans.length >= moves.length) return undefined
-  if (!sans.every((san, index) => moves[index] === san)) return undefined
-  return moves[sans.length]
-}
-
-function lineSans(chain: Chain | null, sans: string[]): string[] {
-  if (!chain) return sans
-  const moves = chainMoves(chain.sans)
-  if (sans.length > moves.length) return sans
-  if (!sans.every((san, index) => moves[index] === san)) return sans
-  return moves
 }
 
 interface IProps {
@@ -149,7 +116,7 @@ export function EditPanel({
       <SansLine
         className="edit-line"
         multiline
-        sans={[...repertoire.startSans, ...lineSans(chain, sans)]}
+        sans={[...repertoire.startSans, ...(chainMovesOnLine(chain, sans) ?? sans)]}
         startCount={repertoire.startSans.length}
         playedCount={repertoire.startSans.length + sans.length}
       />
@@ -180,7 +147,10 @@ export function EditPanel({
           explorerMoves.map((move) => (
             <Button
               key={move.uci}
-              className={bestMoveClass(move.san, currentMove, repertoireMoves)}
+              className={clsx({
+                'current-move': move.san === currentMove,
+                'repertoire-move': move.san !== currentMove && repertoireMoves.has(move.san),
+              })}
               size="compact-xs"
               radius="xl"
               variant="default"
