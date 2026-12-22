@@ -20,7 +20,7 @@ function qgDeck() {
 }
 
 describe('trainer session', () => {
-  it('plays the opponent reply before waiting for the user', async () => {
+  it('starts on the repertoire position before the opponent reply', async () => {
     const repertoire = qgDeck()
     const chain = createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3'])
     const session = new TrainerSession({
@@ -31,14 +31,18 @@ describe('trainer session', () => {
     })
 
     const state = await session.start()
-    expect(state.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6']))
-    expect(state.sans).toEqual(['e6'])
+    expect(state.fen).toBe(startFen(repertoire))
+    expect(state.sans).toEqual([])
     expect(state.chainSans).toEqual(['e6', 'Nc3'])
-    expect(state.message).toBe('Your move')
     expect(state.lastResult).toBeNull()
+
+    const afterOpponent = await session.playOpponentMoves()
+    expect(afterOpponent.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    expect(afterOpponent.sans).toEqual(['e6'])
+    expect(afterOpponent.message).toBe('Your move')
   })
 
-  it('plays the opponent reply after a correct user move', async () => {
+  it('keeps a correct user move on the board until the opponent reply', async () => {
     const repertoire = qgDeck()
     const chain = createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3', 'Nf6', 'Nf3'])
     const session = new TrainerSession({
@@ -49,16 +53,25 @@ describe('trainer session', () => {
     })
 
     await session.start()
+    await session.playOpponentMoves()
     const afterWhite = await session.playMove('Nc3')
     expect(afterWhite.lastResult).toBe('correct')
-    expect(afterWhite.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
-    expect(afterWhite.sans).toEqual(['e6', 'Nc3', 'Nf6'])
-    expect(afterWhite.message).toBe('Your move')
+    expect(afterWhite.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
+    expect(afterWhite.sans).toEqual(['e6', 'Nc3'])
+    expect(afterWhite.message).toBe('Best move! Keep going…')
     expect(afterWhite.lineComplete).toBe(false)
+    expect(afterWhite.lastMove).toEqual(['b1', 'c3'])
+
+    const afterOpponent = await session.playOpponentMoves()
+    expect(afterOpponent.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
+    expect(afterOpponent.sans).toEqual(['e6', 'Nc3', 'Nf6'])
+    expect(afterOpponent.message).toBe('Your move')
+    expect(afterOpponent.lastMove).toEqual(['g8', 'f6'])
 
     const afterLast = await session.playMove('Nf3')
     expect(afterLast.lineComplete).toBe(true)
     expect(afterLast.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Nf3']))
+    expect(afterLast.failedRetry).toBe(false)
   })
 
   it('lets Black play first and then auto-plays White', async () => {
@@ -78,18 +91,24 @@ describe('trainer session', () => {
     const started = await session.start()
     expect(started.fen).toBe(startFen(repertoire))
     expect(started.sans).toEqual([])
+    expect(started.message).toBe('Your move')
 
     const afterBlack = await session.playMove('d5')
-    expect(afterBlack.fen).toBe(fenAfter(['d4', 'd5', 'c4']))
-    expect(afterBlack.sans).toEqual(['d5', 'c4'])
-    expect(afterBlack.message).toBe('Your move')
+    expect(afterBlack.fen).toBe(fenAfter(['d4', 'd5']))
+    expect(afterBlack.sans).toEqual(['d5'])
+    expect(afterBlack.message).toBe('Best move! Keep going…')
+
+    const afterWhite = await session.playOpponentMoves()
+    expect(afterWhite.fen).toBe(fenAfter(['d4', 'd5', 'c4']))
+    expect(afterWhite.sans).toEqual(['d5', 'c4'])
+    expect(afterWhite.message).toBe('Your move')
 
     const afterLast = await session.playMove('c6')
     expect(afterLast.lineComplete).toBe(true)
     expect(afterLast.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'c6']))
   })
 
-  it('marks a wrong move failed and requires a replay', async () => {
+  it('plays a wrong move on the board, then reverts it', async () => {
     const repertoire = qgDeck()
     const chain = createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3'])
     const session = new TrainerSession({
@@ -100,10 +119,21 @@ describe('trainer session', () => {
     })
 
     await session.start()
+    await session.playOpponentMoves()
     const wrong = await session.playMove('Nf3')
-    expect(wrong.message).toBe('Wrong move')
-    expect(wrong.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    expect(wrong.message).toBe("That's not the move!")
+    expect(wrong.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nf3']))
+    expect(wrong.sans).toEqual(['e6'])
+    expect(wrong.failSquare).toBe('f3')
     expect(wrong.awaitingReplay).toBe(true)
+    expect(wrong.lastMove).toEqual(['g1', 'f3'])
+
+    const reverted = await session.revertWrongMove()
+    expect(reverted.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    expect(reverted.sans).toEqual(['e6'])
+    expect(reverted.message).toBe("That's not the move!")
+    expect(reverted.failSquare).toBeNull()
+    expect(reverted.awaitingReplay).toBe(true)
 
     await session.hint()
     const solved = await session.playMove('Nc3')
@@ -123,6 +153,7 @@ describe('trainer session', () => {
     })
 
     await session.start()
+    await session.playOpponentMoves()
     expect(session.getCards()[chain.sans]?.reps).toBe(0)
     await session.playMove('Nc3')
     expect(session.getCards()[chain.sans]?.reps).toBe(1)
@@ -146,8 +177,10 @@ describe('trainer session', () => {
 
     const state = await session.start()
     expect(state.chainSans).toEqual(['c6', 'Nc3'])
-    expect(state.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'c6']))
-    expect(state.sans).toEqual(['c6'])
+    expect(state.fen).toBe(startFen(repertoire))
+    const afterOpponent = await session.playOpponentMoves()
+    expect(afterOpponent.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'c6']))
+    expect(afterOpponent.sans).toEqual(['c6'])
   })
 
   it('opens the next due chain after Next', async () => {
@@ -165,12 +198,16 @@ describe('trainer session', () => {
     })
 
     await session.start()
+    await session.playOpponentMoves()
     const started = session.getState().chainSans
     await session.playMove('Nc3')
     const next = await session.nextChain()
     expect(next.chainSans).not.toEqual(started)
-    expect(next.sans).toEqual([next.chainSans[0]])
-    expect(next.fen).toBe(fenAfter(['d4', 'd5', 'c4', next.chainSans[0]!]))
-    expect(next.lineComplete).toBe(false)
+    expect(next.sans).toEqual([])
+    expect(next.fen).toBe(startFen(repertoire))
+    const afterOpponent = await session.playOpponentMoves()
+    expect(afterOpponent.sans).toEqual([afterOpponent.chainSans[0]])
+    expect(afterOpponent.fen).toBe(fenAfter(['d4', 'd5', 'c4', afterOpponent.chainSans[0]!]))
+    expect(afterOpponent.lineComplete).toBe(false)
   })
 })

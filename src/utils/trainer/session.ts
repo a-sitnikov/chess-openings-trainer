@@ -20,6 +20,7 @@ export interface TrainerState {
   lastMove: [string, string] | null
   hintSquares: string[]
   solveMoves: Array<{ from: string; to: string }>
+  failSquare: string | null
   lineComplete: boolean
   dueLeft: number
 }
@@ -48,6 +49,8 @@ export class TrainerSession {
   private lastResult: 'correct' | 'wrong' | null = null
   private hintSquares: string[] = []
   private solveMoves: Array<{ from: string; to: string }> = []
+  private failSquare: string | null = null
+  private holdingWrong = false
   private lineComplete = false
   private startPromise: Promise<TrainerState> | null = null
 
@@ -65,17 +68,21 @@ export class TrainerSession {
   }
 
   getState(): TrainerState {
+    const history = this.chess.history({ verbose: true })
+    const accepted = this.holdingWrong ? history.slice(0, -1) : history
+    const last = history[history.length - 1]
     return {
       fen: this.chess.fen(),
-      sans: this.chess.history(),
+      sans: accepted.map((move) => move.san),
       chainSans: this.chain ? chainMoves(this.chain.sans) : [],
       message: this.message,
       lastResult: this.lastResult,
       awaitingReplay: this.awaitingReplay,
       failedRetry: this.failedRetry,
-      lastMove: lastMoveSquares(this.chess),
+      lastMove: last ? [last.from, last.to] : null,
       hintSquares: this.hintSquares,
       solveMoves: this.solveMoves,
+      failSquare: this.failSquare,
       lineComplete: this.lineComplete,
       dueLeft: this.dueCount(),
     }
@@ -85,7 +92,6 @@ export class TrainerSession {
     if (!this.startPromise) {
       this.startPromise = (async () => {
         this.loadChain(this.preferredChain() ?? pickDueChain(this.chains, this.cards, this.now()))
-        this.playOpponentMoves()
         return this.getState()
       })()
     }
@@ -93,38 +99,53 @@ export class TrainerSession {
   }
 
   async playMove(san: string): Promise<TrainerState> {
-    if (!this.chain || this.lineComplete) return this.getState()
-    const expected = chainMoves(this.chain.sans)[this.chess.history().length]
+    if (!this.chain || this.lineComplete || this.holdingWrong) return this.getState()
+    const expected = chainMoves(this.chain.sans)[this.acceptedLength()]
     if (!expected) {
       this.completeChain()
       return this.getState()
     }
 
     if (san !== expected) {
-      this.message = 'Wrong move'
+      const played = this.chess.move(san)
+      this.message = "That's not the move!"
       this.lastResult = 'wrong'
       this.awaitingReplay = true
       this.failedRetry = true
+      this.holdingWrong = true
+      this.failSquare = played.to
       return this.getState()
     }
 
     this.chess.move(san)
     this.lastResult = 'correct'
-    this.message = this.failedRetry || this.usedHelp ? 'Correct, retry marked failed' : 'Correct'
+    this.message = 'Best move! Keep going…'
     this.hintSquares = []
     this.solveMoves = []
+    this.failSquare = null
     this.awaitingReplay = false
 
-    if (this.chess.history().length >= chainMoves(this.chain.sans).length) {
+    if (this.acceptedLength() >= chainMoves(this.chain.sans).length) {
       this.completeChain()
-    } else {
-      this.playOpponentMoves()
-      if (!this.lineComplete) this.message = 'Your move'
     }
     return this.getState()
   }
 
+  async revertWrongMove(): Promise<TrainerState> {
+    if (!this.holdingWrong) return this.getState()
+    this.chess.undo()
+    this.holdingWrong = false
+    this.failSquare = null
+    return this.getState()
+  }
+
+  async playOpponentMoves(): Promise<TrainerState> {
+    this.playOpponentMovesNow()
+    return this.getState()
+  }
+
   async hint(): Promise<TrainerState> {
+    if (this.holdingWrong) await this.revertWrongMove()
     const expected = this.expectedMove()
     if (!expected) return this.getState()
     this.usedHelp = true
@@ -135,6 +156,7 @@ export class TrainerSession {
   }
 
   async solve(): Promise<TrainerState> {
+    if (this.holdingWrong) await this.revertWrongMove()
     const expected = this.expectedMove()
     if (!expected) return this.getState()
     this.usedHelp = true
@@ -146,7 +168,6 @@ export class TrainerSession {
 
   async nextChain(): Promise<TrainerState> {
     this.loadChain(pickDueChain(this.chains, this.cards, this.now()))
-    this.playOpponentMoves()
     return this.getState()
   }
 
@@ -166,7 +187,7 @@ export class TrainerSession {
       return
     }
     if (!this.cards[chain.sans]) this.cards[chain.sans] = createCard(chain.sans, this.now())
-    this.message = 'Your move'
+    this.message = sideToMove(this.chess.fen()) === this.repertoire.color ? 'Your move' : ''
   }
 
   private completeChain(): void {
@@ -183,8 +204,8 @@ export class TrainerSession {
     this.graded = true
   }
 
-  private playOpponentMoves(): void {
-    if (!this.chain || this.lineComplete) return
+  private playOpponentMovesNow(): void {
+    if (!this.chain || this.lineComplete || this.holdingWrong) return
     while (sideToMove(this.chess.fen()) !== this.repertoire.color) {
       const expected = this.expectedMove()
       if (!expected) {
@@ -192,16 +213,21 @@ export class TrainerSession {
         return
       }
       this.chess.move(expected)
-      if (this.chess.history().length >= chainMoves(this.chain.sans).length) {
+      if (this.acceptedLength() >= chainMoves(this.chain.sans).length) {
         this.completeChain()
         return
       }
     }
+    if (!this.lineComplete) this.message = 'Your move'
   }
 
   private expectedMove(): string | null {
-    if (!this.chain || this.lineComplete) return null
-    return chainMoves(this.chain.sans)[this.chess.history().length] ?? null
+    if (!this.chain || this.lineComplete || this.holdingWrong) return null
+    return chainMoves(this.chain.sans)[this.acceptedLength()] ?? null
+  }
+
+  private acceptedLength(): number {
+    return this.holdingWrong ? this.chess.history().length - 1 : this.chess.history().length
   }
 
   private dueCount(): number {
@@ -219,13 +245,9 @@ export class TrainerSession {
     this.lastResult = null
     this.hintSquares = []
     this.solveMoves = []
+    this.failSquare = null
+    this.holdingWrong = false
     this.lineComplete = false
     this.message = ''
   }
-}
-
-function lastMoveSquares(chess: Chess): [string, string] | null {
-  const history = chess.history({ verbose: true })
-  const last = history[history.length - 1]
-  return last ? [last.from, last.to] : null
 }

@@ -10,6 +10,8 @@ import { legalDests, sanFromSquares, sideToMove } from '../utils/chess/position'
 import { arrowPath } from './arrowPath'
 
 const puzzleSuccessSvg = glyphToSvg(1)['✓']!(0)
+const puzzleFailSvg = glyphToSvg(1)['✗']!(0)
+const puzzleGraySuccessSvg = puzzleSuccessSvg.replaceAll('#22ac38', '#8d8d8d')
 
 const ARROW_BRUSHES = {
   green: { color: '#15781B', opacity: 1, width: 10 / 64 },
@@ -27,6 +29,9 @@ interface IProps {
   arrows?: Array<{ from: string; to: string }>
   arrowBrush?: string
   successSquare?: string
+  successTone?: 'green' | 'gray'
+  failSquare?: string
+  locked?: boolean
   viewOnly?: boolean
   mini?: boolean
   onMove?: (san: string) => void
@@ -42,6 +47,9 @@ export function Board({
   arrows = [],
   arrowBrush = 'green',
   successSquare,
+  successTone = 'green',
+  failSquare,
+  locked = false,
   viewOnly = false,
   mini = false,
   onMove,
@@ -73,7 +81,7 @@ export function Board({
       coordinates: !mini,
       movable: {
         free: false,
-        color: viewOnly ? undefined : (movableColor ?? turn),
+        color: viewOnly || locked ? undefined : (movableColor ?? turn),
         dests: legalDests(fen) as Map<Key, Key[]>,
         showDests: true,
         events: {
@@ -97,7 +105,18 @@ export function Board({
                 {
                   orig: successSquare as Key,
                   brush: '',
-                  customSvg: { html: puzzleSuccessSvg },
+                  customSvg: {
+                    html: successTone === 'gray' ? puzzleGraySuccessSvg : puzzleSuccessSvg,
+                  },
+                },
+              ]
+            : []),
+          ...(failSquare
+            ? [
+                {
+                  orig: failSquare as Key,
+                  brush: '',
+                  customSvg: { html: puzzleFailSvg },
                 },
               ]
             : []),
@@ -106,7 +125,20 @@ export function Board({
     }
     if (apiRef.current) apiRef.current.set(config)
     else apiRef.current = Chessground(ref.current, config)
-  }, [fen, orientation, movableColor, lastMove, hintSquares, successSquare, viewOnly, onMove, mini])
+  }, [
+    fen,
+    orientation,
+    movableColor,
+    lastMove,
+    hintSquares,
+    successSquare,
+    successTone,
+    failSquare,
+    locked,
+    viewOnly,
+    onMove,
+    mini,
+  ])
 
   return (
     <div className={clsx('board-wrap', mini && 'mini')}>

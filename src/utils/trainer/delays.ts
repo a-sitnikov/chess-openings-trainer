@@ -1,0 +1,3 @@
+export const TRAINER_START_DELAY_MS = 500
+export const TRAINER_REPLY_DELAY_MS = 375
+export const TRAINER_WRONG_REVERT_MS = 300

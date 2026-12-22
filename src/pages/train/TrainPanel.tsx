@@ -36,7 +36,7 @@ export function TrainPanel({
     <>
       {framed ? <TrainTitle name={repertoire.name} /> : null}
       {framed ? <MoveLine sans={[...repertoire.startSans, ...sans]} /> : null}
-      <Text fw={700} c={message === 'Wrong move' ? 'red' : undefined}>
+      <Text fw={700} c={message === "That's not the move!" ? 'red' : undefined}>
         {message}
       </Text>
       <Text c="dimmed" size="sm">
