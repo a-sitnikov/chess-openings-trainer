@@ -1,5 +1,6 @@
 import { Button, CloseButton, Group, Radio, Stack, TextInput } from '@mantine/core'
 import { useForm } from '@mantine/form'
+import { useShallow } from 'zustand/react/shallow'
 import { SansLine } from 'src/ui/SansLine'
 import { SidePanel } from 'src/ui/SidePanel'
 import { useContextBoardStore } from 'src/utils/board/useContextBoardStore'
@@ -20,9 +21,13 @@ export function CreatePanel({
   onSave,
   onCancel,
 }: IProps) {
-  const sans = useContextBoardStore((state) => state.sans)
-  const canBack = useContextBoardStore((state) => state.canBack)
-  const back = useContextBoardStore((state) => state.back)
+  const { sans, canBack, back } = useContextBoardStore(
+    useShallow((state) => ({
+      sans: state.sans,
+      canBack: state.canBack,
+      back: state.back,
+    })),
+  )
   const form = useForm({
     initialValues: { name: '' },
     validate: {

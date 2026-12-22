@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 import { Board } from 'src/ui/Board'
 import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
 import { MoveLine } from 'src/ui/MoveLine'
@@ -50,8 +51,33 @@ export function TrainSession({
     now: () => Date.now(),
     startSans: initialSans,
   })
-  const { sans } = useStore(boardStore)
-  const trainer = useStore(trainerStore)
+  const sans = useStore(boardStore, (state) => state.sans)
+  const {
+    fen,
+    lineComplete,
+    lastMove,
+    hintSquares,
+    solveMoves,
+    failSquare,
+    chainSans,
+    failedRetry,
+    message,
+    dueLeft,
+  } = useStore(
+    trainerStore,
+    useShallow((state) => ({
+      fen: state.fen,
+      lineComplete: state.lineComplete,
+      lastMove: state.lastMove,
+      hintSquares: state.hintSquares,
+      solveMoves: state.solveMoves,
+      failSquare: state.failSquare,
+      chainSans: state.chainSans,
+      failedRetry: state.failedRetry,
+      message: state.message,
+      dueLeft: state.dueLeft,
+    })),
+  )
   const [localStats, setLocalStats] = useState(stats)
   // Locked until the mount effect decides whose turn it is.
   const [busy, setBusy] = useState(true)
@@ -162,35 +188,33 @@ export function TrainSession({
         {stacked ? <MoveLine sans={[...repertoire.startSans, ...sans]} /> : null}
         <div className="train-board-slot">
           <Board
-            fen={trainer.fen}
+            fen={fen}
             orientation={repertoire.color}
             movableColor={repertoire.color}
-            locked={busy || trainer.lineComplete}
-            lastMove={trainer.lastMove ?? undefined}
-            hintSquares={trainer.hintSquares}
-            solveMoves={trainer.solveMoves}
-            failSquare={trainer.failSquare ?? undefined}
+            locked={busy || lineComplete}
+            lastMove={lastMove ?? undefined}
+            hintSquares={hintSquares}
+            solveMoves={solveMoves}
+            failSquare={failSquare ?? undefined}
             successSquare={
-              trainer.lineComplete && trainer.chainSans.length > 0
-                ? trainer.lastMove?.[1]
-                : undefined
+              lineComplete && chainSans.length > 0 ? lastMove?.[1] : undefined
             }
-            successTone={trainer.failedRetry ? 'gray' : 'green'}
-            viewOnly={trainer.lineComplete}
+            successTone={failedRetry ? 'gray' : 'green'}
+            viewOnly={lineComplete}
             onMove={moveHandle}
           />
         </div>
         <TrainPanel
           repertoire={repertoire}
           framed={!stacked}
-          message={trainer.message}
-          lineComplete={trainer.lineComplete}
-          dueLeft={trainer.dueLeft}
+          message={message}
+          lineComplete={lineComplete}
+          dueLeft={dueLeft}
           misses={localStats.misses}
           onHint={hintHandle}
           onSolve={solveHandle}
           onNextCard={nextCardHandle}
-          onEdit={() => onEdit(trainer.chainSans)}
+          onEdit={() => onEdit(chainSans)}
         />
       </div>
     </BoardStoreProvider>

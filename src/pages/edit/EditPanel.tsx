@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Group, Loader, Stack, Text } from '@mantine/core'
 import clsx from 'clsx'
+import { useShallow } from 'zustand/react/shallow'
 import { SansLine } from 'src/ui/SansLine'
 import { SaveButton } from 'src/ui/SaveButton'
 import { SidePanel } from 'src/ui/SidePanel'
@@ -54,13 +55,17 @@ export function EditPanel({
   onHoverSan,
   onSave,
 }: IProps) {
-  const sans = useContextBoardStore((state) => state.sans)
-  const fen = useContextBoardStore((state) => state.fen)
-  const canBack = useContextBoardStore((state) => state.canBack)
-  const canForward = useContextBoardStore((state) => state.canForward)
-  const playSan = useContextBoardStore((state) => state.playSan)
-  const back = useContextBoardStore((state) => state.back)
-  const forward = useContextBoardStore((state) => state.forward)
+  const { sans, fen, canBack, canForward, playSan, back, forward } = useContextBoardStore(
+    useShallow((state) => ({
+      sans: state.sans,
+      fen: state.fen,
+      canBack: state.canBack,
+      canForward: state.canForward,
+      playSan: state.playSan,
+      back: state.back,
+      forward: state.forward,
+    })),
+  )
   const engine = useMemo(() => getEngine(), [])
   const engineSettings = useEngineSettings()
   const [ranked, setRanked] = useState<{ fen: string; moves: RankedMoveData[] } | null>(null)

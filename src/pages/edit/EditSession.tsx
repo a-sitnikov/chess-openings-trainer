@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 import { Board } from 'src/ui/Board'
 import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
 import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
@@ -39,7 +40,16 @@ export function EditSession({
   })
   const [chain, setChain] = useState(initialChain)
   const [hoverSan, setHoverSan] = useState<string | null>(null)
-  const { sans, fen, lastMove, playSan, line } = useStore(store)
+  const { sans, fen, lastMove, playSan, line } = useStore(
+    store,
+    useShallow((state) => ({
+      sans: state.sans,
+      fen: state.fen,
+      lastMove: state.lastMove,
+      playSan: state.playSan,
+      line: state.line,
+    })),
+  )
   const currentMove = currentChainMove(chain, sans)
   const repertoireArrows = currentMove ? arrowsForSans(fen, [currentMove]) : []
   const stacked = useMediaQuery('(max-width: 860px)')

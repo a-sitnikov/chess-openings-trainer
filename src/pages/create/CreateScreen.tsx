@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 import { Board } from 'src/ui/Board'
 import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
 import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
@@ -16,7 +17,15 @@ interface IProps {
 export function CreateScreen({ onSave, onCancel }: IProps) {
   const store = useCreateBoardStore({ startSans: [] })
   const [color, setColor] = useState<Color>('white')
-  const { sans, fen, lastMove, playSan } = useStore(store)
+  const { sans, fen, lastMove, playSan } = useStore(
+    store,
+    useShallow((state) => ({
+      sans: state.sans,
+      fen: state.fen,
+      lastMove: state.lastMove,
+      playSan: state.playSan,
+    })),
+  )
   const openingName = useOpeningName(fen, sans.length > 0)
 
   function saveHandle(name: string) {
