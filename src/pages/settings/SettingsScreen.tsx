@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { Button, Group, Stack, Text, Title } from '@mantine/core'
 import { ExportModal } from './ExportModal'
 import { SyncSection } from './SyncSection'
+import { ColorSchemeSwitcher } from 'src/ui/ColorSchemeSwitcher'
 import { readImportFile, type ImportPayload } from 'src/utils/import/parse'
 
 interface IProps {
@@ -32,6 +33,12 @@ export function SettingsScreen({ onImportReady, onSynced }: IProps) {
 
   return (
     <Stack gap="xl">
+      <Stack gap="sm">
+        <Title order={2} size="h4">Theme</Title>
+        <Group>
+          <ColorSchemeSwitcher />
+        </Group>
+      </Stack>
       <Stack gap="sm">
         <Title order={2} size="h4">Import / Export</Title>
         <Group>

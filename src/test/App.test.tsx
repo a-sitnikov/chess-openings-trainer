@@ -64,6 +64,9 @@ describe('App page titles', () => {
     expect(screen.getAllByRole('link', { name: 'Open settings' })[0]).toHaveAttribute('href', '/settings')
     expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled()
+    expect(screen.getByRole('heading', { name: 'Theme' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeEnabled()
   })
 
   it('sets edit, view, and train titles from the current page', async () => {

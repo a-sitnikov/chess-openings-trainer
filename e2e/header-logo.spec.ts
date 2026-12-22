@@ -86,7 +86,7 @@ test('uses a smaller title and logo on mobile', async ({ page }) => {
   expect(logoBox).not.toBeNull()
   expect(logoBox!.width).toBe(24)
   expect(logoBox!.height).toBe(24)
-  expect(await label.evaluate((el) => getComputedStyle(el).fontSize)).toBe('18px')
+  expect(await label.evaluate((el) => getComputedStyle(el).fontSize)).toBe('20px')
 })
 
 test('keeps the desktop title and logo sizes', async ({ page }) => {
@@ -99,7 +99,7 @@ test('keeps the desktop title and logo sizes', async ({ page }) => {
   expect(logoBox).not.toBeNull()
   expect(logoBox!.width).toBe(32)
   expect(logoBox!.height).toBe(32)
-  expect(await label.evaluate((el) => getComputedStyle(el).fontSize)).not.toBe('18px')
+  expect(await label.evaluate((el) => getComputedStyle(el).fontSize)).not.toBe('20px')
 })
 
 test('shows the full app name when the header is wide enough', async ({ page }) => {

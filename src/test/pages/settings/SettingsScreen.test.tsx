@@ -20,6 +20,23 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('SettingsScreen theme', () => {
+  it('switches the color scheme from the Theme section', async () => {
+    const user = userEvent.setup()
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    expect(screen.getByRole('heading', { name: 'Theme' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Light' })).not.toBeChecked()
+    expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'dark')
+
+    await user.click(screen.getByRole('radio', { name: 'Light' }))
+
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked()
+    expect(document.documentElement).toHaveAttribute('data-mantine-color-scheme', 'light')
+  })
+})
+
 describe('SettingsScreen export', () => {
   it('opens the export modal with both datasets checked', async () => {
     const user = userEvent.setup()

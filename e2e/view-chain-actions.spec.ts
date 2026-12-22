@@ -91,10 +91,12 @@ test('uses a light hover button in the light theme', async ({ page }) => {
   await createSavedLine(page)
 
   await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
+  await page.getByRole('link', { name: 'Open settings' }).click()
+  await page.getByText('Light', { exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', 'light')
+  await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
   await page.getByRole('button', { name: 'View' }).click()
   await expect(page.getByText("Queen's Gambit · 1 chains")).toBeVisible()
-  await page.getByRole('button', { name: 'Toggle color scheme' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', 'light')
 
   const card = page.locator('.view-position-card').first()
   const menuButton = page.getByRole('button', { name: 'Chain actions' })

@@ -28,7 +28,9 @@ describe('TopNav', () => {
     expect(screen.queryByRole('link', { name: 'View' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Train' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Train' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Toggle color scheme' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Toggle color scheme' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Light' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Dark' })).not.toBeInTheDocument()
   })
 
   it('keeps the settings gear available without a Settings nav item', () => {

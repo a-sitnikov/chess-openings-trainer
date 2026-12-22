@@ -1,7 +1,6 @@
 import { ActionIcon, Group, Title } from '@mantine/core'
 import { Link } from 'wouter'
 import { navTitle, pagePath } from '../utils/nav/routes'
-import { ColorSchemeToggle } from './ColorSchemeToggle'
 
 export function TopNav() {
   return (
@@ -30,7 +29,6 @@ export function TopNav() {
         >
           ⚙
         </ActionIcon>
-        <ColorSchemeToggle />
       </Group>
     </Group>
   )
