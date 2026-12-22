@@ -12,6 +12,7 @@ interface IProps {
   repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
   onEdit: (sans: string[]) => void
+  onTrain: (sans: string[]) => void
   onDelete: (sans: string) => void
 }
 
@@ -19,6 +20,7 @@ export function ViewScreen({
   repertoire,
   cards,
   onEdit,
+  onTrain,
   onDelete,
 }: IProps) {
   const { chains, setChains, loading } = useChains(repertoire.id)
@@ -59,6 +61,7 @@ export function ViewScreen({
         cards={cards}
         now={now}
         onEdit={onEdit}
+        onTrain={onTrain}
         onDelete={setPendingDelete}
       />
     )

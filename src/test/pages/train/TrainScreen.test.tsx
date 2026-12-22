@@ -327,6 +327,37 @@ describe('TrainScreen', () => {
     expect(onEdit).toHaveBeenCalledWith(['e6', 'Nc3'])
   })
 
+  it('starts the requested chain from initialSans', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const chains = await persistDeck(repertoire, [
+      ['e6', 'Nc3'],
+      ['c6', 'Nc3'],
+    ])
+
+    renderUi(
+      <TrainScreen
+        repertoire={repertoire}
+        cards={{
+          [chains[0]!.sans]: createCard(chains[0]!.sans, 0),
+          [chains[1]!.sans]: createCard(chains[1]!.sans, 0),
+        }}
+        stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
+        initialSans={['c6', 'Nc3']}
+        onSave={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'c6']))
+    })
+    expect(screen.getByText('c6')).toHaveClass('move-san')
+  })
+
   it('shows nothing due when the deck has no chains', async () => {
     const repertoire = createRepertoire({
       name: "Queen's Gambit",

@@ -44,6 +44,7 @@ describe('ViewScreen', () => {
         repertoire={repertoire}
         cards={{}}
         onEdit={vi.fn()}
+        onTrain={vi.fn()}
         onDelete={vi.fn()}
       />,
     )
@@ -65,6 +66,7 @@ describe('ViewScreen', () => {
         repertoire={repertoire}
         cards={{}}
         onEdit={vi.fn()}
+        onTrain={vi.fn()}
         onDelete={vi.fn()}
       />,
     )
@@ -100,6 +102,7 @@ describe('ViewScreen', () => {
         repertoire={repertoire}
         cards={{}}
         onEdit={vi.fn()}
+        onTrain={vi.fn()}
         onDelete={vi.fn()}
       />,
     )
@@ -110,7 +113,35 @@ describe('ViewScreen', () => {
     expect(mounted).toBeLessThan(40)
   })
 
-  it('opens the editor on the clicked chain', async () => {
+  it('does not open the editor when the chain card is clicked', async () => {
+    const user = userEvent.setup()
+    const onEdit = vi.fn()
+    const onTrain = vi.fn()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={onEdit}
+        onTrain={onTrain}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText("Queen's Gambit · 1 chains")).toBeInTheDocument()
+    await user.click(screen.getByText('Nc3'))
+
+    expect(onEdit).not.toHaveBeenCalled()
+    expect(onTrain).not.toHaveBeenCalled()
+  })
+
+  it('opens the editor from the chain menu', async () => {
     const user = userEvent.setup()
     const onEdit = vi.fn()
     const repertoire = createRepertoire({
@@ -125,14 +156,43 @@ describe('ViewScreen', () => {
         repertoire={repertoire}
         cards={{}}
         onEdit={onEdit}
+        onTrain={vi.fn()}
         onDelete={vi.fn()}
       />,
     )
 
     expect(await screen.findByText("Queen's Gambit · 1 chains")).toBeInTheDocument()
-    await user.click(screen.getByText('Nc3'))
+    await user.click(screen.getByRole('button', { name: 'Chain actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
 
     expect(onEdit).toHaveBeenCalledWith(['e6', 'Nc3'])
+  })
+
+  it('opens training from the chain menu', async () => {
+    const user = userEvent.setup()
+    const onTrain = vi.fn()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={vi.fn()}
+        onTrain={onTrain}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText("Queen's Gambit · 1 chains")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Chain actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Train' }))
+
+    expect(onTrain).toHaveBeenCalledWith(['e6', 'Nc3'])
   })
 
   it('asks for confirmation before deleting a chain from the hover menu', async () => {
@@ -151,6 +211,7 @@ describe('ViewScreen', () => {
         repertoire={repertoire}
         cards={{}}
         onEdit={onEdit}
+        onTrain={vi.fn()}
         onDelete={onDelete}
       />,
     )

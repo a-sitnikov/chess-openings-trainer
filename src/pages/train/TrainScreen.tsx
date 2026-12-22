@@ -20,6 +20,7 @@ interface IProps {
   stats: TrainerStats
   onSave: (cards: Record<string, SrsCard>, stats: TrainerStats) => void
   onEdit: (sans: string[]) => void
+  initialSans?: string[]
 }
 
 export function TrainScreen({
@@ -28,6 +29,7 @@ export function TrainScreen({
   stats,
   onSave,
   onEdit,
+  initialSans = [],
 }: IProps) {
   const [startedAt] = useState(() => Date.now())
   const store = useCreateBoardStore({ startSans: repertoire.startSans })
@@ -54,6 +56,7 @@ export function TrainScreen({
           startedAt,
         ),
         now: () => Date.now(),
+        startSans: initialSans,
       }),
   )
 

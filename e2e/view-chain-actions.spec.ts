@@ -18,7 +18,7 @@ async function createSavedLine(page: Page) {
   await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
 }
 
-test('opens the editor from a view chain and deletes it from the hover menu', async ({ page }) => {
+test('opens edit and train from the view chain menu and deletes from that menu', async ({ page }) => {
   await createSavedLine(page)
 
   await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
@@ -61,11 +61,17 @@ test('opens the editor from a view chain and deletes it from the hover menu', as
     .toBe('above')
 
   await menuButton.click()
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Train' })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible()
   await page.getByText("Queen's Gambit · 1 chains").click()
   await expect(page.getByRole('menuitem', { name: 'Delete' })).toHaveCount(0)
   await page.mouse.move(0, 0)
   await expect(menuButton).toHaveCSS('opacity', '0')
+
+  await card.click()
+  await expect(page).toHaveURL(/\/view\//)
+  await expect(page.getByText("Queen's Gambit · 1 chains")).toBeVisible()
 
   await card.hover()
   await menuButton.click()
@@ -74,9 +80,19 @@ test('opens the editor from a view chain and deletes it from the hover menu', as
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByText("Queen's Gambit · 1 chains")).toBeVisible()
 
-  await card.click()
+  await card.hover()
+  await menuButton.click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
   await expect(page).toHaveURL(/\/edit\/.+\?line=e6-Nc3/)
   await expect(page.getByText('Nc3', { exact: true })).toBeVisible()
+
+  await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
+  await page.getByRole('button', { name: 'View' }).click()
+  await card.hover()
+  await menuButton.click()
+  await page.getByRole('menuitem', { name: 'Train' }).click()
+  await expect(page).toHaveURL(/\/train\/.+\?line=e6-Nc3/)
+  await expect(page.getByText('Your move')).toBeVisible()
 
   await page.getByRole('banner').getByRole('link', { name: 'Chess Openings Trainer' }).click()
   await page.getByRole('button', { name: 'View' }).click()

@@ -12,6 +12,7 @@ const meta = preview.meta({
     repertoire: QUEENS_GAMBIT,
     cards: VIEW_CARDS,
     onEdit: () => undefined,
+    onTrain: () => undefined,
     onDelete: () => undefined,
   },
   parameters: {

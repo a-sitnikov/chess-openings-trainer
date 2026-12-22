@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { moveFromSan, sideToMove } from '../chess/position'
-import { chainMoves, pickDueChain, startFen } from '../repertoire/chains'
+import { chainMoves, chainSans, pickDueChain, startFen } from '../repertoire/chains'
 import type { Chain, RepertoireMeta } from '../repertoire/types'
 import {
   createCard,
@@ -29,6 +29,7 @@ interface TrainerOptions {
   chains: Chain[]
   cards: Record<string, SrsCard>
   now: () => number
+  startSans?: string[]
 }
 
 export class TrainerSession {
@@ -36,6 +37,7 @@ export class TrainerSession {
   private chains: Chain[]
   private cards: Record<string, SrsCard>
   private now: () => number
+  private startSans: string[]
   private chess: Chess
   private chain: Chain | null = null
   private awaitingReplay = false
@@ -54,6 +56,7 @@ export class TrainerSession {
     this.chains = options.chains
     this.cards = { ...options.cards }
     this.now = options.now
+    this.startSans = options.startSans ?? []
     this.chess = new Chess(startFen(this.repertoire))
   }
 
@@ -81,7 +84,7 @@ export class TrainerSession {
   async start(): Promise<TrainerState> {
     if (!this.startPromise) {
       this.startPromise = (async () => {
-        this.loadChain(pickDueChain(this.chains, this.cards, this.now()))
+        this.loadChain(this.preferredChain() ?? pickDueChain(this.chains, this.cards, this.now()))
         this.playOpponentMoves()
         return this.getState()
       })()
@@ -145,6 +148,12 @@ export class TrainerSession {
     this.loadChain(pickDueChain(this.chains, this.cards, this.now()))
     this.playOpponentMoves()
     return this.getState()
+  }
+
+  private preferredChain(): Chain | null {
+    if (this.startSans.length === 0) return null
+    const key = chainSans(this.startSans)
+    return this.chains.find((chain) => chain.sans === key) ?? null
   }
 
   private loadChain(chain: Chain | null): void {

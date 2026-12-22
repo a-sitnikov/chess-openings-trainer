@@ -7,7 +7,7 @@ import {
 } from '@mantine/core'
 import { Redirect, useLocation, useSearch } from 'wouter'
 import { TopNav } from './ui/TopNav'
-import { pagePath, pageTitle, parseEditLine, parsePagePath, type PageScreen } from './utils/nav/routes'
+import { pagePath, pageTitle, parseLine, parsePagePath, type PageScreen } from './utils/nav/routes'
 import { CreateScreen } from './pages/create/CreateScreen'
 import { EditScreen } from './pages/edit/EditScreen'
 import { ImportScreen } from './pages/import/ImportScreen'
@@ -142,6 +142,11 @@ export default function App() {
     setLocation(pagePath('edit', routeRepertoire.id, sans))
   }
 
+  function viewTrainHandle(sans: string[]) {
+    if (!routeRepertoire) return
+    setLocation(pagePath('train', routeRepertoire.id, sans))
+  }
+
   function viewDeleteHandle(sans: string) {
     if (!routeRepertoire) return
     const current = cardsByRep[routeRepertoire.id] ?? {}
@@ -233,6 +238,7 @@ export default function App() {
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
             onEdit={viewEditHandle}
+            onTrain={viewTrainHandle}
             onDelete={viewDeleteHandle}
           />
         )}
@@ -242,16 +248,18 @@ export default function App() {
             key={`${routeRepertoire.id}:${search}`}
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
-            initialSans={parseEditLine(search)}
+            initialSans={parseLine(search)}
             onSave={editSaveHandle}
           />
         )}
 
         {ready && routeRepertoire && screen === 'train' && (
           <TrainScreen
+            key={`${routeRepertoire.id}:${search}`}
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
             stats={stats}
+            initialSans={parseLine(search)}
             onSave={trainSaveHandle}
             onEdit={trainEditHandle}
           />

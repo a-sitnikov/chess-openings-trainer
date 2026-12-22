@@ -31,7 +31,7 @@ export function pagePath(screen: PageScreen, id?: string, sans: string[] = []): 
   if (screen === 'import') return '/import'
   if (!id) return '/'
   const path = `/${screen}/${id}`
-  if (screen !== 'edit' || sans.length === 0) return path
+  if ((screen !== 'edit' && screen !== 'train') || sans.length === 0) return path
   return `${path}?line=${encodeURIComponent(sans.map(encodeLineSan).join('-'))}`
 }
 
@@ -58,7 +58,7 @@ export function parsePagePath(path: string): { screen: PageScreen; id: string | 
   return { screen: 'list', id: null }
 }
 
-export function parseEditLine(search: string): string[] {
+export function parseLine(search: string): string[] {
   const line = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('line')
   if (!line) return []
   return line.split('-').filter(Boolean).map(normalizeSanCase)

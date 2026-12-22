@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { strToU8, zipSync } from 'fflate'
 import { StrictMode } from 'react'
@@ -184,7 +184,7 @@ describe('App page titles', () => {
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
   })
 
-  it('opens edit on the clicked view chain at its last move', async () => {
+  it('opens edit on the view chain chosen from the menu at its last move', async () => {
     const user = userEvent.setup()
     const repertoire = createRepertoire({
       name: "Queen's Gambit",
@@ -198,7 +198,8 @@ describe('App page titles', () => {
     renderUi(<App />)
 
     expect(await screen.findByText('Nf6')).toBeInTheDocument()
-    await user.click(screen.getByText('Nf6'))
+    await user.click(screen.getByRole('button', { name: 'Chain actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
 
     await waitFor(() => {
       expect(window.location.pathname).toBe(`/edit/${repertoire.id}`)
@@ -206,6 +207,36 @@ describe('App page titles', () => {
     expect(window.location.search).toBe('?line=e6-Nc3-Nf6')
     expect(screen.getByText('Nf6', { selector: '.edit-line .move-san' })).toHaveClass('move-san')
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
+  })
+
+  it('opens train on the view chain chosen from the menu', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await putRepertoire(repertoire)
+    await putChain(createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3']))
+    await putChain(createChain(repertoire.id, repertoire.startSans, ['c6', 'Nc3']))
+
+    window.history.replaceState({}, '', `/view/${repertoire.id}`)
+    renderUi(<App />)
+
+    expect(await screen.findByText('c6')).toBeInTheDocument()
+    await user.click(
+      within(screen.getByText('c6').closest('.view-position-card') as HTMLElement).getByRole(
+        'button',
+        { name: 'Chain actions' },
+      ),
+    )
+    await user.click(screen.getByRole('menuitem', { name: 'Train' }))
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(`/train/${repertoire.id}`)
+    })
+    expect(window.location.search).toBe('?line=c6-Nc3')
+    expect(await screen.findByText('c6', { selector: '.move-san' })).toHaveClass('move-san')
   })
 
   it('opens edit from a mixed-case url line', async () => {

@@ -129,6 +129,27 @@ describe('trainer session', () => {
     expect(session.getCards()[chain.sans]?.rank).toBe(1)
   })
 
+  it('starts the requested chain even when another chain is due first', async () => {
+    const repertoire = qgDeck()
+    const first = createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3'])
+    const second = createChain(repertoire.id, repertoire.startSans, ['c6', 'Nc3'])
+    const session = new TrainerSession({
+      repertoire,
+      chains: [first, second],
+      cards: {
+        [first.sans]: createCard(first.sans, 0),
+        [second.sans]: createCard(second.sans, 0),
+      },
+      now: () => 0,
+      startSans: ['c6', 'Nc3'],
+    })
+
+    const state = await session.start()
+    expect(state.chainSans).toEqual(['c6', 'Nc3'])
+    expect(state.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'c6']))
+    expect(state.sans).toEqual(['c6'])
+  })
+
   it('opens the next due chain after Next', async () => {
     const repertoire = qgDeck()
     const first = createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3'])
