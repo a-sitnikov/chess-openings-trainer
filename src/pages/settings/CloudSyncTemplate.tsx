@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Group, Menu, Text } from '@mantine/core'
+import { Button, Menu, Text } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
+import { DeleteButton } from 'src/ui/DeleteButton'
 import { isAbortError } from 'src/utils/error'
 import { exportCloudSync, importCloudSync, runCloudSync } from 'src/utils/sync/run'
+import { clearCloudSyncSession } from 'src/utils/sync/session'
 import type { CloudSyncProvider, CloudSyncSession } from 'src/utils/sync/types'
 
 interface IProps {
@@ -43,6 +45,17 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
     }
   }
 
+  async function confirmDeleteHandle() {
+    setError(null)
+    try {
+      await clearCloudSyncSession(provider.id)
+      setSession(null)
+    } catch (cause) {
+      if (isAbortError(cause)) return
+      setError(`Could not disconnect ${provider.name}.`)
+    }
+  }
+
   async function cloudActionHandle(
     action: (signal: AbortSignal) => Promise<void>,
     complete: string,
@@ -67,11 +80,11 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
   }
 
   return (
-    <Group gap="sm">
+    <>
       {session ? (
         <>
           <img className="sync-provider-icon" src={provider.iconSrc} alt="" width={32} height={32} />
-          <Text>{session.account}</Text>
+          <Text className="sync-provider-account">{session.account}</Text>
           <Button.Group className="sync-action-group">
             <Button
               miw={96}
@@ -121,19 +134,32 @@ export function CloudSyncTemplate({ provider, onSynced }: IProps) {
               </Menu.Dropdown>
             </Menu>
           </Button.Group>
+          <DeleteButton
+            label={`Delete ${provider.name}`}
+            title="Delete"
+            message={`Disconnect ${provider.name}? The cloud file stays.`}
+            confirmLabel="Delete"
+            disabled={busy}
+            onConfirm={() => void confirmDeleteHandle()}
+          />
         </>
       ) : (
         <Button
+          className="sync-connect-button"
           variant="default"
           leftSection={
             <img className="sync-provider-icon-sm" src={provider.iconSrc} alt="" width={24} height={24} />
           }
           onClick={() => void connectHandle()}
         >
-          Yandex
+          {provider.connectLabel}
         </Button>
       )}
-      {error && <Text c="red">{error}</Text>}
-    </Group>
+      {error && (
+        <Text className="sync-provider-error" c="red">
+          {error}
+        </Text>
+      )}
+    </>
   )
 }

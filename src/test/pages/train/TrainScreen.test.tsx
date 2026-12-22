@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TrainScreen } from 'src/pages/train/TrainScreen'
 import { renderUi } from 'src/test/render'
-import { createChain, startFen } from 'src/utils/repertoire/chains'
+import { createChain } from 'src/utils/repertoire/chains'
 import { createRepertoire } from 'src/utils/repertoire/chains'
 import { createCard } from 'src/utils/srs/schedule'
 import { clearAppStore } from 'src/utils/storage/db'
@@ -16,14 +16,17 @@ vi.mock('src/ui/Board', () => ({
     fen,
     onMove,
     successSquare,
+    movableColor,
   }: {
     fen: string
     onMove?: (san: string) => void
     successSquare?: string
+    movableColor?: string
   }) => (
     <div>
       <div data-testid="train-fen">{fen}</div>
       <div data-testid="success-square">{successSquare ?? ''}</div>
+      <div data-testid="movable-color">{movableColor ?? ''}</div>
       <button type="button" onClick={() => onMove?.('e6')}>
         play e6
       </button>
@@ -44,6 +47,7 @@ function fenAfter(sans: string[]): string {
 }
 
 beforeEach(async () => {
+  mockMatchMedia(false)
   await clearAppStore()
 })
 
@@ -62,8 +66,24 @@ async function persistDeck(repertoire: RepertoireMeta, lines: string[][] = []) {
   return chains
 }
 
+function mockMatchMedia(matches: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }),
+  })
+}
+
 describe('TrainScreen', () => {
-  it('starts at the initial position and plays both sides', async () => {
+  it('plays the opponent reply and waits for the user move', async () => {
     const user = userEvent.setup()
     const repertoire = createRepertoire({
       name: "Queen's Gambit",
@@ -83,13 +103,11 @@ describe('TrainScreen', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('train-fen')).toHaveTextContent(startFen(repertoire))
-    })
-
-    await user.click(screen.getByRole('button', { name: 'play e6' }))
-    await waitFor(() => {
       expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
     })
+    expect(screen.getByTestId('movable-color')).toHaveTextContent('white')
+    expect(screen.getByText('Your move')).toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: 'play Nc3' }))
     await waitFor(() => {
       expect(screen.getByTestId('success-square')).toHaveTextContent('c3')
@@ -116,11 +134,10 @@ describe('TrainScreen', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('train-fen')).toHaveTextContent(startFen(repertoire))
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
     })
     expect(screen.getByTestId('success-square')).toHaveTextContent('')
 
-    await user.click(screen.getByRole('button', { name: 'play e6' }))
     await user.click(screen.getByRole('button', { name: 'play Nc3' }))
 
     await waitFor(() => {
@@ -157,23 +174,24 @@ describe('TrainScreen', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('train-fen')).toHaveTextContent(startFen(repertoire))
+      expect([
+        fenAfter(['d4', 'd5', 'c4', 'e6']),
+        fenAfter(['d4', 'd5', 'c4', 'c6']),
+      ]).toContain(screen.getByTestId('train-fen').textContent)
     })
 
-    await user.click(screen.getByRole('button', { name: 'play e6' }))
-    const firstWasE6 = (screen.getByTestId('train-fen').textContent ?? '') === fenAfter(['d4', 'd5', 'c4', 'e6'])
-    if (!firstWasE6) {
-      await user.click(screen.getByRole('button', { name: 'play c6' }))
-    }
     await user.click(screen.getByRole('button', { name: 'play Nc3' }))
     await waitFor(() => {
       expect(screen.getByTestId('success-square').textContent).toBe('c3')
     })
 
-    await user.click(screen.getByRole('button', { name: 'Next card' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
 
     await waitFor(() => {
-      expect(screen.getByTestId('train-fen')).toHaveTextContent(startFen(repertoire))
+      expect([
+        fenAfter(['d4', 'd5', 'c4', 'e6']),
+        fenAfter(['d4', 'd5', 'c4', 'c6']),
+      ]).toContain(screen.getByTestId('train-fen').textContent)
     })
     expect(screen.getByTestId('success-square')).toHaveTextContent('')
   })
@@ -198,15 +216,16 @@ describe('TrainScreen', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('train-fen')).toHaveTextContent(startFen(repertoire))
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
     })
     expect(screen.getByText('d4')).toHaveClass('move-san')
-    expect(screen.queryByText('e6')).not.toBeInTheDocument()
+    expect(screen.getByText('e6')).toHaveClass('move-san')
+    expect(screen.queryByText('Nc3')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'play e6' }))
+    await user.click(screen.getByRole('button', { name: 'play Nc3' }))
 
     await waitFor(() => {
-      expect(screen.getByText('e6')).toHaveClass('move-san')
+      expect(screen.getByText('Nc3')).toHaveClass('move-san')
     })
   })
 
@@ -229,12 +248,55 @@ describe('TrainScreen', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('train-fen')).toHaveTextContent(startFen(repertoire))
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
     })
 
     const name = screen.getByText("Queen's Gambit")
     const line = screen.getByText('d4')
+    expect(name.closest('.side-panel')).toContainElement(name)
+    expect(line.closest('.side-panel')).toContainElement(line)
     expect(name.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('puts the repertoire name above the board on a narrow screen', async () => {
+    mockMatchMedia(true)
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const [chain] = await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    renderUi(
+      <TrainScreen
+        repertoire={repertoire}
+        cards={{ [chain!.sans]: createCard(chain!.sans, 0) }}
+        stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
+        onSave={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
+    })
+
+    const name = screen.getByText("Queen's Gambit")
+    const board = screen.getByTestId('train-fen')
+    const line = screen.getByText('d4')
+    expect(name.closest('.side-panel')).toBeNull()
+    expect(line.closest('.side-panel')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Hint' }).closest('.side-panel')).toBeNull()
+    expect(document.querySelector('.side-panel')).toBeNull()
+    expect(name.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(line.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByText("Queen's Gambit")).toHaveLength(1)
+    expect(document.querySelector('.train-layout')).toContainElement(
+      screen.getByRole('button', { name: 'Hint' }).closest('.train-actions'),
+    )
+    expect(screen.getByRole('button', { name: 'Hint' }).closest('.train-body')).toContainElement(
+      screen.getByRole('button', { name: 'Hint' }),
+    )
   })
 
   it('opens edit on the current chain', async () => {
@@ -258,11 +320,42 @@ describe('TrainScreen', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('train-fen')).toHaveTextContent(startFen(repertoire))
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'e6']))
     })
 
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     expect(onEdit).toHaveBeenCalledWith(['e6', 'Nc3'])
+  })
+
+  it('starts the requested chain from initialSans', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    const chains = await persistDeck(repertoire, [
+      ['e6', 'Nc3'],
+      ['c6', 'Nc3'],
+    ])
+
+    renderUi(
+      <TrainScreen
+        repertoire={repertoire}
+        cards={{
+          [chains[0]!.sans]: createCard(chains[0]!.sans, 0),
+          [chains[1]!.sans]: createCard(chains[1]!.sans, 0),
+        }}
+        stats={{ misses: 0, failedRetries: 0, solves: 0, hints: 0 }}
+        initialSans={['c6', 'Nc3']}
+        onSave={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('train-fen')).toHaveTextContent(fenAfter(['d4', 'd5', 'c4', 'c6']))
+    })
+    expect(screen.getByText('c6')).toHaveClass('move-san')
   })
 
   it('shows nothing due when the deck has no chains', async () => {

@@ -56,7 +56,11 @@ describe('applyImport', () => {
     )
 
     expect(await listRepertoires()).toEqual(
-      expect.arrayContaining([localOnly, importedShared, importedNew]),
+      expect.arrayContaining([
+        { ...localOnly, total: 1 },
+        { ...importedShared, total: 2 },
+        { ...importedNew, total: 1 },
+      ]),
     )
     expect(await listAllChains()).toEqual(
       expect.arrayContaining([

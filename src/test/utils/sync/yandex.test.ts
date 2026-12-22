@@ -30,6 +30,13 @@ describe('yandexDiskProvider', () => {
     expect(url.searchParams.get('scope')).toBe('login:info cloud_api:disk.app_folder')
   })
 
+  it('ignores an OAuth return when Yandex PKCE is absent', async () => {
+    window.history.replaceState({}, '', '/?code=oauth-code&state=oauth-state')
+
+    expect(await yandexDiskProvider.completeConnect(new AbortController().signal)).toBeNull()
+    expect(window.location.search).toBe('?code=oauth-code&state=oauth-state')
+  })
+
   it('downloads the fixed sync file from the app folder', async () => {
     await saveCloudSyncSession('yandex', { account: 'alice', token: 'token-1' })
     const bytes = new Uint8Array([1, 2, 3])

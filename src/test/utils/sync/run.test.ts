@@ -28,6 +28,7 @@ describe('runCloudSync', () => {
     const provider: CloudSyncProvider = {
       id: 'test',
       name: 'Test Disk',
+      connectLabel: 'Test',
       iconSrc: '/test.svg',
       connect: async () => {},
       completeConnect: async () => null,
@@ -64,6 +65,7 @@ describe('runCloudSync', () => {
     const provider: CloudSyncProvider = {
       id: 'test',
       name: 'Test Disk',
+      connectLabel: 'Test',
       iconSrc: '/test.svg',
       connect: async () => {},
       completeConnect: async () => null,
@@ -94,6 +96,7 @@ describe('runCloudSync', () => {
     const provider: CloudSyncProvider = {
       id: 'test',
       name: 'Test Disk',
+      connectLabel: 'Test',
       iconSrc: '/test.svg',
       connect: async () => {},
       completeConnect: async () => null,
@@ -126,6 +129,7 @@ describe('runCloudSync', () => {
     const provider: CloudSyncProvider = {
       id: 'test',
       name: 'Test Disk',
+      connectLabel: 'Test',
       iconSrc: '/test.svg',
       connect: async () => {},
       completeConnect: async () => null,

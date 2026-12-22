@@ -29,15 +29,22 @@ const emptyStats = (): TrainerStats => ({
 })
 
 export async function listRepertoires(): Promise<RepertoireMeta[]> {
-  return repsDb.repertoires.toArray()
+  return (await repsDb.repertoires.toArray()).map(normalizeRepertoire)
 }
 
 export async function getRepertoire(id: string): Promise<RepertoireMeta | undefined> {
-  return repsDb.repertoires.get(id)
+  const repertoire = await repsDb.repertoires.get(id)
+  return repertoire ? normalizeRepertoire(repertoire) : undefined
 }
 
 export async function putRepertoire(meta: RepertoireMeta): Promise<void> {
-  await repsDb.repertoires.put(repertoireMeta(meta))
+  const existing = await repsDb.repertoires.get(meta.id)
+  await repsDb.repertoires.put(
+    repertoireMeta({
+      ...meta,
+      total: existing?.total ?? meta.total ?? 0,
+    }),
+  )
 }
 
 export async function deleteRepertoire(id: string): Promise<void> {
@@ -69,15 +76,38 @@ export async function listChainsByPrefix(repertoireId: string, sans: string[]): 
 }
 
 export async function putChain(chain: Chain): Promise<void> {
-  await repsDb.chains.put({
+  const stored = {
     repertoireId: chain.repertoireId,
     sans: chainSans(chainMoves(chain.sans)),
     lastFen: chain.lastFen,
+  }
+  await repsDb.transaction('rw', repsDb.chains, repsDb.repertoires, async () => {
+    await repsDb.chains.put(stored)
+    await refreshRepertoireTotal(stored.repertoireId)
   })
 }
 
 export async function deleteChain(repertoireId: string, sans: string): Promise<void> {
-  await repsDb.chains.delete([repertoireId, chainSans(chainMoves(sans))])
+  await repsDb.transaction('rw', repsDb.chains, repsDb.repertoires, async () => {
+    await repsDb.chains.delete([repertoireId, chainSans(chainMoves(sans))])
+    await refreshRepertoireTotal(repertoireId)
+  })
+}
+
+async function refreshRepertoireTotal(repertoireId: string): Promise<void> {
+  const repertoire = await repsDb.repertoires.get(repertoireId)
+  if (!repertoire) return
+  await repsDb.repertoires.put({
+    ...normalizeRepertoire(repertoire),
+    total: await repsDb.chains.where('repertoireId').equals(repertoireId).count(),
+  })
+}
+
+function normalizeRepertoire(repertoire: RepertoireMeta): RepertoireMeta {
+  return {
+    ...repertoireMeta(repertoire),
+    total: repertoire.total ?? 0,
+  }
 }
 
 function normalizeChain(chain: Chain): Chain {

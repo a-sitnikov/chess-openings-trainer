@@ -10,6 +10,7 @@ interface IProps {
   openingName: string | null
   onColor: (color: Color) => void
   onSave: (name: string) => void
+  onCancel: () => void
 }
 
 export function CreatePanel({
@@ -17,6 +18,7 @@ export function CreatePanel({
   openingName,
   onColor,
   onSave,
+  onCancel,
 }: IProps) {
   const sans = useContextBoardStore((state) => state.sans)
   const canBack = useContextBoardStore((state) => state.canBack)
@@ -51,6 +53,9 @@ export function CreatePanel({
         <>
           <Button variant="default" onClick={back} disabled={!canBack}>
             Back
+          </Button>
+          <Button variant="default" onClick={onCancel}>
+            Cancel
           </Button>
           <Button type="submit" form="create-repertoire">
             Save

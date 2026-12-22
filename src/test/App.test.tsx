@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { strToU8, zipSync } from 'fflate'
 import { StrictMode } from 'react'
@@ -44,10 +44,11 @@ describe('App page titles', () => {
     renderUi(<App />)
 
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Create' })[0]).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/create')
     })
 
     expect(document.title).toBe('Repertoires - Chess Openings Trainer')
+    expect(screen.queryByRole('button', { name: 'Toggle navigation' })).not.toBeInTheDocument()
   })
 
   it('opens the settings page with export and import buttons', async () => {
@@ -63,6 +64,9 @@ describe('App page titles', () => {
     expect(screen.getAllByRole('link', { name: 'Open settings' })[0]).toHaveAttribute('href', '/settings')
     expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled()
+    expect(screen.getByRole('heading', { name: 'Theme' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Light' })).toBeEnabled()
   })
 
   it('sets edit, view, and train titles from the current page', async () => {
@@ -76,17 +80,21 @@ describe('App page titles', () => {
     window.history.replaceState({}, '', `/edit/${repertoire.id}`)
     const edit = renderUi(<App />)
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Repertoires' })[0]).not.toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('button', { name: "Queen's Gambit" })).toBeEnabled()
     })
+    expect(screen.queryByRole('link', { name: 'Create' })).not.toBeInTheDocument()
     expect(document.title).toBe('Edit - Chess Openings Trainer')
+    expect(screen.queryByRole('link', { name: 'Repertoires' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
     edit.unmount()
 
     window.history.replaceState({}, '', `/view/${repertoire.id}`)
     const view = renderUi(<App />)
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Repertoires' })[0]).not.toHaveAttribute('aria-current', 'page')
+      expect(screen.getByText('No saved chains yet.')).toBeInTheDocument()
     })
+    expect(screen.queryByRole('link', { name: 'Create' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Repertoires' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'View' })).not.toBeInTheDocument()
     expect(document.title).toBe('View - Chess Openings Trainer')
     view.unmount()
@@ -104,10 +112,10 @@ describe('App page titles', () => {
     renderUi(<App />)
 
     await waitFor(() => {
-      expect(screen.getAllByRole('link', { name: 'Create' })[0]).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Create' })).toBeInTheDocument()
     })
 
-    await user.click(screen.getAllByRole('link', { name: 'Create' })[0]!)
+    await user.click(screen.getByRole('link', { name: 'Create' }))
     await waitFor(() => {
       expect(window.location.pathname).toBe('/create')
     })
@@ -122,6 +130,31 @@ describe('App page titles', () => {
     })
     expect(document.title).toBe('Edit - Chess Openings Trainer')
     expect(await screen.findByText("Queen's Gambit")).toBeInTheDocument()
+  })
+
+  it('returns to the list from the create Cancel button without saving', async () => {
+    const user = userEvent.setup()
+    renderUi(<App />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Create' })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('link', { name: 'Create' }))
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/create')
+    })
+
+    await user.type(screen.getByLabelText('Name'), "Queen's Gambit")
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/')
+    })
+    expect(document.title).toBe('Repertoires - Chess Openings Trainer')
+    expect(screen.getByRole('link', { name: 'Create' })).toBeInTheDocument()
+    expect(screen.queryByText("Queen's Gambit, white")).not.toBeInTheDocument()
+    expect(await listRepertoires()).toEqual([])
   })
 
   it('opens edit on the current train chain at its last move', async () => {
@@ -151,7 +184,7 @@ describe('App page titles', () => {
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
   })
 
-  it('opens edit on the clicked view chain at its last move', async () => {
+  it('opens edit on the view chain chosen from the menu at its last move', async () => {
     const user = userEvent.setup()
     const repertoire = createRepertoire({
       name: "Queen's Gambit",
@@ -165,7 +198,8 @@ describe('App page titles', () => {
     renderUi(<App />)
 
     expect(await screen.findByText('Nf6')).toBeInTheDocument()
-    await user.click(screen.getByText('Nf6'))
+    await user.click(screen.getByRole('button', { name: 'Chain actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
 
     await waitFor(() => {
       expect(window.location.pathname).toBe(`/edit/${repertoire.id}`)
@@ -173,6 +207,36 @@ describe('App page titles', () => {
     expect(window.location.search).toBe('?line=e6-Nc3-Nf6')
     expect(screen.getByText('Nf6', { selector: '.edit-line .move-san' })).toHaveClass('move-san')
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled()
+  })
+
+  it('opens train on the view chain chosen from the menu', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await putRepertoire(repertoire)
+    await putChain(createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3']))
+    await putChain(createChain(repertoire.id, repertoire.startSans, ['c6', 'Nc3']))
+
+    window.history.replaceState({}, '', `/view/${repertoire.id}`)
+    renderUi(<App />)
+
+    expect(await screen.findByText('c6')).toBeInTheDocument()
+    await user.click(
+      within(screen.getByText('c6').closest('.view-position-card') as HTMLElement).getByRole(
+        'button',
+        { name: 'Chain actions' },
+      ),
+    )
+    await user.click(screen.getByRole('menuitem', { name: 'Train' }))
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(`/train/${repertoire.id}`)
+    })
+    expect(window.location.search).toBe('?line=c6-Nc3')
+    expect(await screen.findByText('c6', { selector: '.move-san' })).toHaveClass('move-san')
   })
 
   it('opens edit from a mixed-case url line', async () => {
@@ -212,10 +276,25 @@ describe('App page titles', () => {
 
     expect(await screen.findByRole('button', { name: 'Slav Defense' })).toBeInTheDocument()
 
-    await user.click(screen.getAllByRole('link', { name: 'Repertoires' })[0]!)
+    await user.click(screen.getByRole('link', { name: 'Chess Openings Trainer' }))
     expect(await screen.findByText('Slav Defense, white')).toBeInTheDocument()
     expect(screen.queryByText("Queen's Gambit, white")).not.toBeInTheDocument()
     expect((await listRepertoires())[0]?.name).toBe('Slav Defense')
+  })
+
+  it('shows the stored chain total on the list', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await putRepertoire(repertoire)
+    await putChain(createChain(repertoire.id, repertoire.startSans, ['e6', 'Nc3']))
+
+    renderUi(<App />)
+
+    expect(await screen.findByText('total 1 · due 0 · new 0')).toBeInTheDocument()
+    expect((await listRepertoires())[0]?.total).toBe(1)
   })
 
   it('opens the import preview from a valid zip and returns to the list after import', async () => {
@@ -246,9 +325,9 @@ describe('App page titles', () => {
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
     await waitFor(() => {
-      expect(screen.getByText("Queen's Gambit, white")).toBeInTheDocument()
+      expect(window.location.pathname).toBe('/')
     })
-    expect(window.location.pathname).toBe('/')
+    expect(screen.getByText("Queen's Gambit, white")).toBeInTheDocument()
   })
 
   it('returns to settings from the import Cancel button', async () => {
@@ -320,6 +399,40 @@ describe('App Yandex OAuth return', () => {
     expect(await screen.findByText('Alice')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sync' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Yandex' })).not.toBeInTheDocument()
+  })
+})
+
+describe('App Google OAuth return', () => {
+  beforeEach(async () => {
+    await clearAppStore()
+    sessionStorage.clear()
+    window.history.replaceState({}, '', '/#access_token=token-1&state=oauth-state&token_type=Bearer')
+    sessionStorage.setItem(
+      'openings-trainer:google:oauth',
+      JSON.stringify({ state: 'oauth-state' }),
+    )
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url === 'https://www.googleapis.com/oauth2/v3/userinfo') {
+          return jsonResponse({ name: 'Alice', email: 'alice@example.com' })
+        }
+        throw new Error(`Unexpected fetch: ${url}`)
+      }),
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the connected Google account after OAuth return', async () => {
+    renderUi(<App />)
+
+    expect(await screen.findByText('Alice')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sync' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Google' })).not.toBeInTheDocument()
   })
 })
 

@@ -20,6 +20,7 @@ interface PkceState {
 export const yandexDiskProvider: CloudSyncProvider = {
   id: PROVIDER_ID,
   name: 'Yandex Disk',
+  connectLabel: 'Yandex',
   iconSrc: `${import.meta.env.BASE_URL}yandex.svg`,
   connect: connectYandex,
   completeConnect: completeYandexConnect,
@@ -44,16 +45,17 @@ async function connectYandex(): Promise<void> {
 }
 
 async function completeYandexConnect(signal: AbortSignal): Promise<CloudSyncSession | null> {
+  const stored = readPkce()
+  if (!stored) return null
+
   const params = new URLSearchParams(window.location.search)
   const error = params.get('error')
   const code = params.get('code')
   if (!error && !code) return null
   clearOAuthParams()
-  if (error || !code) throw new Error('Could not connect Yandex Disk.')
-
-  const stored = readPkce()
   sessionStorage.removeItem(PKCE_KEY)
-  if (!stored || stored.state !== params.get('state')) {
+  if (error || !code) throw new Error('Could not connect Yandex Disk.')
+  if (stored.state !== params.get('state')) {
     throw new Error('Could not connect Yandex Disk.')
   }
 

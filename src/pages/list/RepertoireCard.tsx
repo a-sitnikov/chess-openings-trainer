@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button, Card, Group, Text } from '@mantine/core'
+import { DeleteButton } from 'src/ui/DeleteButton'
 import { SansLine } from 'src/ui/SansLine'
 import type { PageScreen } from 'src/utils/nav/routes'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
@@ -9,7 +10,7 @@ interface IProps {
   repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
   onOpen: (id: string, screen: PageScreen) => void
-  onDelete: (repertoire: RepertoireMeta) => void
+  onDelete: () => void
 }
 
 export function RepertoireCard({
@@ -23,18 +24,18 @@ export function RepertoireCard({
 
   return (
     <Card withBorder padding="md">
-      <Group justify="space-between" align="center" wrap="wrap">
+      <Group justify="space-between" align="center" wrap="wrap" className="list-card">
         <div>
           <Text fw={700}>
             {repertoire.name}, {repertoire.color}
           </Text>
           <SansLine className="sans-line-sm" sans={repertoire.startSans} />
           <Text c="dimmed" size="sm">
-            due {cardList.filter((card) => card.dueAt <= now).length} · new{' '}
+            total {repertoire.total} · due {cardList.filter((card) => card.dueAt <= now).length} · new{' '}
             {cardList.filter((card) => card.rank === 0).length}
           </Text>
         </div>
-        <Group gap="xs">
+        <Group gap="xs" wrap="nowrap" className="list-actions">
           <Button variant="default" onClick={() => onOpen(repertoire.id, 'edit')}>
             Edit
           </Button>
@@ -44,9 +45,13 @@ export function RepertoireCard({
           <Button className="list-train" onClick={() => onOpen(repertoire.id, 'train')}>
             Train
           </Button>
-          <Button color="red" onClick={() => onDelete(repertoire)}>
-            Delete
-          </Button>
+          <DeleteButton
+            label={`Delete ${repertoire.name}`}
+            title="Delete repertoire"
+            message={`Delete ${repertoire.name}?`}
+            confirmLabel="Delete repertoire"
+            onConfirm={onDelete}
+          />
         </Group>
       </Group>
     </Card>

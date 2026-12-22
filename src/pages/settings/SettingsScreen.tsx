@@ -1,8 +1,11 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button, Group, Stack, Text, Title } from '@mantine/core'
+import { EngineSettingsSection } from './EngineSettingsSection'
 import { ExportModal } from './ExportModal'
 import { SyncSection } from './SyncSection'
+import { ColorSchemeSwitcher } from 'src/ui/ColorSchemeSwitcher'
 import { readImportFile, type ImportPayload } from 'src/utils/import/parse'
+import { version } from 'src/version'
 
 interface IProps {
   onImportReady: (payload: ImportPayload) => void
@@ -33,10 +36,17 @@ export function SettingsScreen({ onImportReady, onSynced }: IProps) {
   return (
     <Stack gap="xl">
       <Stack gap="sm">
+        <Title order={2} size="h4">Theme</Title>
+        <Group>
+          <ColorSchemeSwitcher />
+        </Group>
+      </Stack>
+      <EngineSettingsSection />
+      <Stack gap="sm">
         <Title order={2} size="h4">Import / Export</Title>
         <Group>
-          <Button onClick={() => setExportOpened(true)}>Export</Button>
           <Button onClick={importHandle}>Import</Button>
+          <Button onClick={() => setExportOpened(true)}>Export</Button>
         </Group>
         <input
           ref={fileInput}
@@ -50,6 +60,10 @@ export function SettingsScreen({ onImportReady, onSynced }: IProps) {
         <ExportModal opened={exportOpened} onClose={() => setExportOpened(false)} />
       </Stack>
       <SyncSection onSynced={onSynced} />
+      <Stack gap="sm">
+        <Title order={2} size="h4">Version</Title>
+        <Text>{version}</Text>
+      </Stack>
     </Stack>
   )
 }

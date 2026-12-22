@@ -1,4 +1,3 @@
-import type { MouseEvent } from 'react'
 import { ActionIcon, Card, Menu, Stack, Text, useComputedColorScheme } from '@mantine/core'
 import { Board } from 'src/ui/Board'
 import { SansLine } from 'src/ui/SansLine'
@@ -13,6 +12,7 @@ interface IProps {
   cards: Record<string, SrsCard>
   now: number
   onEdit: (sans: string[]) => void
+  onTrain: (sans: string[]) => void
   onDelete: (chain: Chain) => void
 }
 
@@ -22,6 +22,7 @@ export function ChainCard({
   cards,
   now,
   onEdit,
+  onTrain,
   onDelete,
 }: IProps) {
   const card = cards[chain.sans]
@@ -29,17 +30,8 @@ export function ChainCard({
   const lineSans = [...repertoire.startSans, ...moves]
   const light = useComputedColorScheme('dark') === 'light'
 
-  function menuHandle(event: MouseEvent) {
-    event.stopPropagation()
-  }
-
   return (
-    <Card
-      className="view-position-card"
-      withBorder
-      padding="sm"
-      onClick={() => onEdit(moves)}
-    >
+    <Card className="view-position-card" withBorder padding="sm">
       <Menu position="bottom-end" withinPortal>
         <Menu.Target>
           <ActionIcon
@@ -47,12 +39,14 @@ export function ChainCard({
             variant={light ? 'default' : 'filled'}
             color={light ? 'gray' : 'dark'}
             aria-label="Chain actions"
-            onClick={menuHandle}
           >
             ⋮
           </ActionIcon>
         </Menu.Target>
-        <Menu.Dropdown onClick={menuHandle}>
+        <Menu.Dropdown>
+          <Menu.Item onClick={() => onEdit(moves)}>Edit</Menu.Item>
+          <Menu.Item onClick={() => onTrain(moves)}>Train</Menu.Item>
+          <Menu.Divider />
           <Menu.Item color="red" onClick={() => onDelete(chain)}>
             Delete
           </Menu.Item>

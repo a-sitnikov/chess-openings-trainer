@@ -21,7 +21,7 @@ describe('export payload', () => {
     await putChain(chain)
 
     expect(await loadRepertoireExport()).toEqual({
-      repertoires: [repertoire],
+      repertoires: [{ ...repertoire, total: 1 }],
       chains: [chain],
     })
   })

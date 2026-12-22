@@ -5,6 +5,7 @@ export interface RepertoireMeta {
   name: string
   color: Color
   startSans: string[]
+  total: number
 }
 
 export interface CreateRepertoireInput {

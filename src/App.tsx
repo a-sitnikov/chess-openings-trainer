@@ -5,10 +5,9 @@ import {
   Container,
   Loader,
 } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
 import { Redirect, useLocation, useSearch } from 'wouter'
-import { NavLinks, TopNav } from './ui/TopNav'
-import { pagePath, pageTitle, parseEditLine, parsePagePath, type PageScreen } from './utils/nav/routes'
+import { TopNav } from './ui/TopNav'
+import { pagePath, pageTitle, parseLine, parsePagePath, type PageScreen } from './utils/nav/routes'
 import { CreateScreen } from './pages/create/CreateScreen'
 import { EditScreen } from './pages/edit/EditScreen'
 import { ImportScreen } from './pages/import/ImportScreen'
@@ -24,6 +23,7 @@ import type { CreateRepertoireInput, RepertoireMeta } from './utils/repertoire/t
 import type { SrsCard } from './utils/srs/schedule'
 import {
   deleteRepertoire,
+  getRepertoire,
   listRepertoires,
   loadCards,
   loadStats,
@@ -48,7 +48,6 @@ export default function App() {
   const [importPayload, setImportPayload] = useState<ImportPayload | null>(null)
   const [location, setLocation] = useLocation()
   const search = useSearch()
-  const [navOpened, { toggle: toggleNav, close: closeNav }] = useDisclosure()
 
   const page = parsePagePath(location)
   const screen = page.screen
@@ -101,6 +100,10 @@ export default function App() {
     setLocation(pagePath('edit', repertoire.id))
   }
 
+  function createCancelHandle() {
+    setLocation(pagePath('list'))
+  }
+
   function deleteHandle(id: string) {
     void deleteRepertoire(id)
     setRepertoires(repertoires.filter((item) => item.id !== id))
@@ -112,11 +115,16 @@ export default function App() {
 
   function editSaveHandle(nextRepertoire: RepertoireMeta, nextCards: Record<string, SrsCard>) {
     if (!routeRepertoire) return
-    void putRepertoire(nextRepertoire)
-    setRepertoires((current) =>
-      current.map((item) => (item.id === nextRepertoire.id ? nextRepertoire : item)),
-    )
+    void persistRepertoire(nextRepertoire)
     persistCards({ ...cardsByRep, [routeRepertoire.id]: nextCards })
+  }
+
+  async function persistRepertoire(nextRepertoire: RepertoireMeta) {
+    await putRepertoire(nextRepertoire)
+    const stored = (await getRepertoire(nextRepertoire.id)) ?? nextRepertoire
+    setRepertoires((current) =>
+      current.map((item) => (item.id === stored.id ? stored : item)),
+    )
   }
 
   function trainSaveHandle(nextCards: Record<string, SrsCard>, nextStats: TrainerStats) {
@@ -134,12 +142,18 @@ export default function App() {
     setLocation(pagePath('edit', routeRepertoire.id, sans))
   }
 
+  function viewTrainHandle(sans: string[]) {
+    if (!routeRepertoire) return
+    setLocation(pagePath('train', routeRepertoire.id, sans))
+  }
+
   function viewDeleteHandle(sans: string) {
     if (!routeRepertoire) return
     const current = cardsByRep[routeRepertoire.id] ?? {}
     const next = { ...current }
     delete next[sans]
     persistCards({ ...cardsByRep, [routeRepertoire.id]: next })
+    void persistRepertoire(routeRepertoire)
   }
 
   function importReadyHandle(payload: ImportPayload) {
@@ -171,29 +185,13 @@ export default function App() {
   return (
     <AppShell
       header={{ height: 60 }}
-      navbar={{
-        width: 260,
-        breakpoint: 'sm',
-        collapsed: { desktop: true, mobile: !navOpened },
-      }}
       padding="md"
     >
       <AppShell.Header>
         <Container size={1280} h="100%" px="md">
-          <TopNav
-            screen={screen}
-            navOpened={navOpened}
-            onToggleNav={toggleNav}
-            onNavigate={closeNav}
-          />
+          <TopNav />
         </Container>
       </AppShell.Header>
-      <AppShell.Navbar p="md">
-        <NavLinks
-          screen={screen}
-          onNavigate={closeNav}
-        />
-      </AppShell.Navbar>
       <AppShell.Main>
         <Container size={1280} px={0}>
         {!ready && (
@@ -215,7 +213,9 @@ export default function App() {
           />
         )}
 
-        {ready && screen === 'create' && <CreateScreen onSave={createSaveHandle} />}
+        {ready && screen === 'create' && (
+          <CreateScreen onSave={createSaveHandle} onCancel={createCancelHandle} />
+        )}
 
         {ready && screen === 'settings' && (
           <SettingsScreen onImportReady={importReadyHandle} onSynced={syncedHandle} />
@@ -238,6 +238,7 @@ export default function App() {
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
             onEdit={viewEditHandle}
+            onTrain={viewTrainHandle}
             onDelete={viewDeleteHandle}
           />
         )}
@@ -247,16 +248,18 @@ export default function App() {
             key={`${routeRepertoire.id}:${search}`}
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
-            initialSans={parseEditLine(search)}
+            initialSans={parseLine(search)}
             onSave={editSaveHandle}
           />
         )}
 
         {ready && routeRepertoire && screen === 'train' && (
           <TrainScreen
+            key={`${routeRepertoire.id}:${search}`}
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
             stats={stats}
+            initialSans={parseLine(search)}
             onSave={trainSaveHandle}
             onEdit={trainEditHandle}
           />

@@ -11,6 +11,10 @@ export async function writeKv(key: string, value: unknown): Promise<void> {
   await repsDb.kv.put(value, key)
 }
 
+export async function deleteKv(key: string): Promise<void> {
+  await repsDb.kv.delete(key)
+}
+
 export async function clearAppStore(): Promise<void> {
   await clearRepsStore()
 }

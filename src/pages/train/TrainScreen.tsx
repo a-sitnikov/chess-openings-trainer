@@ -3,13 +3,16 @@ import { useStore } from 'zustand'
 import { Center, Loader } from '@mantine/core'
 import { Board } from 'src/ui/Board'
 import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
+import { MoveLine } from 'src/ui/MoveLine'
 import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import { useChains } from 'src/utils/repertoire/useChains'
 import { TrainerSession, type TrainerState } from 'src/utils/trainer/session'
 import { ensureCards, type SrsCard } from 'src/utils/srs/schedule'
 import type { TrainerStats } from 'src/utils/storage/local'
+import { useMediaQuery } from 'src/utils/hooks/useMediaQuery'
 import { TrainPanel } from './TrainPanel'
+import { TrainTitle } from './TrainTitle'
 
 interface IProps {
   repertoire: RepertoireMeta
@@ -17,6 +20,7 @@ interface IProps {
   stats: TrainerStats
   onSave: (cards: Record<string, SrsCard>, stats: TrainerStats) => void
   onEdit: (sans: string[]) => void
+  initialSans?: string[]
 }
 
 export function TrainScreen({
@@ -25,14 +29,16 @@ export function TrainScreen({
   stats,
   onSave,
   onEdit,
+  initialSans = [],
 }: IProps) {
   const [startedAt] = useState(() => Date.now())
   const store = useCreateBoardStore({ startSans: repertoire.startSans })
-  const { fen, lastMove } = useStore(store)
+  const { fen, lastMove, sans } = useStore(store)
   const { chains, loading } = useChains(repertoire.id)
   const [session, setSession] = useState<TrainerSession | null>(null)
   const [state, setState] = useState<TrainerState | null>(null)
   const [localStats, setLocalStats] = useState(stats)
+  const stacked = useMediaQuery('(max-width: 860px)')
 
   function showState(next: TrainerState) {
     setState(next)
@@ -50,6 +56,7 @@ export function TrainScreen({
           startedAt,
         ),
         now: () => Date.now(),
+        startSans: initialSans,
       }),
   )
 
@@ -129,22 +136,27 @@ export function TrainScreen({
 
   return (
     <BoardStoreProvider store={store}>
-      <div className="layout">
-        <Board
-          fen={fen}
-          orientation={repertoire.color}
-          movableColor="both"
-          lastMove={lastMove}
-          hintSquares={state.hintSquares}
-          solveMoves={state.solveMoves}
-          successSquare={
-            state.lineComplete && state.chainSans.length > 0 ? state.lastMove?.[1] : undefined
-          }
-          viewOnly={state.lineComplete}
-          onMove={moveHandle}
-        />
+      <div className="layout train-layout">
+        {stacked ? <TrainTitle name={repertoire.name} /> : null}
+        {stacked ? <MoveLine sans={[...repertoire.startSans, ...sans]} /> : null}
+        <div className="train-board-slot">
+          <Board
+            fen={fen}
+            orientation={repertoire.color}
+            movableColor={repertoire.color}
+            lastMove={lastMove}
+            hintSquares={state.hintSquares}
+            solveMoves={state.solveMoves}
+            successSquare={
+              state.lineComplete && state.chainSans.length > 0 ? state.lastMove?.[1] : undefined
+            }
+            viewOnly={state.lineComplete}
+            onMove={moveHandle}
+          />
+        </div>
         <TrainPanel
           repertoire={repertoire}
+          framed={!stacked}
           message={state.message}
           lineComplete={state.lineComplete}
           dueLeft={state.dueLeft}

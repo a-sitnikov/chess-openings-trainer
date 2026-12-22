@@ -1,4 +1,4 @@
-import { readKv, writeKv } from 'src/utils/storage/db'
+import { deleteKv, readKv, writeKv } from 'src/utils/storage/db'
 import type { CloudSyncSession } from './types'
 
 function sessionKey(providerId: string): string {
@@ -14,4 +14,8 @@ export async function saveCloudSyncSession(
   session: CloudSyncSession,
 ): Promise<void> {
   await writeKv(sessionKey(providerId), session)
+}
+
+export async function clearCloudSyncSession(providerId: string): Promise<void> {
+  await deleteKv(sessionKey(providerId))
 }

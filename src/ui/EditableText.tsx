@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { ActionIcon, Group, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { useClickOutside } from 'src/utils/hooks/useClickOutside'
 
 interface IProps {
   name: string
+  label: string
+  requiredError: string
   onSave: (name: string) => void
 }
 
-export function RepertoireName({ name, onSave }: IProps) {
+export function EditableText({ name, label, requiredError, onSave }: IProps) {
   const rowRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(name)
@@ -32,7 +35,7 @@ export function RepertoireName({ name, onSave }: IProps) {
   function applyHandle() {
     const next = draft.trim()
     if (!next) {
-      setError('Name is required')
+      setError(requiredError)
       return
     }
     if (next !== name) onSave(next)
@@ -43,39 +46,34 @@ export function RepertoireName({ name, onSave }: IProps) {
     if (event.key === 'Enter') applyHandle()
   }
 
-  useEffect(() => {
-    if (!editing) return
+  function outsideHandle() {
+    if (draft.trim() !== name.trim()) return
+    resetHandle()
+  }
 
-    function outsideHandle(event: PointerEvent) {
-      if (!(event.target instanceof Node) || rowRef.current?.contains(event.target)) return
-      if (draft.trim() !== name.trim()) return
-      setDraft(name)
-      setError(null)
-      setEditing(false)
-    }
-
-    document.addEventListener('pointerdown', outsideHandle)
-    return () => document.removeEventListener('pointerdown', outsideHandle)
-  }, [draft, editing, name])
+  useClickOutside(rowRef, outsideHandle, editing)
 
   if (!editing) {
     return (
-      <div className="repertoire-name-row" ref={rowRef}>
-        <UnstyledButton className="repertoire-name" onClick={startEditHandle}>
-          <Text className="repertoire-name-text" fw={700}>
+      <div className="editable-text-row" ref={rowRef}>
+        <UnstyledButton className="editable-text" onClick={startEditHandle}>
+          <Text className="editable-text-text" fw={700}>
             {name}
           </Text>
+          <span className="editable-text-pen" aria-hidden="true">
+            ✐
+          </span>
         </UnstyledButton>
       </div>
     )
   }
 
   return (
-    <div className="repertoire-name-row" ref={rowRef}>
+    <div className="editable-text-row" ref={rowRef}>
       <Group gap="xs" wrap="nowrap" align="center" w="100%">
         <TextInput
-          className="repertoire-name-input"
-          aria-label="Name"
+          className="editable-text-input"
+          aria-label={label}
           value={draft}
           error={error}
           autoFocus
@@ -83,7 +81,7 @@ export function RepertoireName({ name, onSave }: IProps) {
           onKeyDown={keyHandle}
         />
         <ActionIcon
-          className="repertoire-name-apply"
+          className="editable-text-apply"
           variant="default"
           aria-label="Apply"
           onClick={applyHandle}
@@ -91,9 +89,9 @@ export function RepertoireName({ name, onSave }: IProps) {
           ✓
         </ActionIcon>
         <ActionIcon
-          className="repertoire-name-reset"
+          className="editable-text-reset"
           variant="default"
-          aria-label="Reset name"
+          aria-label={`Reset ${label.toLowerCase()}`}
           onClick={resetHandle}
         >
           ✕

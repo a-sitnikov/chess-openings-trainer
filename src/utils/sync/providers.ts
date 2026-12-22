@@ -1,7 +1,8 @@
 import type { CloudSyncProvider } from './types'
+import { googleDriveProvider } from './google'
 import { yandexDiskProvider } from './yandex'
 
-export const cloudSyncProviders: CloudSyncProvider[] = [yandexDiskProvider]
+export const cloudSyncProviders: CloudSyncProvider[] = [yandexDiskProvider, googleDriveProvider]
 
 let connectPromise: Promise<boolean> | null = null
 

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Group, Loader, Text } from '@mantine/core'
+import { Button, Group, Loader, Stack, Text } from '@mantine/core'
 import { SansLine } from 'src/ui/SansLine'
 import { SaveButton } from 'src/ui/SaveButton'
 import { SidePanel } from 'src/ui/SidePanel'
 import { useContextBoardStore } from 'src/utils/board/useContextBoardStore'
 import { ENGINE_NAME, getEngine } from 'src/utils/engine/stockfish'
 import type { RankedMove as RankedMoveData } from 'src/utils/engine/types'
+import { useEngineSettings } from 'src/utils/engine/useEngineSettings'
 import { useMostPlayed } from './utils/useMostPlayed'
 import {
   chainMoves,
@@ -16,9 +17,9 @@ import {
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import { createCard, ensureCards, type SrsCard } from 'src/utils/srs/schedule'
 import { deleteChain, putChain } from 'src/utils/storage/local'
+import { EditTitle } from './EditTitle'
 import { MoveChipContent } from './MoveChipContent'
 import { RankedMove } from './RankedMove'
-import { RepertoireName } from './RepertoireName'
 
 function bestMoveClass(
   san: string,
@@ -55,12 +56,21 @@ function currentChainMove(chain: Chain | null, sans: string[]): string | undefin
   return moves[sans.length]
 }
 
+function lineSans(chain: Chain | null, sans: string[]): string[] {
+  if (!chain) return sans
+  const moves = chainMoves(chain.sans)
+  if (sans.length > moves.length) return sans
+  if (!sans.every((san, index) => moves[index] === san)) return sans
+  return moves
+}
+
 interface IProps {
   repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
   chains: Chain[]
   setChains: (chains: Chain[]) => void
   chain: Chain | null
+  framed: boolean
   onChainChange: (chain: Chain) => void
   onHoverSan: (san: string | null) => void
   onSave: (repertoire: RepertoireMeta, cards: Record<string, SrsCard>) => void
@@ -72,6 +82,7 @@ export function EditPanel({
   chains,
   setChains,
   chain,
+  framed,
   onChainChange,
   onHoverSan,
   onSave,
@@ -83,8 +94,8 @@ export function EditPanel({
   const playSan = useContextBoardStore((state) => state.playSan)
   const back = useContextBoardStore((state) => state.back)
   const forward = useContextBoardStore((state) => state.forward)
-  const reset = useContextBoardStore((state) => state.reset)
   const engine = useMemo(() => getEngine(), [])
+  const engineSettings = useEngineSettings()
   const [ranked, setRanked] = useState<{ fen: string; moves: RankedMoveData[] } | null>(null)
   const rankedMoves = ranked?.fen === fen ? ranked.moves : []
   const { explorerMoves, explorerBusy } = useMostPlayed(fen)
@@ -95,20 +106,17 @@ export function EditPanel({
   const repertoireMoves = new Set(savedMoves.filter((san) => san !== currentMove))
 
   useEffect(() => {
+    if (!engineSettings) return
     const controller = new AbortController()
 
-    void engine.rankMoves(fen, 5).then((moves) => {
+    void engine.rankMoves(fen, engineSettings.moves, engineSettings.depth).then((moves) => {
       if (!controller.signal.aborted) setRanked({ fen, moves })
     })
 
     return () => {
       controller.abort()
     }
-  }, [engine, fen])
-
-  function renameHandle(name: string) {
-    onSave({ ...repertoire, name }, cards)
-  }
+  }, [engine, engineSettings, fen])
 
   function saveHandle() {
     if (action === 'saved' || action === 'disabled') return
@@ -135,50 +143,16 @@ export function EditPanel({
     })
   }
 
-  return (
-    <SidePanel
-      actionsGap="xs"
-      actions={
-        <>
-          <Button variant="default" onClick={back} disabled={!canBack}>
-            Back
-          </Button>
-          <Button variant="default" onClick={forward} disabled={!canForward}>
-            Forward
-          </Button>
-          <SaveButton
-            label={!chain || action === 'create' ? 'Create new' : 'Update'}
-            saved={action === 'saved'}
-            disabled={!(action === 'create' || action === 'update')}
-            onSave={saveHandle}
-          />
-          <Button variant="default" onClick={reset} disabled={!canBack}>
-            Reset
-          </Button>
-        </>
-      }
-    >
-      <RepertoireName name={repertoire.name} onSave={renameHandle} />
-      <Text c="dimmed" size="sm">
-        Start {repertoire.startSans.join(' ')} · {repertoire.color}
-      </Text>
-      <SansLine className="edit-line" multiline sans={[...repertoire.startSans, ...sans]} />
-      <Text c="dimmed" size="sm">
-        Rank {chain ? (cards[chain.sans]?.rank ?? '—') : '—'} · saved {savedMoves.join(', ') || 'none'}
-      </Text>
-      <Text c="dimmed" size="sm">
-        Chain
-      </Text>
-      {chain ? (
-        <SansLine
-          className="chain-line sans-line-sm"
-          sans={[...repertoire.startSans, ...chainMoves(chain.sans)]}
-        />
-      ) : (
-        <Text c="dimmed" size="sm">
-          —
-        </Text>
-      )}
+  const body = (
+    <>
+      {framed ? <EditTitle repertoire={repertoire} cards={cards} onSave={onSave} /> : null}
+      <SansLine
+        className="edit-line"
+        multiline
+        sans={[...repertoire.startSans, ...lineSans(chain, sans)]}
+        startCount={repertoire.startSans.length}
+        playedCount={repertoire.startSans.length + sans.length}
+      />
       <Text fw={700}>Best moves</Text>
       <Text c="dimmed" size="sm">
         {ENGINE_NAME}
@@ -228,6 +202,41 @@ export function EditPanel({
           ))
         )}
       </Group>
+    </>
+  )
+  const actions = (
+    <>
+      <Button variant="default" onClick={back} disabled={!canBack}>
+        Back
+      </Button>
+      <Button variant="default" onClick={forward} disabled={!canForward}>
+        Forward
+      </Button>
+      <SaveButton
+        label={!chain || action === 'create' ? 'Create new' : 'Update'}
+        saved={action === 'saved'}
+        disabled={!(action === 'create' || action === 'update')}
+        onSave={saveHandle}
+      />
+    </>
+  )
+
+  if (!framed) {
+    return (
+      <>
+        <Stack className="edit-body" gap="sm">
+          {body}
+        </Stack>
+        <Group className="edit-actions" gap="xs">
+          {actions}
+        </Group>
+      </>
+    )
+  }
+
+  return (
+    <SidePanel actionsGap="xs" actions={actions}>
+      {body}
     </SidePanel>
   )
 }

@@ -16,7 +16,6 @@ export interface BoardState extends BoardPosition {
   playSan: (san: string) => void
   back: () => void
   forward: () => void
-  reset: () => void
   showLine: (line: string[], ply: number) => void
 }
 
@@ -58,9 +57,6 @@ export function createBoardStore({ startSans, line = [], ply = line.length }: Bo
     forward: () => {
       const { line, ply, canForward } = get()
       if (canForward) set(boardPosition(startSans, line, ply + 1))
-    },
-    reset: () => {
-      if (get().line.length > 0) set(boardPosition(startSans, [], 0))
     },
     showLine: (line, ply) => set(boardPosition(startSans, line, ply)),
   }))

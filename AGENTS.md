@@ -38,3 +38,4 @@ const evalText = evalBySan.get(move.san)
 - When a new library is needed, suggest options and wait for a choice.
 - For architecture changes, plan first.
 - Import with `src/...` unless the target is in the same folder (`./`) or one directory up (`../`). Do not use `../../` or deeper relative imports.
+- When you change this project, set `package.json` `"version"` to the current date as `YYYY-MM-DD`. The Settings page reads that field through `src/version.ts`. If `"version"` is already today's date, leave it. Skip the bump only when you make no file changes.
