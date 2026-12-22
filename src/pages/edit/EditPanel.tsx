@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Group, Loader, Text } from '@mantine/core'
-import { EditableText } from 'src/ui/EditableText'
+import { Button, Group, Loader, Stack, Text } from '@mantine/core'
 import { SansLine } from 'src/ui/SansLine'
 import { SaveButton } from 'src/ui/SaveButton'
 import { SidePanel } from 'src/ui/SidePanel'
@@ -17,6 +16,7 @@ import {
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import { createCard, ensureCards, type SrsCard } from 'src/utils/srs/schedule'
 import { deleteChain, putChain } from 'src/utils/storage/local'
+import { EditTitle } from './EditTitle'
 import { MoveChipContent } from './MoveChipContent'
 import { RankedMove } from './RankedMove'
 
@@ -69,6 +69,7 @@ interface IProps {
   chains: Chain[]
   setChains: (chains: Chain[]) => void
   chain: Chain | null
+  framed: boolean
   onChainChange: (chain: Chain) => void
   onHoverSan: (san: string | null) => void
   onSave: (repertoire: RepertoireMeta, cards: Record<string, SrsCard>) => void
@@ -80,6 +81,7 @@ export function EditPanel({
   chains,
   setChains,
   chain,
+  framed,
   onChainChange,
   onHoverSan,
   onSave,
@@ -113,10 +115,6 @@ export function EditPanel({
     }
   }, [engine, fen])
 
-  function renameHandle(name: string) {
-    onSave({ ...repertoire, name }, cards)
-  }
-
   function saveHandle() {
     if (action === 'saved' || action === 'disabled') return
     if (action === 'update' && chain) {
@@ -142,32 +140,9 @@ export function EditPanel({
     })
   }
 
-  return (
-    <SidePanel
-      actionsGap="xs"
-      actions={
-        <>
-          <Button variant="default" onClick={back} disabled={!canBack}>
-            Back
-          </Button>
-          <Button variant="default" onClick={forward} disabled={!canForward}>
-            Forward
-          </Button>
-          <SaveButton
-            label={!chain || action === 'create' ? 'Create new' : 'Update'}
-            saved={action === 'saved'}
-            disabled={!(action === 'create' || action === 'update')}
-            onSave={saveHandle}
-          />
-        </>
-      }
-    >
-      <EditableText
-        name={repertoire.name}
-        label="Name"
-        requiredError="Name is required"
-        onSave={renameHandle}
-      />
+  const body = (
+    <>
+      {framed ? <EditTitle repertoire={repertoire} cards={cards} onSave={onSave} /> : null}
       <SansLine
         className="edit-line"
         multiline
@@ -224,6 +199,41 @@ export function EditPanel({
           ))
         )}
       </Group>
+    </>
+  )
+  const actions = (
+    <>
+      <Button variant="default" onClick={back} disabled={!canBack}>
+        Back
+      </Button>
+      <Button variant="default" onClick={forward} disabled={!canForward}>
+        Forward
+      </Button>
+      <SaveButton
+        label={!chain || action === 'create' ? 'Create new' : 'Update'}
+        saved={action === 'saved'}
+        disabled={!(action === 'create' || action === 'update')}
+        onSave={saveHandle}
+      />
+    </>
+  )
+
+  if (!framed) {
+    return (
+      <>
+        <Stack className="edit-body" gap="sm">
+          {body}
+        </Stack>
+        <Group className="edit-actions" gap="xs">
+          {actions}
+        </Group>
+      </>
+    )
+  }
+
+  return (
+    <SidePanel actionsGap="xs" actions={actions}>
+      {body}
     </SidePanel>
   )
 }

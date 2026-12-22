@@ -7,7 +7,9 @@ import { arrowsForSans } from 'src/utils/chess/position'
 import { chainMoves, pickChainForLine } from 'src/utils/repertoire/chains'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import type { SrsCard } from 'src/utils/srs/schedule'
+import { useMediaQuery } from 'src/utils/hooks/useMediaQuery'
 import { EditPanel } from './EditPanel'
+import { EditTitle } from './EditTitle'
 
 function currentChainMove(chain: Chain | null, sans: string[]): string | undefined {
   if (!chain) return undefined
@@ -43,6 +45,7 @@ export function EditSession({
   const { sans, fen, lastMove, playSan } = useStore(store)
   const currentMove = currentChainMove(chain, sans)
   const repertoireArrows = currentMove ? arrowsForSans(fen, [currentMove]) : []
+  const stacked = useMediaQuery('(max-width: 860px)')
 
   useEffect(
     () =>
@@ -55,7 +58,8 @@ export function EditSession({
 
   return (
     <BoardStoreProvider store={store}>
-      <div className="layout">
+      <div className="layout edit-layout">
+        {stacked ? <EditTitle repertoire={repertoire} cards={cards} onSave={onSave} /> : null}
         <Board
           fen={fen}
           orientation={repertoire.color}
@@ -79,6 +83,7 @@ export function EditSession({
           chains={chains}
           setChains={setChains}
           chain={chain}
+          framed={!stacked}
           onChainChange={setChain}
           onHoverSan={setHoverSan}
           onSave={onSave}

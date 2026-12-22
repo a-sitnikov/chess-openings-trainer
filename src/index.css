@@ -144,6 +144,15 @@
   gap: 16px;
 }
 
+.layout.edit-layout {
+  gap: 0.5rem;
+}
+
+main.mantine-AppShell-main:has(.layout.edit-layout) {
+  padding-top: calc(var(--app-shell-header-offset, 0rem) + 0.5rem);
+  transition: none;
+}
+
 .board-wrap {
   position: relative;
   width: min(100%, 560px);
@@ -429,6 +438,34 @@
     position: sticky;
     bottom: var(--mantine-spacing-md);
     margin-top: auto;
+    background: var(--mantine-color-body);
+  }
+
+  .edit-layout {
+    display: flex;
+    flex-direction: column;
+    height: calc(
+      100dvh - var(--app-shell-header-offset, 0rem) - 0.5rem - var(--mantine-spacing-md)
+    );
+    overflow: hidden;
+  }
+
+  .edit-layout .board-wrap {
+    flex-shrink: 0;
+  }
+
+  .edit-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .edit-body > * {
+    flex-shrink: 0;
+  }
+
+  .edit-actions {
+    flex-shrink: 0;
     background: var(--mantine-color-body);
   }
 }

@@ -30,7 +30,7 @@ vi.mock('src/ui/Board', () => ({
     arrowBrush?: string
     lastMove?: [string, string]
   }) => (
-    <div>
+    <div data-testid="edit-board">
       <div data-testid="edit-arrows">{JSON.stringify(arrows ?? [])}</div>
       <div data-testid="edit-arrow-brush">{arrowBrush ?? ''}</div>
       <div data-testid="edit-last-move">{JSON.stringify(lastMove ?? null)}</div>
@@ -109,6 +109,22 @@ async function backToStart(user: ReturnType<typeof userEvent.setup>) {
   }
 }
 
+function mockMatchMedia(matches: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }),
+  })
+}
+
 async function renderEdit(
   repertoire: RepertoireMeta,
   props: {
@@ -129,6 +145,7 @@ async function renderEdit(
 }
 
 beforeEach(async () => {
+  mockMatchMedia(false)
   await clearAppStore()
 })
 
@@ -150,7 +167,32 @@ describe('EditScreen', () => {
     const name = screen.getByText("Queen's Gambit")
     const bestMoves = screen.getByText('Best moves')
 
+    expect(name.closest('.side-panel')).toContainElement(name)
+    expect(bestMoves.closest('.side-panel')).toContainElement(bestMoves)
     expect(name.compareDocumentPosition(bestMoves) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('puts the repertoire name above the board on a narrow screen', async () => {
+    mockMatchMedia(true)
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire)
+
+    await renderEdit(repertoire)
+
+    const name = screen.getByText("Queen's Gambit")
+    const board = screen.getByTestId('edit-board')
+    const bestMoves = screen.getByText('Best moves')
+    expect(name.closest('.side-panel')).toBeNull()
+    expect(bestMoves.closest('.side-panel')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Back' }).closest('.side-panel')).toBeNull()
+    expect(document.querySelector('.side-panel')).toBeNull()
+    expect(name.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(board.compareDocumentPosition(bestMoves) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByText("Queen's Gambit")).toHaveLength(1)
+    expect(document.querySelector('.edit-layout')).toContainElement(
+      screen.getByRole('button', { name: 'Back' }).closest('.edit-actions'),
+    )
+    expect(screen.getByRole('button', { name: 'Back' }).closest('.edit-body')).toBeNull()
   })
 
   it('turns the repertoire name into an input with an apply button', async () => {
