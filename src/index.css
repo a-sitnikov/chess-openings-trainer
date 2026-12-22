@@ -228,6 +228,7 @@ main.mantine-AppShell-main:has(.layout.edit-layout) {
 .cg-wrap coords.files {
   left: 0;
   text-align: right;
+  text-transform: lowercase;
 }
 
 .cg-wrap coords.files coord {
@@ -246,11 +247,18 @@ main.mantine-AppShell-main:has(.layout.edit-layout) {
   transform: none;
 }
 
-.cg-wrap.orientation-white coords.files coord,
-.cg-wrap.orientation-white coords.ranks coord,
-.cg-wrap.orientation-black coords.files coord,
-.cg-wrap.orientation-black coords.ranks coord {
-  color: rgba(72, 72, 72, 0.8);
+.cg-wrap.orientation-white coords.files coord.coord-light,
+.cg-wrap.orientation-black coords.files coord.coord-light,
+.cg-wrap.orientation-white coords.ranks coord.coord-dark,
+.cg-wrap.orientation-black coords.ranks coord.coord-dark {
+  color: #c0ae91;
+}
+
+.cg-wrap.orientation-white coords.files coord.coord-dark,
+.cg-wrap.orientation-black coords.files coord.coord-dark,
+.cg-wrap.orientation-white coords.ranks coord.coord-light,
+.cg-wrap.orientation-black coords.ranks coord.coord-light {
+  color: #f0d9b5;
 }
 
 .board-arrows {

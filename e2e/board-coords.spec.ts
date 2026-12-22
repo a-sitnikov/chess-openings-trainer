@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 
-test('aligns mobile board files from a to h in one color', async ({ page }) => {
+const LIGHT_SQUARE = 'rgb(240, 217, 181)'
+const DARK_SQUARE = 'rgb(192, 174, 145)'
+
+test('aligns mobile board files from a to h in lowercase inverse square colors', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/create')
 
@@ -16,6 +21,7 @@ test('aligns mobile board files from a to h in one color', async ({ page }) => {
     'g',
     'h',
   ])
+  await expect(page.locator('coords.files')).toHaveCSS('text-transform', 'lowercase')
 
   const boardBox = await board.boundingBox()
   expect(boardBox).not.toBeNull()
@@ -27,7 +33,6 @@ test('aligns mobile board files from a to h in one color', async ({ page }) => {
         text: label.textContent,
         right: box.right,
         textAlign: getComputedStyle(label).textAlign,
-        color: getComputedStyle(label).color,
       }
     }),
   )
@@ -43,16 +48,12 @@ test('aligns mobile board files from a to h in one color', async ({ page }) => {
     expect(squareRight - file.right).toBeLessThan(8)
   }
 
-  expect(new Set(fileBoxes.map((file) => file.color)).size).toBe(1)
-  expect(fileBoxes[0]?.color).toBe('rgba(72, 72, 72, 0.8)')
-  expect(
-    await page.locator('coords.ranks coord').evaluateAll((labels) => {
-      return new Set(labels.map((label) => getComputedStyle(label).color)).size
-    }),
-  ).toBe(1)
-  expect(
-    await page.locator('coords.ranks coord').first().evaluate((label) => getComputedStyle(label).color),
-  ).toBe('rgba(72, 72, 72, 0.8)')
+  await expectInverseCoordColors(page)
+
+  await page.getByRole('radio', { name: 'Black' }).click()
+  await expect(page.locator('.cg-wrap.orientation-black')).toBeVisible()
+  await expect(page.locator('coords.files')).toHaveCSS('text-transform', 'lowercase')
+  await expectInverseCoordColors(page)
 
   expect(
     await page.evaluate(
@@ -60,6 +61,49 @@ test('aligns mobile board files from a to h in one color', async ({ page }) => {
     ),
   ).toBeLessThanOrEqual(0)
 })
+
+async function expectInverseCoordColors(page: Page) {
+  const board = page.locator('.board-wrap:not(.mini) cg-board')
+  const boardBox = await board.boundingBox()
+  expect(boardBox).not.toBeNull()
+
+  const orientation = (await page.locator('.cg-wrap').evaluate((wrap) =>
+    wrap.classList.contains('orientation-black') ? 'black' : 'white',
+  )) as 'black' | 'white'
+
+  const labels = await page.locator('coords.files coord, coords.ranks coord').evaluateAll((coords) =>
+    coords.map((label) => {
+      const range = document.createRange()
+      range.selectNodeContents(label)
+      const box = range.getBoundingClientRect()
+      return {
+        text: label.textContent,
+        color: getComputedStyle(label).color,
+        x: box.left + box.width / 2,
+        y: box.top + box.height / 2,
+      }
+    }),
+  )
+
+  expect(labels).toHaveLength(16)
+  for (const label of labels) {
+    const square = squareColorAt(label.x, label.y, boardBox!, orientation)
+    expect(label.color).toBe(square === LIGHT_SQUARE ? DARK_SQUARE : LIGHT_SQUARE)
+  }
+}
+
+function squareColorAt(
+  x: number,
+  y: number,
+  boardBox: { x: number; y: number; width: number; height: number },
+  orientation: 'black' | 'white',
+) {
+  const col = Math.min(7, Math.max(0, Math.floor(((x - boardBox.x) / boardBox.width) * 8)))
+  const row = Math.min(7, Math.max(0, Math.floor(((y - boardBox.y) / boardBox.height) * 8)))
+  const file = orientation === 'white' ? col : 7 - col
+  const rank = orientation === 'white' ? 7 - row : row
+  return (file + rank) % 2 === 0 ? DARK_SQUARE : LIGHT_SQUARE
+}
 
 test('keeps rank numbers inside their squares when the board resizes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
