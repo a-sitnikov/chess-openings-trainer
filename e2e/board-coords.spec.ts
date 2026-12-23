@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 const LIGHT_SQUARE = 'rgb(240, 217, 181)'
-const DARK_SQUARE = 'rgb(192, 174, 145)'
+const DARK_SQUARE = 'rgb(181, 136, 99)'
 
 test('aligns mobile board files from a to h in lowercase inverse square colors', async ({
   page,
