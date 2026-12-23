@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { DEFAULT_ENGINE_SETTINGS } from './settings'
-import type { EngineApi, RankedMove } from './types'
+import type { EngineApi, EngineMove } from './types'
 
 export const ENGINE_NAME = 'Stockfish'
 
@@ -9,7 +9,7 @@ interface Pending {
   fen: string
   multipv: number
   depth: number
-  resolve: (value: string | RankedMove[]) => void
+  resolve: (value: string | EngineMove[]) => void
   reject: (error: Error) => void
   lines: string[]
 }
@@ -66,8 +66,8 @@ export class StockfishEngine implements EngineApi {
     fen: string,
     multipv = DEFAULT_ENGINE_SETTINGS.moves,
     depth = DEFAULT_ENGINE_SETTINGS.depth,
-  ): Promise<RankedMove[]> {
-    return (await this.enqueue('rank', fen, multipv, depth)) as RankedMove[]
+  ): Promise<EngineMove[]> {
+    return (await this.enqueue('rank', fen, multipv, depth)) as EngineMove[]
   }
 
   private async enqueue(
@@ -75,7 +75,7 @@ export class StockfishEngine implements EngineApi {
     fen: string,
     multipv: number,
     depth: number,
-  ): Promise<string | RankedMove[]> {
+  ): Promise<string | EngineMove[]> {
     await this.ready
     return new Promise((resolve, reject) => {
       this.queue.push({ kind, fen, multipv, depth, resolve, reject, lines: [] })
@@ -115,7 +115,7 @@ export class StockfishEngine implements EngineApi {
     this.pump()
   }
 
-  private collectRanks(job: Pending): RankedMove[] {
+  private collectRanks(job: Pending): EngineMove[] {
     const byPv = new Map<number, string>()
     for (const line of job.lines) {
       const multipv = Number(line.match(/multipv (\d+)/)?.[1] ?? '1')

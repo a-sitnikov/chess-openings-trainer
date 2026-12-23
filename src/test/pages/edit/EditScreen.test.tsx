@@ -4,7 +4,7 @@ import { Chess } from 'chess.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditScreen } from 'src/pages/edit/EditScreen'
 import { renderUi } from 'src/test/render'
-import type { RankedMove } from 'src/utils/engine/types'
+import type { EngineMove } from 'src/utils/engine/types'
 import type { ExplorerMove } from 'src/utils/explorer/lichess'
 import { createChain } from 'src/utils/repertoire/chains'
 import { createRepertoire } from 'src/utils/repertoire/chains'
@@ -15,7 +15,7 @@ import { clearAppStore } from 'src/utils/storage/db'
 import { getRepertoire, listChains, putChain, putRepertoire } from 'src/utils/storage/local'
 
 const { rankMoves, fetchMostPlayed } = vi.hoisted(() => ({
-  rankMoves: vi.fn(async (_fen?: string, _multipv?: number, _depth?: number): Promise<RankedMove[]> => []),
+  rankMoves: vi.fn(async (_fen?: string, _multipv?: number, _depth?: number): Promise<EngineMove[]> => []),
   fetchMostPlayed: vi.fn(async (_fen?: string, _signal?: AbortSignal): Promise<ExplorerMove[]> => []),
 }))
 
