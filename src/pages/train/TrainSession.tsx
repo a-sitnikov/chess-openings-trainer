@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useStore } from 'zustand'
-import { useShallow } from 'zustand/react/shallow'
-import { Board } from 'src/ui/Board'
 import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
-import { MoveLine } from 'src/ui/MoveLine'
+import { TrainerStoreProvider } from 'src/ui/TrainerStoreProvider'
 import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
 import { sideToMove } from 'src/utils/chess/position'
 import { useIsMobile } from 'src/utils/hooks/useIsMobile'
@@ -16,8 +13,9 @@ import {
   TRAINER_WRONG_REVERT_MS,
 } from 'src/utils/trainer/delays'
 import { useCreateTrainerStore } from 'src/utils/trainer/useCreateTrainerStore'
-import { TrainPanel } from './TrainPanel'
-import { TrainTitle } from './TrainTitle'
+import { wait } from 'src/utils/wait'
+import { TrainSessionDesktop } from './TrainSessionDesktop'
+import { TrainSessionMobile } from './TrainSessionMobile'
 
 interface IProps {
   repertoire: RepertoireMeta
@@ -51,33 +49,6 @@ export function TrainSession({
     now: () => Date.now(),
     startSans: initialSans,
   })
-  const sans = useStore(boardStore, (state) => state.sans)
-  const {
-    fen,
-    lineComplete,
-    lastMove,
-    hintSquares,
-    solveMoves,
-    failSquare,
-    chainSans,
-    failedRetry,
-    message,
-    dueLeft,
-  } = useStore(
-    trainerStore,
-    useShallow((state) => ({
-      fen: state.fen,
-      lineComplete: state.lineComplete,
-      lastMove: state.lastMove,
-      hintSquares: state.hintSquares,
-      solveMoves: state.solveMoves,
-      failSquare: state.failSquare,
-      chainSans: state.chainSans,
-      failedRetry: state.failedRetry,
-      message: state.message,
-      dueLeft: state.dueLeft,
-    })),
-  )
   const [localStats, setLocalStats] = useState(stats)
   // Locked until the mount effect decides whose turn it is.
   const [busy, setBusy] = useState(true)
@@ -183,46 +154,31 @@ export function TrainSession({
 
   return (
     <BoardStoreProvider store={boardStore}>
-      <div className="layout train-layout">
-        {isMobile ? <TrainTitle name={repertoire.name} /> : null}
-        {isMobile ? <MoveLine sans={[...repertoire.startSans, ...sans]} /> : null}
-        <div className="train-board-slot">
-          <Board
-            fen={fen}
-            orientation={repertoire.color}
-            movableColor={repertoire.color}
-            locked={busy || lineComplete}
-            lastMove={lastMove ?? undefined}
-            hintSquares={hintSquares}
-            solveMoves={solveMoves}
-            failSquare={failSquare ?? undefined}
-            successSquare={
-              lineComplete && chainSans.length > 0 ? lastMove?.[1] : undefined
-            }
-            successTone={failedRetry ? 'gray' : 'green'}
-            viewOnly={lineComplete}
+      <TrainerStoreProvider store={trainerStore}>
+        {isMobile ? (
+          <TrainSessionMobile
+            repertoire={repertoire}
+            busy={busy}
+            misses={localStats.misses}
             onMove={moveHandle}
+            onHint={hintHandle}
+            onSolve={solveHandle}
+            onNextCard={nextCardHandle}
+            onEdit={onEdit}
           />
-        </div>
-        <TrainPanel
-          repertoire={repertoire}
-          framed={!isMobile}
-          message={message}
-          lineComplete={lineComplete}
-          dueLeft={dueLeft}
-          misses={localStats.misses}
-          onHint={hintHandle}
-          onSolve={solveHandle}
-          onNextCard={nextCardHandle}
-          onEdit={() => onEdit(chainSans)}
-        />
-      </div>
+        ) : (
+          <TrainSessionDesktop
+            repertoire={repertoire}
+            busy={busy}
+            misses={localStats.misses}
+            onMove={moveHandle}
+            onHint={hintHandle}
+            onSolve={solveHandle}
+            onNextCard={nextCardHandle}
+            onEdit={onEdit}
+          />
+        )}
+      </TrainerStoreProvider>
     </BoardStoreProvider>
   )
-}
-
-function wait(ms: number) {
-  return new Promise<void>((resolve) => {
-    window.setTimeout(resolve, ms)
-  })
 }

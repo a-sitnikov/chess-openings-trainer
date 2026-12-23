@@ -40,7 +40,7 @@ describe('createTrainerStore', () => {
     const afterOpponent = store.getState()
     expect(afterOpponent.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6']))
     expect(afterOpponent.sans).toEqual(['e6'])
-    expect(afterOpponent.message).toBe('Your move')
+    expect(afterOpponent.status).toBe('yourMove')
   })
 
   it('keeps a correct user move on the board until the opponent reply', () => {
@@ -60,7 +60,7 @@ describe('createTrainerStore', () => {
     expect(afterWhite.lastResult).toBe('correct')
     expect(afterWhite.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3']))
     expect(afterWhite.sans).toEqual(['e6', 'Nc3'])
-    expect(afterWhite.message).toBe('Best move! Keep going…')
+    expect(afterWhite.status).toBe('correct')
     expect(afterWhite.lineComplete).toBe(false)
     expect(afterWhite.lastMove).toEqual(['b1', 'c3'])
 
@@ -68,7 +68,7 @@ describe('createTrainerStore', () => {
     const afterOpponent = store.getState()
     expect(afterOpponent.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6']))
     expect(afterOpponent.sans).toEqual(['e6', 'Nc3', 'Nf6'])
-    expect(afterOpponent.message).toBe('Your move')
+    expect(afterOpponent.status).toBe('yourMove')
     expect(afterOpponent.lastMove).toEqual(['g8', 'f6'])
 
     store.getState().playMove('Nf3')
@@ -96,19 +96,19 @@ describe('createTrainerStore', () => {
     const started = store.getState()
     expect(started.fen).toBe(startFen(repertoire))
     expect(started.sans).toEqual([])
-    expect(started.message).toBe('Your move')
+    expect(started.status).toBe('yourMove')
 
     store.getState().playMove('d5')
     const afterBlack = store.getState()
     expect(afterBlack.fen).toBe(fenAfter(['d4', 'd5']))
     expect(afterBlack.sans).toEqual(['d5'])
-    expect(afterBlack.message).toBe('Best move! Keep going…')
+    expect(afterBlack.status).toBe('correct')
 
     store.getState().playOpponentMoves()
     const afterWhite = store.getState()
     expect(afterWhite.fen).toBe(fenAfter(['d4', 'd5', 'c4']))
     expect(afterWhite.sans).toEqual(['d5', 'c4'])
-    expect(afterWhite.message).toBe('Your move')
+    expect(afterWhite.status).toBe('yourMove')
 
     store.getState().playMove('c6')
     const afterLast = store.getState()
@@ -130,7 +130,7 @@ describe('createTrainerStore', () => {
     store.getState().playOpponentMoves()
     store.getState().playMove('Nf3')
     const wrong = store.getState()
-    expect(wrong.message).toBe("That's not the move!")
+    expect(wrong.status).toBe('wrong')
     expect(wrong.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6', 'Nf3']))
     expect(wrong.sans).toEqual(['e6'])
     expect(wrong.failSquare).toBe('f3')
@@ -141,7 +141,7 @@ describe('createTrainerStore', () => {
     const reverted = store.getState()
     expect(reverted.fen).toBe(fenAfter(['d4', 'd5', 'c4', 'e6']))
     expect(reverted.sans).toEqual(['e6'])
-    expect(reverted.message).toBe("That's not the move!")
+    expect(reverted.status).toBe('wrong')
     expect(reverted.failSquare).toBeNull()
     expect(reverted.awaitingReplay).toBe(true)
 
@@ -266,7 +266,7 @@ describe('createTrainerStore', () => {
     store.getState().playOpponentMoves()
     store.getState().solve()
     expect(store.getState().solveMoves).toEqual([{ from: 'b1', to: 'c3' }])
-    expect(store.getState().message).toBe('Solve')
+    expect(store.getState().status).toBe('solve')
 
     store.getState().playMove('Nc3')
     expect(store.getState().lineComplete).toBe(true)
@@ -282,7 +282,7 @@ describe('createTrainerStore', () => {
     })
 
     expect(store.getState().lineComplete).toBe(true)
-    expect(store.getState().message).toBe('No due cards')
+    expect(store.getState().status).toBe('empty')
   })
 
   it('ignores moves while a wrong move is held, and hint reverts it', () => {

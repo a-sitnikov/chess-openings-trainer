@@ -5,11 +5,21 @@ import { chainMoves, chainSans, pickDueChain, startFen } from 'src/utils/reperto
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import { createCard, gradeAgain, gradeGood, type SrsCard } from 'src/utils/srs/schedule'
 
+export type TrainerStatus =
+  | 'waiting'
+  | 'yourMove'
+  | 'correct'
+  | 'wrong'
+  | 'hint'
+  | 'solve'
+  | 'complete'
+  | 'empty'
+
 export interface TrainerState {
   fen: string
   sans: string[]
   chainSans: string[]
-  message: string
+  status: TrainerStatus
   lastResult: 'correct' | 'wrong' | null
   awaitingReplay: boolean
   failedRetry: boolean
@@ -54,7 +64,7 @@ export function createTrainerStore(options: TrainerStoreOptions) {
   let failedRetry = false
   let usedHelp = false
   let graded = false
-  let message = ''
+  let status: TrainerStatus = 'waiting'
   let lastResult: 'correct' | 'wrong' | null = null
   let hintSquares: string[] = []
   let solveMoves: Array<{ from: string; to: string }> = []
@@ -86,7 +96,7 @@ export function createTrainerStore(options: TrainerStoreOptions) {
       fen: chess.fen(),
       sans: (holdingWrong ? history.slice(0, -1) : history).map((move) => move.san),
       chainSans: chain ? chainMoves(chain.sans) : [],
-      message,
+      status,
       lastResult,
       awaitingReplay,
       failedRetry,
@@ -110,7 +120,7 @@ export function createTrainerStore(options: TrainerStoreOptions) {
     failSquare = null
     holdingWrong = false
     lineComplete = false
-    message = ''
+    status = 'waiting'
   }
 
   function gradeChain(): void {
@@ -123,7 +133,7 @@ export function createTrainerStore(options: TrainerStoreOptions) {
 
   function completeChain(): void {
     lineComplete = true
-    message = 'Line complete'
+    status = 'complete'
     gradeChain()
   }
 
@@ -132,12 +142,12 @@ export function createTrainerStore(options: TrainerStoreOptions) {
     chess = new Chess(startFen(repertoire))
     chain = next
     if (!next) {
-      message = 'No due cards'
+      status = 'empty'
       lineComplete = true
       return
     }
     if (!cards[next.sans]) cards[next.sans] = createCard(next.sans, now())
-    message = sideToMove(chess.fen()) === repertoire.color ? 'Your move' : ''
+    status = sideToMove(chess.fen()) === repertoire.color ? 'yourMove' : 'waiting'
   }
 
   function preferredChain(): Chain | null {
@@ -166,7 +176,7 @@ export function createTrainerStore(options: TrainerStoreOptions) {
         return
       }
     }
-    if (!lineComplete) message = 'Your move'
+    if (!lineComplete) status = 'yourMove'
   }
 
   function startSession(): void {
@@ -198,7 +208,7 @@ export function createTrainerStore(options: TrainerStoreOptions) {
         }
         if (san !== expected) {
           failSquare = chess.move(san).to
-          message = "That's not the move!"
+          status = 'wrong'
           lastResult = 'wrong'
           awaitingReplay = true
           failedRetry = true
@@ -208,7 +218,7 @@ export function createTrainerStore(options: TrainerStoreOptions) {
         }
         chess.move(san)
         lastResult = 'correct'
-        message = 'Best move! Keep going…'
+        status = 'correct'
         hintSquares = []
         solveMoves = []
         failSquare = null
@@ -235,7 +245,7 @@ export function createTrainerStore(options: TrainerStoreOptions) {
         usedHelp = true
         failedRetry = true
         hintSquares = [moveFromSan(chess.fen(), expected).from]
-        message = 'Hint'
+        status = 'hint'
         publish()
       },
       solve: () => {
@@ -248,7 +258,7 @@ export function createTrainerStore(options: TrainerStoreOptions) {
         usedHelp = true
         failedRetry = true
         solveMoves = [moveFromSan(chess.fen(), expected)]
-        message = 'Solve'
+        status = 'solve'
         publish()
       },
       nextChain: () => {
