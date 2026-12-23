@@ -1,21 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
-import { Board } from 'src/ui/Board'
 import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
 import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
-import { arrowsForSans } from 'src/utils/chess/position'
 import {
   chainMoves,
   chainMovesOnLine,
-  currentChainMove,
   pickChainForLine,
 } from 'src/utils/repertoire/chains'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import type { SrsCard } from 'src/utils/srs/schedule'
-import { useMediaQuery } from 'src/utils/hooks/useMediaQuery'
-import { EditPanel } from './EditPanel'
-import { EditTitle } from './EditTitle'
+import { useIsMobile } from 'src/utils/hooks/useIsMobile'
+import { EditSessionDesktop } from './EditSessionDesktop'
+import { EditSessionMobile } from './EditSessionMobile'
 
 interface IProps {
   repertoire: RepertoireMeta
@@ -40,19 +37,14 @@ export function EditSession({
   })
   const [chain, setChain] = useState(initialChain)
   const [hoverSan, setHoverSan] = useState<string | null>(null)
-  const { sans, fen, lastMove, playSan, line } = useStore(
+  const { sans, line } = useStore(
     store,
     useShallow((state) => ({
       sans: state.sans,
-      fen: state.fen,
-      lastMove: state.lastMove,
-      playSan: state.playSan,
       line: state.line,
     })),
   )
-  const currentMove = currentChainMove(chain, sans)
-  const repertoireArrows = currentMove ? arrowsForSans(fen, [currentMove]) : []
-  const stacked = useMediaQuery('(max-width: 860px)')
+  const isMobile = useIsMobile()
 
   useEffect(
     () =>
@@ -74,37 +66,31 @@ export function EditSession({
 
   return (
     <BoardStoreProvider store={store}>
-      <div className="layout edit-layout">
-        {stacked ? <EditTitle repertoire={repertoire} cards={cards} onSave={onSave} /> : null}
-        <Board
-          fen={fen}
-          orientation={repertoire.color}
-          movableColor="both"
-          lastMove={lastMove}
-          arrows={[
-            ...repertoireArrows,
-            ...(hoverSan ? arrowsForSans(fen, [hoverSan]) : []).filter(
-              (arrow) =>
-                !repertoireArrows.some(
-                  (saved) => saved.from === arrow.from && saved.to === arrow.to,
-                ),
-            ),
-          ]}
-          arrowBrush="gray"
-          onMove={playSan}
-        />
-        <EditPanel
+      {isMobile ? (
+        <EditSessionMobile
           repertoire={repertoire}
           cards={cards}
           chains={chains}
           setChains={setChains}
           chain={chain}
-          framed={!stacked}
+          hoverSan={hoverSan}
           onChainChange={setChain}
           onHoverSan={setHoverSan}
           onSave={onSave}
         />
-      </div>
+      ) : (
+        <EditSessionDesktop
+          repertoire={repertoire}
+          cards={cards}
+          chains={chains}
+          setChains={setChains}
+          chain={chain}
+          hoverSan={hoverSan}
+          onChainChange={setChain}
+          onHoverSan={setHoverSan}
+          onSave={onSave}
+        />
+      )}
     </BoardStoreProvider>
   )
 }

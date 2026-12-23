@@ -6,7 +6,7 @@ import { BoardStoreProvider } from 'src/ui/BoardStoreProvider'
 import { MoveLine } from 'src/ui/MoveLine'
 import { useCreateBoardStore } from 'src/utils/board/useCreateBoardStore'
 import { sideToMove } from 'src/utils/chess/position'
-import { useMediaQuery } from 'src/utils/hooks/useMediaQuery'
+import { useIsMobile } from 'src/utils/hooks/useIsMobile'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import { ensureCards, type SrsCard } from 'src/utils/srs/schedule'
 import type { TrainerStats } from 'src/utils/storage/local'
@@ -82,7 +82,7 @@ export function TrainSession({
   // Locked until the mount effect decides whose turn it is.
   const [busy, setBusy] = useState(true)
   const playId = useRef(0)
-  const stacked = useMediaQuery('(max-width: 860px)')
+  const isMobile = useIsMobile()
 
   const showAccepted = useCallback(() => {
     const accepted = trainerStore.getState().sans
@@ -184,8 +184,8 @@ export function TrainSession({
   return (
     <BoardStoreProvider store={boardStore}>
       <div className="layout train-layout">
-        {stacked ? <TrainTitle name={repertoire.name} /> : null}
-        {stacked ? <MoveLine sans={[...repertoire.startSans, ...sans]} /> : null}
+        {isMobile ? <TrainTitle name={repertoire.name} /> : null}
+        {isMobile ? <MoveLine sans={[...repertoire.startSans, ...sans]} /> : null}
         <div className="train-board-slot">
           <Board
             fen={fen}
@@ -206,7 +206,7 @@ export function TrainSession({
         </div>
         <TrainPanel
           repertoire={repertoire}
-          framed={!stacked}
+          framed={!isMobile}
           message={message}
           lineComplete={lineComplete}
           dueLeft={dueLeft}
