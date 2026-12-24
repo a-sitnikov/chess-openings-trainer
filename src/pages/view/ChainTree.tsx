@@ -5,7 +5,6 @@ import {
   Tree,
   useTree,
   type RenderTreeNodePayload,
-  type TreeExpandedState,
   type TreeNodeData,
 } from '@mantine/core'
 import {
@@ -42,7 +41,7 @@ export function ChainTree({ repertoire, chains, onEdit }: IProps) {
   const [shownMove, setShownMove] = useState(() => levels.at(-1)?.moveNumber)
   const [expandedState, setExpandedState] = useState(() => getTreeExpandedState(data, '*'))
   const [restore, setRestore] = useState<{
-    expandedState: TreeExpandedState
+    expandedState: Record<string, boolean>
     shownMove: number | undefined
   } | null>(null)
   const tree = useTree({
