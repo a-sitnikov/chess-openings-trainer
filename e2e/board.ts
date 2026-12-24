@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 type Orientation = 'white' | 'black'
 
@@ -13,10 +13,7 @@ export async function playBoardMove(
 }
 
 async function clickSquare(page: Page, square: string, orientation: Orientation) {
-  const board = page.locator('.board-wrap:not(.mini) .cg-wrap').first()
-  await board.waitFor({ state: 'visible' })
-  const box = await board.boundingBox()
-  if (!box) throw new Error('Chess board is not visible')
+  const box = await stableBoardBox(page)
 
   const file = square.charCodeAt(0) - 'a'.charCodeAt(0)
   const rank = Number(square[1]) - 1
@@ -25,4 +22,26 @@ async function clickSquare(page: Page, square: string, orientation: Orientation)
   const x = box.x + (xIndex + 0.5) * (box.width / 8)
   const y = box.y + (yIndex + 0.5) * (box.height / 8)
   await page.mouse.click(x, y)
+}
+
+async function stableBoardBox(page: Page) {
+  const board = page.locator('.board-wrap:not(.mini) .cg-wrap').first()
+  await board.waitFor({ state: 'visible' })
+  let last = await board.boundingBox()
+  await expect
+    .poll(async () => {
+      const box = await board.boundingBox()
+      const same =
+        last != null &&
+        box != null &&
+        last.x === box.x &&
+        last.y === box.y &&
+        last.width === box.width &&
+        last.height === box.height
+      last = box
+      return same
+    })
+    .toBe(true)
+  if (!last) throw new Error('Chess board is not visible')
+  return last
 }

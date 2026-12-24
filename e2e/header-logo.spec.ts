@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('centers the logo in the header', async ({ page }) => {
   for (const viewport of [

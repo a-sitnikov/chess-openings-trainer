@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import { playBoardMove } from './board'
 
 async function createSavedLine(page: Page) {

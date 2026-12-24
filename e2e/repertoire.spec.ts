@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import { playBoardMove } from './board'
 
 async function createDefaultRepertoire(page: Page) {
@@ -25,6 +25,7 @@ test('keeps list action buttons on one full-width row on mobile', async ({ page 
     { width: 320, height: 568 },
   ]) {
     await page.setViewportSize(viewport)
+    await expect(page.locator('.list-card')).toHaveCSS('flex-direction', 'column')
 
     const card = page.locator('.mantine-Card-root').first()
     const edit = card.getByRole('button', { name: 'Edit' })
@@ -32,20 +33,23 @@ test('keeps list action buttons on one full-width row on mobile', async ({ page 
     const train = card.getByRole('button', { name: 'Train' })
     const del = card.getByRole('button', { name: "Delete Queen's Gambit" })
 
+    await expect
+      .poll(async () => {
+        const boxes = await Promise.all(
+          [edit, view, train, del].map((button) => button.boundingBox()),
+        )
+        if (boxes.some((box) => box == null)) return Number.POSITIVE_INFINITY
+        const centers = boxes.map((box) => box!.y + box!.height / 2)
+        return Math.max(...centers) - Math.min(...centers)
+      })
+      .toBeLessThan(2)
+
     const cardBox = await card.boundingBox()
     const editBox = await edit.boundingBox()
-    const viewBox = await view.boundingBox()
-    const trainBox = await train.boundingBox()
     const deleteBox = await del.boundingBox()
     expect(cardBox).not.toBeNull()
     expect(editBox).not.toBeNull()
-    expect(viewBox).not.toBeNull()
-    expect(trainBox).not.toBeNull()
     expect(deleteBox).not.toBeNull()
-
-    expect(Math.abs(editBox!.y - viewBox!.y)).toBeLessThan(1)
-    expect(Math.abs(editBox!.y - trainBox!.y)).toBeLessThan(1)
-    expect(Math.abs(editBox!.y - deleteBox!.y)).toBeLessThan(1)
 
     const paddingLeft = await card.evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingLeft))
     const paddingRight = await card.evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingRight))
@@ -91,7 +95,7 @@ test('keeps the editor panel in place when the repertoire name becomes an input'
   const bestMoves = page.getByText('Best moves')
   const before = await bestMoves.boundingBox()
   await page.getByRole('button', { name: "Queen's Gambit" }).click()
-  await expect(page.getByLabel('Name')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Name' })).toBeVisible()
   const after = await bestMoves.boundingBox()
 
   expect(before).not.toBeNull()

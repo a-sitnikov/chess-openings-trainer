@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import { playBoardMove } from './board'
 
 async function openTrain(page: Page) {
@@ -90,6 +90,12 @@ test('centers the train board on a mobile screen', async ({ page }) => {
   }
 
   await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(async () => {
+      const placement = await trainBoardPlacement(page)
+      return Math.abs(placement.boardCenterY - placement.viewportHeight / 2)
+    })
+    .toBeLessThan(1)
   await playBoardMove(page, 'b1', 'c3')
   await expect(page.getByText('Line complete')).toBeVisible()
 })
