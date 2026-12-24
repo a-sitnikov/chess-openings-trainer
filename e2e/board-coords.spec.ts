@@ -128,6 +128,26 @@ async function expectRanksInsideSquares(page: Page) {
     .poll(async () => (await board.boundingBox())?.width ?? 0)
     .toBeGreaterThan(0)
 
+  await expect
+    .poll(async () =>
+      page.evaluate(() => {
+        const boardEl = document.querySelector('.board-wrap:not(.mini) cg-board')
+        if (!boardEl) return false
+        const boardBox = boardEl.getBoundingClientRect()
+        const ranks = [...document.querySelectorAll('coords.ranks coord')]
+        if (ranks.length !== 8) return false
+        return ranks.every((rank) => {
+          const range = document.createRange()
+          range.selectNodeContents(rank)
+          const box = range.getBoundingClientRect()
+          const squareTop = boardBox.y + (8 - Number(rank.textContent)) * (boardBox.height / 8)
+          const squareBottom = squareTop + boardBox.height / 8
+          return box.top >= squareTop && box.bottom <= squareBottom
+        })
+      }),
+    )
+    .toBe(true)
+
   const boardBox = await board.boundingBox()
   expect(boardBox).not.toBeNull()
 

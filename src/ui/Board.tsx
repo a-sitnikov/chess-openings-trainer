@@ -142,26 +142,28 @@ export function Board({
 
   return (
     <div className={clsx('board-wrap', mini && 'mini')}>
-      <div ref={ref} className="cg-wrap" />
-      <svg className="board-arrows" viewBox="0 0 8 8" aria-hidden="true">
-        {[
-          ...solveMoves.map((move) => ({ ...move, brush: 'paleGreen' as const })),
-          ...arrows.map((move) => ({
-            ...move,
-            brush: (arrowBrush === 'gray' ? 'gray' : 'green') as 'gray' | 'green',
-          })),
-        ].map((move) => {
-          const brush = ARROW_BRUSHES[move.brush]
-          return (
-            <path
-              key={`${move.from}-${move.to}-${move.brush}`}
-              d={arrowPath(move.from, move.to, orientation, brush.width)}
-              fill={brush.color}
-              opacity={brush.opacity}
-            />
-          )
-        })}
-      </svg>
+      <div className="board-frame">
+        <div ref={ref} className="cg-wrap" />
+        <svg className="board-arrows" viewBox="0 0 8 8" aria-hidden="true">
+          {[
+            ...solveMoves.map((move) => ({ ...move, brush: 'paleGreen' as const })),
+            ...arrows.map((move) => ({
+              ...move,
+              brush: (arrowBrush === 'gray' ? 'gray' : 'green') as 'gray' | 'green',
+            })),
+          ].map((move) => {
+            const brush = ARROW_BRUSHES[move.brush]
+            return (
+              <path
+                key={`${move.from}-${move.to}-${move.brush}`}
+                d={arrowPath(move.from, move.to, orientation, brush.width)}
+                fill={brush.color}
+                opacity={brush.opacity}
+              />
+            )
+          })}
+        </svg>
+      </div>
     </div>
   )
 }
