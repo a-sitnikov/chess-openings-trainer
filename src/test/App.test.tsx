@@ -40,14 +40,14 @@ describe('App page titles', () => {
     document.title = 'Chess Openings Trainer'
   })
 
-  it('sets the list page title to Repertoires - Chess Openings Trainer', async () => {
+  it('sets the list page title to Chess Openings Trainer', async () => {
     renderUi(<App />)
 
     await waitFor(() => {
       expect(screen.getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/create')
     })
 
-    expect(document.title).toBe('Repertoires - Chess Openings Trainer')
+    expect(document.title).toBe('Chess Openings Trainer')
     expect(screen.queryByRole('button', { name: 'Toggle navigation' })).not.toBeInTheDocument()
   })
 
@@ -151,7 +151,7 @@ describe('App page titles', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/')
     })
-    expect(document.title).toBe('Repertoires - Chess Openings Trainer')
+    expect(document.title).toBe('Chess Openings Trainer')
     expect(screen.getByRole('link', { name: 'Create' })).toBeInTheDocument()
     expect(screen.queryByText("Queen's Gambit, white")).not.toBeInTheDocument()
     expect(await listRepertoires()).toEqual([])

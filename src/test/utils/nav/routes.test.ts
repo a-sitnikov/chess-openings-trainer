@@ -75,7 +75,7 @@ describe('page routes', () => {
   })
 
   it('formats each page title as title - app name', () => {
-    expect(pageTitle('list')).toBe('Repertoires - Chess Openings Trainer')
+    expect(pageTitle('list')).toBe('Chess Openings Trainer')
     expect(pageTitle('create')).toBe('Create - Chess Openings Trainer')
     expect(pageTitle('edit')).toBe('Edit - Chess Openings Trainer')
     expect(pageTitle('view')).toBe('View - Chess Openings Trainer')

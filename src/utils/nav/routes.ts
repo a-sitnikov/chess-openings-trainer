@@ -6,8 +6,7 @@ export const APP_NAME = 'Chess Openings Trainer'
 
 const PAGE_SCREENS = new Set<PageScreen>(['edit', 'view', 'train'])
 
-const PAGE_TITLES: Record<PageScreen, string> = {
-  list: 'Repertoires',
+const PAGE_TITLES: Record<Exclude<PageScreen, 'list'>, string> = {
   create: 'Create',
   edit: 'Edit',
   view: 'View',
@@ -17,6 +16,7 @@ const PAGE_TITLES: Record<PageScreen, string> = {
 }
 
 export function pageTitle(screen: PageScreen): string {
+  if (screen === 'list') return APP_NAME
   return `${PAGE_TITLES[screen]} - ${APP_NAME}`
 }
 
