@@ -177,12 +177,18 @@ main.mantine-AppShell-main:has(.layout.edit-layout) {
 
 .view-chain-tree-label {
   display: inline-grid;
-  grid-template-columns: 1.1em var(--chain-tree-first-move, 4ch) auto;
+  grid-template-columns: 1.1em var(--chain-tree-first-move, 4ch) auto auto;
   column-gap: 0.35em;
   align-items: baseline;
 }
 
-.view-chain-tree-editable {
+.view-chain-tree-edit {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mantine-color-dimmed);
+  font: inherit;
+  font-size: var(--mantine-font-size-xs);
   cursor: pointer;
 }
 

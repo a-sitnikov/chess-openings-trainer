@@ -28,6 +28,11 @@ export function ChainTreeLabel({
     onToggleExpand?.()
   }
 
+  function editHandle(event: MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation()
+    onEdit?.()
+  }
+
   if (root) {
     return (
       <span className="view-chain-tree-root">
@@ -44,11 +49,8 @@ export function ChainTreeLabel({
       className={
         incomplete
           ? 'view-chain-tree-label view-chain-tree-incomplete move-san-unplayed'
-          : onEdit
-            ? 'view-chain-tree-label view-chain-tree-editable'
-            : 'view-chain-tree-label'
+          : 'view-chain-tree-label'
       }
-      onClick={onEdit}
     >
       <span className="view-chain-tree-expand" onClick={expandHandle}>
         {mark}
@@ -66,6 +68,11 @@ export function ChainTreeLabel({
         ) : null}
       </span>
       <span className="view-chain-tree-move">{moves[1] ?? ''}</span>
+      {onEdit ? (
+        <button type="button" className="view-chain-tree-edit" onClick={editHandle}>
+          {' edit'}
+        </button>
+      ) : null}
     </span>
   )
 }

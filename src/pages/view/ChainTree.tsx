@@ -79,7 +79,6 @@ export function ChainTree({ repertoire, chains, onEdit }: IProps) {
       data={data}
       tree={tree}
       withLines
-      expandOnClick={false}
       renderNode={renderNodeHandle}
       style={
         {

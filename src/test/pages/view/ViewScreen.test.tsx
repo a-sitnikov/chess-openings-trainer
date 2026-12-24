@@ -344,14 +344,25 @@ describe('ViewScreen', () => {
     expect(await screen.findByText("Queen's Gambit · 2 chains")).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: 'Tree' }))
 
+    const paired = screen.getByText('2. e6').closest('.view-chain-tree-label')
+    expect(paired).toHaveTextContent('3. Nc3 edit')
+    expect(paired?.querySelector('.view-chain-tree-edit')).toHaveTextContent('edit')
+    expect(
+      screen.getByText('2. Nf6').closest('.view-chain-tree-label')?.querySelector(
+        '.view-chain-tree-edit',
+      ),
+    ).toBeNull()
+    expect(
+      screen.getByText('3. Nf6').closest('.view-chain-tree-label')?.querySelector(
+        '.view-chain-tree-edit',
+      ),
+    ).toBeNull()
+
     await user.click(screen.getByText('2. e6'))
+    expect(onEdit).not.toHaveBeenCalled()
+
+    await user.click(paired!.querySelector('.view-chain-tree-edit')!)
     expect(onEdit).toHaveBeenCalledWith(['e6', 'Nc3'])
-
-    await user.click(screen.getByText('2. Nf6'))
-    expect(onEdit).toHaveBeenCalledTimes(1)
-
-    await user.click(screen.getByText('3. Nf6'))
-    expect(onEdit).toHaveBeenCalledTimes(1)
   })
 
   it('adds most-played opponent moves that have no saved reply', async () => {
