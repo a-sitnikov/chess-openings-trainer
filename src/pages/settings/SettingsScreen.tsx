@@ -3,6 +3,7 @@ import { Button, Group, Stack, Text, Title } from '@mantine/core'
 import { useStore } from 'zustand'
 import { EngineSettingsSection } from './EngineSettingsSection'
 import { ExportModal } from './ExportModal'
+import { LegalSection } from './LegalSection'
 import { SyncSection } from './SyncSection'
 import { ColorSchemeSwitcher } from 'src/ui/ColorSchemeSwitcher'
 import { readImportFile, type ImportPayload } from 'src/utils/import/parse'
@@ -64,6 +65,7 @@ export function SettingsScreen({ onImportReady, onSynced }: IProps) {
         <ExportModal opened={exportOpened} onClose={() => setExportOpened(false)} />
       </Stack>
       <SyncSection onSynced={onSynced} />
+      <LegalSection />
       <Stack gap="sm">
         <Title order={2} size="h4">Version</Title>
         <Text>{version}</Text>

@@ -82,6 +82,22 @@ describe('SettingsScreen engine', () => {
   })
 })
 
+describe('SettingsScreen legal', () => {
+  it('links to the privacy policy and terms of service', () => {
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    expect(screen.getByRole('heading', { name: 'Legal' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}privacy.html`,
+    )
+    expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}terms.html`,
+    )
+  })
+})
+
 describe('SettingsScreen theme', () => {
   it('switches the color scheme from the Theme section', async () => {
     const user = userEvent.setup()
