@@ -2,9 +2,15 @@ import { Button, Group } from '@mantine/core'
 import { useShallow } from 'zustand/react/shallow'
 import { SaveButton } from 'src/ui/SaveButton'
 import { useContextBoardStore } from 'src/utils/board/useContextBoardStore'
-import { createChain, saveAction } from 'src/utils/repertoire/chains'
+import {
+  chainSans,
+  chainsForUpdate,
+  createChain,
+  replacementChains,
+  saveAction,
+} from 'src/utils/repertoire/chains'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
-import { createCard, ensureCards, type SrsCard } from 'src/utils/srs/schedule'
+import { ensureCards, type SrsCard } from 'src/utils/srs/schedule'
 import { deleteChain, putChain } from 'src/utils/storage/local'
 
 interface IProps {
@@ -35,22 +41,31 @@ export function EditActions({
       forward: state.forward,
     })),
   )
-  const action = saveAction(chain, sans, chains)
+  const action = saveAction(chain, sans, chains, repertoire)
 
   function saveHandle() {
     if (action === 'saved' || action === 'disabled') return
-    if (action === 'update' && chain) {
-      const nextChain = createChain(repertoire.id, repertoire.startSans, sans)
+    if (action === 'update') {
+      const remove = chainsForUpdate(repertoire, chain, sans, chains)
+      const next = replacementChains(repertoire, chain, sans, chains)
       const nextCards = { ...cards }
-      delete nextCards[chain.sans]
-      nextCards[nextChain.sans] = createCard(nextChain.sans, Date.now())
-      onChainChange(nextChain)
-      setChains([...chains.filter((item) => item.sans !== chain.sans), nextChain])
-      void deleteChain(repertoire.id, chain.sans)
-        .then(() => putChain(nextChain))
-        .then(() => {
-          onSave(repertoire, nextCards)
-        })
+      for (const item of remove) delete nextCards[item.sans]
+      const nextChain = next.find((item) => item.sans === chainSans(sans)) ?? next[0]
+      if (nextChain) onChainChange(nextChain)
+      setChains([
+        ...chains.filter((item) => !remove.some((old) => old.sans === item.sans)),
+        ...next,
+      ])
+      void persistUpdatedChains(repertoire.id, remove, next).then(() => {
+        onSave(
+          repertoire,
+          ensureCards(
+            nextCards,
+            next.map((item) => item.sans),
+            Date.now(),
+          ),
+        )
+      })
       return
     }
 
@@ -71,11 +86,20 @@ export function EditActions({
         Forward
       </Button>
       <SaveButton
-        label={!chain || action === 'create' ? 'Create new' : 'Update'}
+        label={action === 'update' ? 'Update' : !chain || action === 'create' ? 'Create new' : 'Update'}
         saved={action === 'saved'}
         disabled={!(action === 'create' || action === 'update')}
         onSave={saveHandle}
       />
     </Group>
   )
+}
+
+async function persistUpdatedChains(
+  repertoireId: string,
+  remove: Chain[],
+  next: Chain[],
+): Promise<void> {
+  for (const item of remove) await deleteChain(repertoireId, item.sans)
+  for (const item of next) await putChain(item)
 }

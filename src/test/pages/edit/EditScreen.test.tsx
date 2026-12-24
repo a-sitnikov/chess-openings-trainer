@@ -567,16 +567,38 @@ describe('EditScreen', () => {
     expect(savedCards['e6 Nc3 Nf6 ']?.reps).toBe(0)
   })
 
-  it('creates a new chain when a middle move changes', async () => {
+  it('updates the chain when a middle move on my turn changes', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()
-    const [original] = await persistDeck(repertoire, [['e6', 'Nc3', 'Nf6']])
+    await persistDeck(repertoire, [['e6', 'Nc3', 'Nf6']])
 
     await renderEdit(repertoire)
 
     await user.click(screen.getByRole('button', { name: 'Back' }))
     await user.click(screen.getByRole('button', { name: 'Back' }))
     await user.click(screen.getByRole('button', { name: 'play Nf3' }))
+    expect(screen.getByRole('button', { name: 'Update' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Update' }))
+
+    await waitFor(async () => {
+      const stored = await listChains(repertoire.id)
+      expect(stored).toHaveLength(1)
+      expect(stored[0]?.sans).toBe('e6 Nf3 ')
+    })
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
+    expect(editLine().getByText('Nf3')).toHaveClass('move-san')
+  })
+
+  it('creates a new chain when a middle opponent move changes', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    const [original] = await persistDeck(repertoire, [['e6', 'Nc3', 'Nf6']])
+
+    await renderEdit(repertoire)
+
+    await backToStart(user)
+    await user.click(screen.getByRole('button', { name: 'play c6' }))
+    await user.click(screen.getByRole('button', { name: 'play Nc3' }))
     expect(screen.getByRole('button', { name: 'Create new' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'Create new' }))
 
@@ -584,10 +606,30 @@ describe('EditScreen', () => {
       const stored = await listChains(repertoire.id)
       expect(stored).toHaveLength(2)
       expect(stored.find((chain) => chain.sans === original?.sans)?.sans).toBe('e6 Nc3 Nf6 ')
-      expect(stored.find((chain) => chain.sans !== original?.sans)?.sans).toBe('e6 Nf3 ')
+      expect(stored.find((chain) => chain.sans !== original?.sans)?.sans).toBe('c6 Nc3 ')
     })
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
-    expect(editLine().getByText('Nf3')).toHaveClass('move-san')
+  })
+
+  it('keeps only one of my moves when another chain shares the old move', async () => {
+    const user = userEvent.setup()
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire, [
+      ['e6', 'Nc3', 'Nf6'],
+      ['e6', 'Nc3', 'Nc6'],
+    ])
+
+    await renderEdit(repertoire, { initialSans: ['e6', 'Nc3', 'Nf6'] })
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'play Nf3' }))
+    await user.click(screen.getByRole('button', { name: 'Update' }))
+
+    await waitFor(async () => {
+      const stored = await listChains(repertoire.id)
+      expect(stored.map((chain) => chain.sans).sort()).toEqual(['e6 Nf3 '])
+    })
   })
 
   it('drops the old chain continuation after leaving the chain', async () => {

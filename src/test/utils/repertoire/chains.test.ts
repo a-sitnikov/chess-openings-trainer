@@ -23,6 +23,7 @@ function fenAfter(sans: string[]): string {
 
 const startSans = ['d4', 'd5', 'c4']
 const lineSans = ['e6', 'Nc3', 'Nf6']
+const whiteSide = { color: 'white' as const, startSans }
 
 describe('chains', () => {
   it('stores the last position after the chain moves', () => {
@@ -37,39 +38,59 @@ describe('chains', () => {
   })
 
   it('creates a new chain when the deck has none', () => {
-    expect(saveAction(null, ['e6', 'Nc3'])).toBe('create')
+    expect(saveAction(null, ['e6', 'Nc3'], [], whiteSide)).toBe('create')
   })
 
   it('marks the line saved when it matches the open chain', () => {
     const chain = createChain('rep-1', startSans, lineSans)
 
-    expect(saveAction(chain, lineSans)).toBe('saved')
+    expect(saveAction(chain, lineSans, [], whiteSide)).toBe('saved')
   })
 
   it('disables save when the line is a prefix of the open chain', () => {
     const chain = createChain('rep-1', startSans, lineSans)
 
-    expect(saveAction(chain, ['e6', 'Nc3'])).toBe('disabled')
-    expect(saveAction(chain, [])).toBe('disabled')
+    expect(saveAction(chain, ['e6', 'Nc3'], [], whiteSide)).toBe('disabled')
+    expect(saveAction(chain, [], [], whiteSide)).toBe('disabled')
   })
 
   it('updates when the last move changes', () => {
     const chain = createChain('rep-1', startSans, lineSans)
 
-    expect(saveAction(chain, ['e6', 'Nc3', 'Nc6'])).toBe('update')
+    expect(saveAction(chain, ['e6', 'Nc3', 'Nc6'], [], whiteSide)).toBe('update')
   })
 
   it('updates when the line extends past the last move', () => {
     const chain = createChain('rep-1', startSans, lineSans)
 
-    expect(saveAction(chain, ['e6', 'Nc3', 'Nf6', 'Nf3'])).toBe('update')
+    expect(saveAction(chain, ['e6', 'Nc3', 'Nf6', 'Nf3'], [], whiteSide)).toBe('update')
   })
 
-  it('creates a new chain when a middle move changes', () => {
+  it('updates when a middle move on my turn changes', () => {
     const chain = createChain('rep-1', startSans, lineSans)
 
-    expect(saveAction(chain, ['e6', 'Nf3'])).toBe('create')
-    expect(saveAction(chain, ['c6', 'Nc3'])).toBe('create')
+    expect(saveAction(chain, ['e6', 'Nf3'], [chain], whiteSide)).toBe('update')
+  })
+
+  it('creates a new chain when a middle opponent move changes', () => {
+    const chain = createChain('rep-1', startSans, lineSans)
+
+    expect(saveAction(chain, ['c6', 'Nc3'], [chain], whiteSide)).toBe('create')
+  })
+
+  it('updates when the new line would add a second move on my turn', () => {
+    const chain = createChain('rep-1', startSans, ['e6', 'Nc3'])
+
+    expect(saveAction(null, ['e6', 'Nf3'], [chain], whiteSide)).toBe('update')
+  })
+
+  it('updates a Black repertoire when my first move changes', () => {
+    const blackStart = ['d4']
+    const chain = createChain('rep-1', blackStart, ['d5', 'c4'])
+
+    expect(
+      saveAction(chain, ['Nf6', 'c4'], [chain], { color: 'black', startSans: blackStart }),
+    ).toBe('update')
   })
 
   it('returns null when Edit opens with no requested line', () => {
@@ -158,9 +179,9 @@ describe('chains', () => {
     const current = createChain('rep-1', startSans, ['e6', 'Nc3'])
     const other = createChain('rep-1', startSans, ['c6', 'Nf3'])
 
-    expect(saveAction(current, ['c6', 'Nf3'], [current, other])).toBe('saved')
-    expect(saveAction(current, ['c6'], [current, other])).toBe('disabled')
-    expect(saveAction(current, ['Bf5'], [current, other])).toBe('create')
+    expect(saveAction(current, ['c6', 'Nf3'], [current, other], whiteSide)).toBe('saved')
+    expect(saveAction(current, ['c6'], [current, other], whiteSide)).toBe('disabled')
+    expect(saveAction(current, ['Bf5'], [current, other], whiteSide)).toBe('create')
   })
 
   it('returns the next chain move while the line still follows the chain', () => {

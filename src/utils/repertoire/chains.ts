@@ -1,6 +1,8 @@
-import { applySans } from '../chess/position'
+import { applySans, sideToMove } from '../chess/position'
 import { createCard, dueQueue, type SrsCard } from '../srs/schedule'
 import type { Chain, CreateRepertoireInput, RepertoireMeta } from './types'
+
+type RepertoireSide = Pick<RepertoireMeta, 'color' | 'startSans'>
 
 export type SaveAction = 'create' | 'update' | 'saved' | 'disabled'
 
@@ -68,17 +70,53 @@ export function chainMovesOnLine(chain: Chain | null, sans: string[]): string[] 
   return chainMoves(chain.sans)
 }
 
-export function saveAction(chain: Chain | null, sans: string[], chains: Chain[] = []): SaveAction {
+export function saveAction(
+  chain: Chain | null,
+  sans: string[],
+  chains: Chain[] = [],
+  side: RepertoireSide,
+): SaveAction {
   if (sans.length === 0) return 'disabled'
   const prefixMatches = chainsMatchingPrefix(chains, sans)
   if (prefixMatches.some((item) => item.sans === chainSans(sans))) return 'saved'
   if (prefixMatches.some((item) => chainMoves(item.sans).length > sans.length)) return 'disabled'
+  if (firstMyMoveConflictPly(side, sans, chains) !== null) return 'update'
   if (!chain) return 'create'
   const chainMovesList = chainMoves(chain.sans)
   if (sameSans(chainMovesList, sans)) return 'saved'
   if (isPrefix(sans, chainMovesList)) return 'disabled'
   if (followsThroughLastMove(chainMovesList, sans)) return 'update'
   return 'create'
+}
+
+export function chainsForUpdate(
+  repertoire: RepertoireMeta,
+  chain: Chain | null,
+  sans: string[],
+  chains: Chain[],
+): Chain[] {
+  const ply = firstMyMoveConflictPly(repertoire, sans, chains)
+  if (ply === null) return chain ? [chain] : []
+  return chainsMatchingPrefix(chains, sans.slice(0, ply)).filter(
+    (item) => chainMoves(item.sans).length > ply,
+  )
+}
+
+export function replacementChains(
+  repertoire: RepertoireMeta,
+  chain: Chain | null,
+  sans: string[],
+  chains: Chain[],
+): Chain[] {
+  const next = createChain(repertoire.id, repertoire.startSans, sans)
+  const ply = firstMyMoveConflictPly(repertoire, sans, chains)
+  if (ply === null) return [next]
+  return dropPrefixChains([
+    next,
+    ...chainsForUpdate(repertoire, chain, sans, chains)
+      .filter((item) => item.sans !== chain?.sans)
+      .map(() => createChain(repertoire.id, repertoire.startSans, sans.slice(0, ply + 1))),
+  ])
 }
 
 export function pickChainForLine(
@@ -152,6 +190,30 @@ function isPrefix(prefix: string[], line: string[]): boolean {
 function followsThroughLastMove(chainSans: string[], sans: string[]): boolean {
   if (chainSans.length === 0 || sans.length < chainSans.length) return false
   return chainSans.slice(0, -1).every((san, index) => san === sans[index])
+}
+
+function firstMyMoveConflictPly(
+  side: RepertoireSide,
+  sans: string[],
+  chains: Chain[],
+): number | null {
+  for (let ply = 0; ply < sans.length; ply += 1) {
+    if (sideToMove(applySans([...side.startSans, ...sans.slice(0, ply)]).fen()) !== side.color) {
+      continue
+    }
+    if (nextChainMoves(chains, sans.slice(0, ply)).some((move) => move !== sans[ply])) {
+      return ply
+    }
+  }
+  return null
+}
+
+function dropPrefixChains(chains: Chain[]): Chain[] {
+  const unique = [...new Map(chains.map((chain) => [chain.sans, chain])).values()]
+  return unique.filter(
+    (chain) =>
+      !unique.some((other) => other.sans !== chain.sans && other.sans.startsWith(chain.sans)),
+  )
 }
 
 function isPrefixOrSame(chain: Chain, sans: string[]): boolean {
