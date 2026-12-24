@@ -24,6 +24,8 @@ Data stays in the browser (IndexedDB). Optional zip import/export and cloud sync
 
 In Chrome or Edge, use the install icon in the address bar, or **Install app** / **Apps → Install this site as an app**, to pin Chess Openings Trainer as a standalone window.
 
+After the first online visit, the installed app works offline: repertoires, training, editing, and Stockfish. Lichess move stats and opening names use positions already stored in the browser; uncached positions stay empty until you are online again. Cloud sync needs a network connection. When a new version is deployed, the app asks you to reload.
+
 ## Development
 
 Requires [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/) 12. The `packageManager` field pins pnpm 12.6.0.

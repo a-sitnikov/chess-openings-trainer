@@ -6,6 +6,7 @@ import {
   Loader,
 } from '@mantine/core'
 import { Redirect, useLocation, useSearch } from 'wouter'
+import { ReloadPrompt } from './ui/ReloadPrompt'
 import { TopNav } from './ui/TopNav'
 import { pagePath, pageTitle, parseLine, parsePagePath, type PageScreen } from './utils/nav/routes'
 import { CreateScreen } from './pages/create/CreateScreen'
@@ -187,6 +188,7 @@ export default function App() {
       header={{ height: 60 }}
       padding="md"
     >
+      <ReloadPrompt />
       <AppShell.Header>
         <Container size={1280} h="100%" px="md">
           <TopNav />

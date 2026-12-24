@@ -1,10 +1,12 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Button, Group, Stack, Text, Title } from '@mantine/core'
+import { useStore } from 'zustand'
 import { EngineSettingsSection } from './EngineSettingsSection'
 import { ExportModal } from './ExportModal'
 import { SyncSection } from './SyncSection'
 import { ColorSchemeSwitcher } from 'src/ui/ColorSchemeSwitcher'
 import { readImportFile, type ImportPayload } from 'src/utils/import/parse'
+import { appUpdateStore } from 'src/utils/pwa/appUpdateStore'
 import { version } from 'src/version'
 
 interface IProps {
@@ -16,6 +18,8 @@ export function SettingsScreen({ onImportReady, onSynced }: IProps) {
   const [exportOpened, setExportOpened] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const needRefresh = useStore(appUpdateStore, (state) => state.needRefresh)
+  const updateServiceWorker = useStore(appUpdateStore, (state) => state.updateServiceWorker)
 
   function importHandle() {
     fileInput.current?.click()
@@ -63,6 +67,11 @@ export function SettingsScreen({ onImportReady, onSynced }: IProps) {
       <Stack gap="sm">
         <Title order={2} size="h4">Version</Title>
         <Text>{version}</Text>
+        {needRefresh && (
+          <Group>
+            <Button onClick={() => void updateServiceWorker()}>Reload</Button>
+          </Group>
+        )}
       </Stack>
     </Stack>
   )

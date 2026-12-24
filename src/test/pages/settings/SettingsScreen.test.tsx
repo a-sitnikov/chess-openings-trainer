@@ -10,6 +10,7 @@ import { clearAppStore } from 'src/utils/storage/db'
 import { listRepertoires } from 'src/utils/storage/local'
 import { loadEngineSettings, saveEngineSettings } from 'src/utils/engine/settings'
 import { loadCloudSyncSession, saveCloudSyncSession } from 'src/utils/sync/session'
+import { appUpdateStore, resetAppUpdateStore } from 'src/utils/pwa/appUpdateStore'
 import { version } from 'src/version'
 
 beforeEach(async () => {
@@ -19,6 +20,7 @@ beforeEach(async () => {
 afterEach(() => {
   notifications.clean()
   cleanup()
+  resetAppUpdateStore()
   vi.unstubAllGlobals()
 })
 
@@ -28,6 +30,19 @@ describe('SettingsScreen version', () => {
 
     expect(screen.getByRole('heading', { name: 'Version' })).toBeInTheDocument()
     expect(screen.getByText(version)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reload' })).not.toBeInTheDocument()
+  })
+
+  it('reloads when a new version is waiting', async () => {
+    const user = userEvent.setup()
+    const updateServiceWorker = vi.fn(async () => undefined)
+    appUpdateStore.getState().setNeedRefresh(true)
+    appUpdateStore.getState().setUpdateServiceWorker(updateServiceWorker)
+    renderUi(<SettingsScreen onImportReady={() => {}} onSynced={async () => {}} />)
+
+    await user.click(screen.getByRole('button', { name: 'Reload' }))
+
+    expect(updateServiceWorker).toHaveBeenCalledTimes(1)
   })
 })
 
