@@ -24,6 +24,7 @@ interface IProps {
   repertoire: RepertoireMeta
   cards: Record<string, SrsCard>
   initialSans?: string[]
+  startAtRoot?: boolean
   onSave: (repertoire: RepertoireMeta, cards: Record<string, SrsCard>) => void
 }
 
@@ -31,6 +32,7 @@ export function EditScreen({
   repertoire,
   cards,
   initialSans = [],
+  startAtRoot = false,
   onSave,
 }: IProps) {
   const { chains, setChains, loading } = useChains(repertoire.id)
@@ -56,6 +58,7 @@ export function EditScreen({
   }
 
   const matchedChain = chainFromInitial(chains, initialSans)
+  const openingUnmatchedLine = initialSans.length > 0 && !matchedChain
 
   return (
     <EditSession
@@ -63,8 +66,17 @@ export function EditScreen({
       cards={cards}
       chains={chains}
       setChains={setChains}
-      initialChain={matchedChain ?? pickEditChain(chains, cards, openedAt)}
-      initialPly={matchedChain ? initialSans.length : undefined}
+      initialChain={
+        openingUnmatchedLine ? null : (matchedChain ?? pickEditChain(chains, cards, openedAt))
+      }
+      initialPly={
+        startAtRoot && initialSans.length === 0
+          ? 0
+          : matchedChain || openingUnmatchedLine
+            ? initialSans.length
+            : undefined
+      }
+      initialSans={openingUnmatchedLine ? initialSans : undefined}
       onSave={saveHandle}
     />
   )

@@ -3,6 +3,7 @@ import {
   navTitle,
   pagePath,
   pageTitle,
+  hasLine,
   parseLine,
   parsePagePath,
   parseViewMode,
@@ -48,6 +49,9 @@ describe('page routes', () => {
 
   it('reads the line from the query string', () => {
     expect(parseLine('')).toEqual([])
+    expect(hasLine('')).toBe(false)
+    expect(hasLine('line=')).toBe(true)
+    expect(hasLine('?line=')).toBe(true)
     expect(parseLine('line=e6-Nc3')).toEqual(['e6', 'Nc3'])
     expect(parseLine('?line=OO')).toEqual(['O-O'])
     expect(parseLine('line=e4-e5-OO')).toEqual(['e4', 'e5', 'O-O'])

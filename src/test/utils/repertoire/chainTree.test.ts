@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { positionKey } from 'src/utils/chess/position'
 import { createChain } from 'src/utils/repertoire/chains'
-import { buildChainTree, opponentMoveFens } from 'src/utils/repertoire/chainTree'
+import { buildChainTree, chainTreeLevels, opponentMoveFens } from 'src/utils/repertoire/chainTree'
 import type { RepertoireMeta } from 'src/utils/repertoire/types'
 
 function fenAfter(sans: string[]): string {
@@ -33,23 +33,32 @@ describe('buildChainTree', () => {
       '2. e6 3. Nf3',
       '2. c6 3. Nf3',
     ])
-    expect(tree.children[0]?.children.map((node) => node.label)).toEqual(['3. Nf6'])
-    expect(tree.children[0]?.children[0]?.incomplete).toBe(true)
-    expect(tree.children[1]?.incomplete).toBe(false)
+    expect(tree.children[0]?.children).toEqual([])
+    expect(tree.children[1]?.moves).toEqual(['2. e6', '3. Nf3'])
   })
 
-  it('shows a lone opponent move when my reply is missing', () => {
+  it('hides an opponent move when the branch has no reply of mine', () => {
     const side = repertoire('white', ['d4', 'd5', 'c4'])
     const tree = buildChainTree(side, [createChain(side.id, side.startSans, ['Nf6'])])
 
-    expect(tree.children).toEqual([
+    expect(tree.children).toEqual([])
+  })
+
+  it('shows an unplayed opponent move when the branch has my replies', () => {
+    const side = repertoire('white', ['d4', 'd5', 'c4'])
+    const tree = buildChainTree(side, [
+      createChain(side.id, side.startSans, ['e6', 'Nc3']),
+      createChain(side.id, side.startSans, ['Nf6']),
+    ])
+
+    expect(tree.children.map((node) => node.label)).toEqual(['2. e6 3. Nc3', '2. Nf6'])
+    expect(tree.children[1]).toEqual(
       expect.objectContaining({
-        label: '2. Nf6',
         incomplete: true,
         sans: ['Nf6'],
         children: [],
       }),
-    ])
+    )
   })
 
   it('starts with my move when it is my turn at the repertoire start', () => {
@@ -68,11 +77,10 @@ describe('buildChainTree', () => {
     ])
 
     expect(tree.children.map((node) => node.label)).toEqual(['2. Nf3 2. d6'])
-    expect(tree.children[0]?.children.map((node) => node.label)).toEqual(['3. d4'])
-    expect(tree.children[0]?.children[0]?.incomplete).toBe(true)
+    expect(tree.children[0]?.children).toEqual([])
   })
 
-  it('adds most-played opponent moves that have no saved reply', () => {
+  it('shows most-played unplayed moves when the branch has my replies', () => {
     const side = repertoire('white', ['d4', 'd5', 'c4'])
     const startKey = positionKey(fenAfter(side.startSans))
     const tree = buildChainTree(
@@ -91,6 +99,44 @@ describe('buildChainTree', () => {
     expect(tree.children.map((node) => node.opponentGames)).toEqual([80, 40, 25])
     expect(tree.children[1]?.incomplete).toBe(true)
     expect(tree.children[2]?.incomplete).toBe(true)
+  })
+
+  it('hides unplayed opponent moves deeper in a branch with no reply of mine', () => {
+    const side = repertoire('white', ['d4', 'd5', 'c4'])
+    const afterNc3 = positionKey(fenAfter([...side.startSans, 'e6', 'Nc3']))
+    const tree = buildChainTree(
+      side,
+      [createChain(side.id, side.startSans, ['e6', 'Nc3'])],
+      {
+        [afterNc3]: [{ san: 'Nf6', games: 50 }],
+      },
+    )
+
+    expect(tree.children[0]?.children).toEqual([])
+  })
+})
+
+describe('chainTreeLevels', () => {
+  it('labels expandable levels with my move numbers', () => {
+    const side = repertoire('white', ['d4', 'd5', 'c4'])
+    const tree = buildChainTree(side, [
+      createChain(side.id, side.startSans, ['e6', 'Nc3', 'Nf6', 'e3']),
+      createChain(side.id, side.startSans, ['c6', 'Nf3']),
+    ])
+
+    expect(chainTreeLevels(side.startSans, tree)).toEqual([
+      { moveNumber: 3, parentValues: ['start'] },
+      { moveNumber: 4, parentValues: ['e6 Nc3 '] },
+    ])
+  })
+
+  it('uses my first move number for a black repertoire', () => {
+    const side = repertoire('black', ['e4'])
+    const tree = buildChainTree(side, [
+      createChain(side.id, side.startSans, ['c5', 'Nf3', 'd6']),
+    ])
+
+    expect(chainTreeLevels(side.startSans, tree).map((level) => level.moveNumber)).toEqual([1, 2])
   })
 })
 

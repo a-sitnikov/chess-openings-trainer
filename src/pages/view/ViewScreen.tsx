@@ -50,7 +50,7 @@ export function ViewScreen({
 
   if (loading || !chains) {
     return (
-      <Center py="xl">
+      <Center className="view-page" py="xl">
         <Loader aria-label="Loading repertoire" />
       </Center>
     )
@@ -58,7 +58,7 @@ export function ViewScreen({
 
   if (chains.length === 0) {
     return (
-      <Paper p="md" withBorder>
+      <Paper className="view-page" p="md" withBorder>
         <Text c="dimmed">No saved chains yet.</Text>
       </Paper>
     )
@@ -79,7 +79,7 @@ export function ViewScreen({
   }
 
   return (
-    <Stack>
+    <Stack className="view-page">
       <Group justify="space-between" align="center">
         <Text c="dimmed">
           {repertoire.name} · {chains.length} chains

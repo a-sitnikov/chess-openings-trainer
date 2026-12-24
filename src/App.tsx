@@ -8,7 +8,14 @@ import {
 import { Redirect, useLocation, useSearch } from 'wouter'
 import { ReloadPrompt } from './ui/ReloadPrompt'
 import { TopNav } from './ui/TopNav'
-import { pagePath, pageTitle, parseLine, parsePagePath, type PageScreen } from './utils/nav/routes'
+import {
+  hasLine,
+  pagePath,
+  pageTitle,
+  parseLine,
+  parsePagePath,
+  type PageScreen,
+} from './utils/nav/routes'
 import { CreateScreen } from './pages/create/CreateScreen'
 import { EditScreen } from './pages/edit/EditScreen'
 import { ImportScreen } from './pages/import/ImportScreen'
@@ -49,6 +56,7 @@ export default function App() {
   const [importPayload, setImportPayload] = useState<ImportPayload | null>(null)
   const [location, setLocation] = useLocation()
   const search = useSearch()
+  const line = parseLine(search)
 
   const page = parsePagePath(location)
   const screen = page.screen
@@ -140,7 +148,11 @@ export default function App() {
 
   function viewEditHandle(sans: string[]) {
     if (!routeRepertoire) return
-    setLocation(pagePath('edit', routeRepertoire.id, sans))
+    setLocation(
+      sans.length === 0
+        ? `${pagePath('edit', routeRepertoire.id)}?line=`
+        : pagePath('edit', routeRepertoire.id, sans),
+    )
   }
 
   function viewTrainHandle(sans: string[]) {
@@ -250,7 +262,8 @@ export default function App() {
             key={`${routeRepertoire.id}:${search}`}
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
-            initialSans={parseLine(search)}
+            initialSans={line}
+            startAtRoot={hasLine(search) && line.length === 0}
             onSave={editSaveHandle}
           />
         )}
@@ -261,7 +274,7 @@ export default function App() {
             repertoire={routeRepertoire}
             cards={cardsByRep[routeRepertoire.id] ?? {}}
             stats={stats}
-            initialSans={parseLine(search)}
+            initialSans={line}
             onSave={trainSaveHandle}
             onEdit={trainEditHandle}
           />

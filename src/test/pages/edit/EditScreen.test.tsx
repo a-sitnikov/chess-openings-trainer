@@ -131,6 +131,7 @@ async function renderEdit(
   props: {
     cards?: Record<string, SrsCard>
     initialSans?: string[]
+    startAtRoot?: boolean
     onSave?: (repertoire: RepertoireMeta, cards: Record<string, SrsCard>) => void
   } = {},
 ) {
@@ -139,6 +140,7 @@ async function renderEdit(
       repertoire={repertoire}
       cards={props.cards ?? {}}
       initialSans={props.initialSans}
+      startAtRoot={props.startAtRoot}
       onSave={props.onSave ?? vi.fn()}
     />,
   )
@@ -411,6 +413,28 @@ describe('EditScreen', () => {
     expect(editLine().getByText('Nf6')).toHaveClass('move-san-unplayed')
     expect(screen.getByRole('button', { name: 'Forward' })).toBeEnabled()
     expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['b1', 'c3']))
+  })
+
+  it('opens an unmatched line at that move', async () => {
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    await renderEdit(repertoire, { initialSans: ['c6'] })
+
+    expect(editLine().getByText('c6')).toHaveClass('move-san')
+    expect(editLine().queryByText('e6')).not.toBeInTheDocument()
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c7', 'c6']))
+  })
+
+  it('opens the start position when asked for the root line', async () => {
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+
+    await renderEdit(repertoire, { startAtRoot: true })
+
+    expect(editLine().getByText('c4')).toHaveClass('move-san-start')
+    expect(editLine().getByText('e6')).toHaveClass('move-san-unplayed')
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['c2', 'c4']))
   })
 
   it('goes one move back on the chain opened from View', async () => {

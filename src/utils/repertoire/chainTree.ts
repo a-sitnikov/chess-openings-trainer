@@ -17,6 +17,11 @@ export interface OpponentMostPlayedMove {
   games: number
 }
 
+export interface ChainTreeLevel {
+  moveNumber: number
+  parentValues: string[]
+}
+
 type RepertoireSide = Pick<RepertoireMeta, 'color' | 'startSans'>
 
 export function opponentMoveFens(side: RepertoireSide, chains: Chain[]): string[] {
@@ -58,6 +63,25 @@ export function buildChainTree(
   }
 }
 
+export function chainTreeLevels(startSans: string[], root: ChainTreeNode): ChainTreeLevel[] {
+  const parentsByMove = new Map<number, string[]>()
+
+  function walk(node: ChainTreeNode) {
+    if (node.children.length === 0) return
+    const completeChild = node.children.find((child) => !child.incomplete)
+    if (completeChild) {
+      const moveNumber = Math.floor((startSans.length + completeChild.sans.length - 1) / 2) + 1
+      parentsByMove.set(moveNumber, [...(parentsByMove.get(moveNumber) ?? []), node.value])
+    }
+    for (const child of node.children) walk(child)
+  }
+
+  walk(root)
+  return [...parentsByMove.entries()]
+    .sort((left, right) => left[0] - right[0])
+    .map(([moveNumber, parentValues]) => ({ moveNumber, parentValues }))
+}
+
 function fenAt(side: RepertoireSide, sans: string[]): string {
   return applySans([...side.startSans, ...sans]).fen()
 }
@@ -87,11 +111,17 @@ function childNodes(
     )
   }
 
-  return opponentMoves(side, chains, sans, mostPlayedByFen).flatMap((opponentSan) => {
+  const moves = opponentMoves(side, chains, sans, mostPlayedByFen)
+  const showUnplayed = moves.some(
+    (opponentSan) => nextChainMoves(chains, [...sans, opponentSan]).length > 0,
+  )
+
+  return moves.flatMap((opponentSan) => {
     const afterOpponent = [...sans, opponentSan]
     const replies = nextChainMoves(chains, afterOpponent)
     const games = opponentGames(side, sans, opponentSan, mostPlayedByFen)
     if (replies.length === 0) {
+      if (!showUnplayed) return []
       return [
         {
           value: chainSans(afterOpponent),

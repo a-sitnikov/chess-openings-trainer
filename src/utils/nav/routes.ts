@@ -70,6 +70,10 @@ export function parseLine(search: string): string[] {
   return line.split('-').filter(Boolean).map(normalizeSanCase)
 }
 
+export function hasLine(search: string): boolean {
+  return new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).has('line')
+}
+
 export function parseViewMode(search: string): 'cards' | 'tree' {
   return new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('view') ===
     'tree'

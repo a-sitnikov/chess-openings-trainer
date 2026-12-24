@@ -40,6 +40,11 @@ export function ChainTreeLabel({
           {mark}
         </span>
         {moves[0]}
+        {onEdit ? (
+          <button type="button" className="view-chain-tree-edit" onClick={editHandle}>
+            {' edit'}
+          </button>
+        ) : null}
       </span>
     )
   }

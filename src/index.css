@@ -171,6 +171,10 @@ main.mantine-AppShell-main:has(.layout.edit-layout) {
   width: 100%;
 }
 
+html:has(.view-page) {
+  scrollbar-gutter: stable;
+}
+
 .view-chain-tree {
   font-family: 'Noto Chess', 'Noto Sans', sans-serif;
 }

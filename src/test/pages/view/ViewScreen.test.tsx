@@ -63,6 +63,7 @@ describe('ViewScreen', () => {
     )
 
     expect(await screen.findByText('No saved chains yet.')).toBeInTheDocument()
+    expect(document.querySelector('.view-page')).toBeInTheDocument()
     expect(screen.queryByTestId('board')).not.toBeInTheDocument()
   })
 
@@ -85,6 +86,7 @@ describe('ViewScreen', () => {
     )
 
     expect(await screen.findByText("Queen's Gambit · 1 chains")).toBeInTheDocument()
+    expect(document.querySelector('.view-page')).toBeInTheDocument()
     expect(screen.getAllByTestId('board')).toHaveLength(1)
     expect(screen.getByText('Nc3')).toBeInTheDocument()
     expect(screen.getByText(/rank 0/)).toBeInTheDocument()
@@ -262,7 +264,7 @@ describe('ViewScreen', () => {
       startSans: ['d4', 'd5', 'c4'],
     })
     await persistDeck(repertoire, [
-      ['e6', 'Nc3', 'Nf6'],
+      ['e6', 'Nc3', 'Nf6', 'e3'],
       ['Nf6'],
     ])
 
@@ -289,17 +291,23 @@ describe('ViewScreen', () => {
     expect(screen.getByText('1. d4 d5 2. c4')).toBeVisible()
     expect(screen.getByText('2. e6')).toBeVisible()
     expect(screen.getByText('3. Nc3')).toBeVisible()
-    expect(screen.getByText('2. Nf6')).toBeVisible()
     expect(screen.getByText('3. Nf6')).toBeVisible()
+    expect(screen.getByText('4. e3')).toBeVisible()
+    expect(screen.getByText('2. Nf6')).toBeVisible()
     expect(screen.queryAllByText('+')).toHaveLength(0)
-    expect(screen.getByText('1. d4 d5 2. c4').closest('[role="treeitem"]')).toHaveTextContent(
-      '- 1. d4 d5 2. c4',
+    expect(screen.getByText('1. d4 d5 2. c4').closest('.view-chain-tree-root')).toHaveTextContent(
+      '- 1. d4 d5 2. c4 edit',
     )
     expect(screen.getByText('2. e6').closest('.view-chain-tree-label')).toHaveTextContent(
       '- 2. e6 3. Nc3',
     )
+    expect(screen.getByText('3. Nf6').closest('.view-chain-tree-label')).toHaveTextContent(
+      '3. Nf6 4. e3',
+    )
     expect(screen.getByText('2. Nf6').closest('.view-chain-tree-label')).toHaveTextContent('2. Nf6')
-    expect(screen.getByText('3. Nf6').closest('.view-chain-tree-label')).toHaveTextContent('3. Nf6')
+    expect(screen.getByText('2. Nf6').closest('.view-chain-tree-incomplete')).toHaveClass(
+      'move-san-unplayed',
+    )
 
     const paired = screen.getByText('2. e6').closest('.view-chain-tree-label')
     expect(paired?.querySelectorAll('.view-chain-tree-move')).toHaveLength(2)
@@ -316,6 +324,65 @@ describe('ViewScreen', () => {
       '+ 2. e6 3. Nc3',
     )
     expect(screen.queryByText('3. Nf6')).not.toBeInTheDocument()
+  })
+
+  it('switches the tree between root leaves and all leaves under root', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await persistDeck(repertoire, [
+      ['e6', 'Nc3', 'Nf6', 'e3'],
+      ['c6', 'Nf3'],
+    ])
+
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={vi.fn()}
+        onTrain={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText("Queen's Gambit · 2 chains")).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Tree' }))
+
+    expect(screen.getByRole('button', { name: 'Show move 3' })).toHaveTextContent('3')
+    expect(screen.getByRole('button', { name: 'Show move 4' })).toHaveTextContent('4')
+    expect(screen.getByRole('button', { name: 'Show move 3' })).not.toHaveAttribute('aria-pressed')
+    expect(screen.getByRole('button', { name: 'Show move 4' })).not.toHaveAttribute('aria-pressed')
+    expect(screen.queryByRole('button', { name: 'Show move 1' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Show move 2' })).not.toBeInTheDocument()
+    expect(screen.getByText('3. Nf6')).toBeVisible()
+    expect(screen.getByText('4. e3')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Show move 4' }))
+    expect(screen.getByText('2. e6')).toBeVisible()
+    expect(screen.getByText('3. Nf6')).toBeVisible()
+    expect(screen.getByText('4. e3')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Show move 3' }))
+    expect(screen.getByRole('button', { name: 'Show move 3' })).not.toHaveAttribute('aria-pressed')
+    expect(screen.getByText('2. e6')).toBeVisible()
+    expect(screen.getByText('2. c6')).toBeVisible()
+    expect(screen.queryByText('3. Nf6')).not.toBeInTheDocument()
+    expect(screen.queryByText('4. e3')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show move 3' }))
+    expect(screen.getByText('2. e6')).toBeVisible()
+    expect(screen.getByText('3. Nf6')).toBeVisible()
+    expect(screen.getByText('4. e3')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Show move 3' }))
+    expect(screen.queryByText('3. Nf6')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show move 4' }))
+    expect(screen.getByText('3. Nf6')).toBeVisible()
+    expect(screen.getByText('4. e3')).toBeVisible()
   })
 
   it('opens the editor after a complete opponent-my tree move', async () => {
@@ -344,7 +411,9 @@ describe('ViewScreen', () => {
     expect(await screen.findByText("Queen's Gambit · 2 chains")).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: 'Tree' }))
 
+    const root = screen.getByText('1. d4 d5 2. c4').closest('.view-chain-tree-root')
     const paired = screen.getByText('2. e6').closest('.view-chain-tree-label')
+    expect(root?.querySelector('.view-chain-tree-edit')).toHaveTextContent('edit')
     expect(paired).toHaveTextContent('3. Nc3 edit')
     expect(paired?.querySelector('.view-chain-tree-edit')).toHaveTextContent('edit')
     expect(
@@ -352,20 +421,19 @@ describe('ViewScreen', () => {
         '.view-chain-tree-edit',
       ),
     ).toBeNull()
-    expect(
-      screen.getByText('3. Nf6').closest('.view-chain-tree-label')?.querySelector(
-        '.view-chain-tree-edit',
-      ),
-    ).toBeNull()
+    expect(screen.queryByText('3. Nf6')).not.toBeInTheDocument()
 
     await user.click(screen.getByText('2. e6'))
     expect(onEdit).not.toHaveBeenCalled()
 
     await user.click(paired!.querySelector('.view-chain-tree-edit')!)
     expect(onEdit).toHaveBeenCalledWith(['e6', 'Nc3'])
+
+    await user.click(root!.querySelector('.view-chain-tree-edit')!)
+    expect(onEdit).toHaveBeenCalledWith([])
   })
 
-  it('adds most-played opponent moves that have no saved reply', async () => {
+  it('shows most-played unplayed moves when the branch has my replies', async () => {
     const user = userEvent.setup()
     const repertoire = createRepertoire({
       name: "Queen's Gambit",

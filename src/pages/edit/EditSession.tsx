@@ -21,6 +21,7 @@ interface IProps {
   setChains: (chains: Chain[]) => void
   initialChain: Chain | null
   initialPly?: number
+  initialSans?: string[]
   onSave: (repertoire: RepertoireMeta, cards: Record<string, SrsCard>) => void
 }
 
@@ -31,11 +32,12 @@ export function EditSession({
   setChains,
   initialChain,
   initialPly,
+  initialSans,
   onSave,
 }: IProps) {
   const store = useCreateBoardStore({
     startSans: repertoire.startSans,
-    line: initialChain ? chainMoves(initialChain.sans) : [],
+    line: initialSans ?? (initialChain ? chainMoves(initialChain.sans) : []),
     ply: initialPly,
   })
   const [chain, setChain] = useState(initialChain)

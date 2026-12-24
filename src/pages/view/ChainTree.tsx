@@ -1,14 +1,23 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import {
   getTreeExpandedState,
+  Stack,
   Tree,
   useTree,
   type RenderTreeNodePayload,
+  type TreeExpandedState,
   type TreeNodeData,
 } from '@mantine/core'
-import { buildChainTree, opponentMoveFens, type ChainTreeNode } from 'src/utils/repertoire/chainTree'
+import {
+  buildChainTree,
+  chainTreeLevels,
+  opponentMoveFens,
+  type ChainTreeLevel,
+  type ChainTreeNode,
+} from 'src/utils/repertoire/chainTree'
 import type { Chain, RepertoireMeta } from 'src/utils/repertoire/types'
 import { ChainTreeLabel } from './ChainTreeLabel'
+import { ChainTreeLevelButtons } from './ChainTreeLevelButtons'
 import { useOpponentMostPlayed } from './hooks/useOpponentMostPlayed'
 
 interface IProps {
@@ -19,16 +28,22 @@ interface IProps {
 
 export function ChainTree({ repertoire, chains, onEdit }: IProps) {
   const mostPlayedByFen = useOpponentMostPlayed(opponentMoveFens(repertoire, chains))
-  const { data, firstMoveChars, nodesByValue } = useMemo(() => {
+  const { data, firstMoveChars, nodesByValue, levels } = useMemo(() => {
     const root = buildChainTree(repertoire, chains, mostPlayedByFen)
     return {
       data: [toTreeData(root)],
       firstMoveChars: Math.max(maxFirstMoveChars(root), 1),
       nodesByValue: indexChainTree(root),
+      levels: chainTreeLevels(repertoire.startSans, root),
     }
   }, [repertoire, chains, mostPlayedByFen])
   const [snapshot, setSnapshot] = useState(data)
+  const [shownMove, setShownMove] = useState(() => levels.at(-1)?.moveNumber)
   const [expandedState, setExpandedState] = useState(() => getTreeExpandedState(data, '*'))
+  const [restore, setRestore] = useState<{
+    expandedState: TreeExpandedState
+    shownMove: number | undefined
+  } | null>(null)
   const tree = useTree({
     expandedState,
     onExpandedStateChange: setExpandedState,
@@ -36,7 +51,9 @@ export function ChainTree({ repertoire, chains, onEdit }: IProps) {
 
   if (snapshot !== data) {
     setSnapshot(data)
-    setExpandedState((current) => ({ ...getTreeExpandedState(data, '*'), ...current }))
+    setShownMove(levels.at(-1)?.moveNumber)
+    setExpandedState(getTreeExpandedState(data, '*'))
+    setRestore(null)
   }
 
   function renderNodeHandle(payload: RenderTreeNodePayload) {
@@ -63,7 +80,7 @@ export function ChainTree({ repertoire, chains, onEdit }: IProps) {
           opponentGames={node.opponentGames}
           root={node.value === 'start'}
           onEdit={
-            node.value !== 'start' && !node.incomplete && node.moves.length === 2
+            node.value === 'start' || (!node.incomplete && node.moves.length === 2)
               ? editHandle
               : undefined
           }
@@ -73,20 +90,48 @@ export function ChainTree({ repertoire, chains, onEdit }: IProps) {
     )
   }
 
+  function showLevelHandle(moveNumber: number) {
+    if (shownMove === moveNumber && restore) {
+      setExpandedState(restore.expandedState)
+      setShownMove(restore.shownMove)
+      setRestore(null)
+      return
+    }
+    setRestore({ expandedState, shownMove })
+    setShownMove(moveNumber)
+    setExpandedState(expandedStateForMove(levels, moveNumber))
+  }
+
   return (
-    <Tree
-      className="view-chain-tree"
-      data={data}
-      tree={tree}
-      withLines
-      renderNode={renderNodeHandle}
-      style={
-        {
-          '--chain-tree-first-move': `${firstMoveChars}ch`,
-        } as CSSProperties
-      }
-    />
+    <Stack gap="xs">
+      {levels.length > 0 ? (
+        <ChainTreeLevelButtons levels={levels} onShow={showLevelHandle} />
+      ) : null}
+      <Tree
+        className="view-chain-tree"
+        data={data}
+        tree={tree}
+        withLines
+        renderNode={renderNodeHandle}
+        style={
+          {
+            '--chain-tree-first-move': `${firstMoveChars}ch`,
+          } as CSSProperties
+        }
+      />
+    </Stack>
   )
+}
+
+function expandedStateForMove(
+  levels: ChainTreeLevel[],
+  moveNumber: number,
+): Record<string, boolean> {
+  const next: Record<string, boolean> = {}
+  for (const level of levels) {
+    for (const value of level.parentValues) next[value] = level.moveNumber <= moveNumber
+  }
+  return next
 }
 
 function toTreeData(node: ChainTreeNode): TreeNodeData {
