@@ -55,13 +55,16 @@ export function EditScreen({
     )
   }
 
+  const matchedChain = chainFromInitial(chains, initialSans)
+
   return (
     <EditSession
       repertoire={current}
       cards={cards}
       chains={chains}
       setChains={setChains}
-      initialChain={chainFromInitial(chains, initialSans) ?? pickEditChain(chains, cards, openedAt)}
+      initialChain={matchedChain ?? pickEditChain(chains, cards, openedAt)}
+      initialPly={matchedChain ? initialSans.length : undefined}
       onSave={saveHandle}
     />
   )

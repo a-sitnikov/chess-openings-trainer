@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { navTitle, pagePath, pageTitle, parseLine, parsePagePath } from 'src/utils/nav/routes'
+import {
+  navTitle,
+  pagePath,
+  pageTitle,
+  parseLine,
+  parsePagePath,
+  parseViewMode,
+} from 'src/utils/nav/routes'
 
 describe('page routes', () => {
   it('builds list and repertoire page paths', () => {
@@ -9,6 +16,7 @@ describe('page routes', () => {
     expect(pagePath('import')).toBe('/import')
     expect(pagePath('edit', 'rep-1')).toBe('/edit/rep-1')
     expect(pagePath('view', 'rep-1')).toBe('/view/rep-1')
+    expect(pagePath('view', 'rep-1', [], 'tree')).toBe('/view/rep-1?view=tree')
     expect(pagePath('train', 'rep-1')).toBe('/train/rep-1')
     expect(pagePath('edit', 'rep-1', ['e6', 'Nc3'])).toBe('/edit/rep-1?line=e6-Nc3')
     expect(pagePath('edit', 'rep-1', ['e4', 'e5', 'O-O'])).toBe('/edit/rep-1?line=e4-e5-OO')
@@ -29,6 +37,13 @@ describe('page routes', () => {
     expect(parsePagePath('/train/rep-1')).toEqual({ screen: 'train', id: 'rep-1' })
     expect(parsePagePath('/edit/rep-1?line=e6-Nc3')).toEqual({ screen: 'edit', id: 'rep-1' })
     expect(parsePagePath('/train/rep-1?line=e6-Nc3')).toEqual({ screen: 'train', id: 'rep-1' })
+  })
+
+  it('reads the tree view mode from the query string', () => {
+    expect(parseViewMode('')).toBe('cards')
+    expect(parseViewMode('view=tree')).toBe('tree')
+    expect(parseViewMode('?view=tree')).toBe('tree')
+    expect(parseViewMode('view=cards')).toBe('cards')
   })
 
   it('reads the line from the query string', () => {

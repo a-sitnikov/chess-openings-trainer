@@ -10,17 +10,30 @@ import type { RepertoireMeta } from 'src/utils/repertoire/types'
 import { clearAppStore } from 'src/utils/storage/db'
 import { getRepertoire, putChain, putRepertoire } from 'src/utils/storage/local'
 
+const { fetchMostPlayed } = vi.hoisted(() => ({
+  fetchMostPlayed: vi.fn(
+    async (_fen: string) => [] as Array<{ uci: string; san: string; games: number }>,
+  ),
+}))
+
 vi.mock('src/ui/Board', () => ({
   Board: ({ fen }: { fen: string }) => <div data-testid="board">{fen}</div>,
 }))
 
+vi.mock('src/utils/explorer/lichess', () => ({
+  fetchMostPlayed,
+}))
+
 beforeEach(async () => {
   await clearAppStore()
+  fetchMostPlayed.mockReset()
+  fetchMostPlayed.mockResolvedValue([])
 })
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  window.history.replaceState({}, '', '/')
 })
 
 async function persistDeck(repertoire: RepertoireMeta, lines: string[][] = []) {
@@ -239,5 +252,183 @@ describe('ViewScreen', () => {
     })
     expect(await screen.findByText('No saved chains yet.')).toBeInTheDocument()
     expect((await getRepertoire(repertoire.id))?.total).toBe(0)
+  })
+
+  it('switches from cards to a fully opened opponent-my tree', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await persistDeck(repertoire, [
+      ['e6', 'Nc3', 'Nf6'],
+      ['Nf6'],
+    ])
+
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={vi.fn()}
+        onTrain={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText("Queen's Gambit · 2 chains")).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Cards' })).toBeChecked()
+    expect(screen.getAllByTestId('board')).toHaveLength(2)
+
+    await user.click(screen.getByRole('radio', { name: 'Tree' }))
+
+    expect(window.location.search).toBe('?view=tree')
+    expect(screen.getByRole('radio', { name: 'Tree' })).toBeChecked()
+    expect(screen.queryByTestId('board')).not.toBeInTheDocument()
+    expect(screen.getByRole('tree')).toBeInTheDocument()
+    expect(screen.getByText('1. d4 d5 2. c4')).toBeVisible()
+    expect(screen.getByText('2. e6')).toBeVisible()
+    expect(screen.getByText('3. Nc3')).toBeVisible()
+    expect(screen.getByText('2. Nf6')).toBeVisible()
+    expect(screen.getByText('3. Nf6')).toBeVisible()
+    expect(screen.queryAllByText('+')).toHaveLength(0)
+    expect(screen.getByText('1. d4 d5 2. c4').closest('[role="treeitem"]')).toHaveTextContent(
+      '- 1. d4 d5 2. c4',
+    )
+    expect(screen.getByText('2. e6').closest('.view-chain-tree-label')).toHaveTextContent(
+      '- 2. e6 3. Nc3',
+    )
+    expect(screen.getByText('2. Nf6').closest('.view-chain-tree-label')).toHaveTextContent('2. Nf6')
+    expect(screen.getByText('3. Nf6').closest('.view-chain-tree-label')).toHaveTextContent('3. Nf6')
+
+    const paired = screen.getByText('2. e6').closest('.view-chain-tree-label')
+    expect(paired?.querySelectorAll('.view-chain-tree-move')).toHaveLength(2)
+    expect(paired?.querySelector('.view-chain-tree-move')).toHaveTextContent('2. e6')
+    expect(paired?.querySelectorAll('.view-chain-tree-move')[1]).toHaveTextContent('3. Nc3')
+    expect(screen.getByRole('tree')).toHaveStyle({ '--chain-tree-first-move': '6ch' })
+
+    await user.click(
+      screen.getByText('2. e6').closest('.view-chain-tree-label')!.querySelector(
+        '.view-chain-tree-expand',
+      )!,
+    )
+    expect(screen.getByText('2. e6').closest('.view-chain-tree-label')).toHaveTextContent(
+      '+ 2. e6 3. Nc3',
+    )
+    expect(screen.queryByText('3. Nf6')).not.toBeInTheDocument()
+  })
+
+  it('opens the editor after a complete opponent-my tree move', async () => {
+    const user = userEvent.setup()
+    const onEdit = vi.fn()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await persistDeck(repertoire, [
+      ['e6', 'Nc3', 'Nf6'],
+      ['Nf6'],
+    ])
+
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={onEdit}
+        onTrain={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText("Queen's Gambit · 2 chains")).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Tree' }))
+
+    await user.click(screen.getByText('2. e6'))
+    expect(onEdit).toHaveBeenCalledWith(['e6', 'Nc3'])
+
+    await user.click(screen.getByText('2. Nf6'))
+    expect(onEdit).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByText('3. Nf6'))
+    expect(onEdit).toHaveBeenCalledTimes(1)
+  })
+
+  it('adds most-played opponent moves that have no saved reply', async () => {
+    const user = userEvent.setup()
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+    fetchMostPlayed.mockImplementation(async (fen: string) => {
+      if (fen.startsWith('rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR')) {
+        return [
+          { uci: 'e7e6', san: 'e6', games: 80 },
+          { uci: 'c7c5', san: 'c5', games: 40 },
+        ]
+      }
+      return []
+    })
+
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={vi.fn()}
+        onTrain={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText("Queen's Gambit · 1 chains")).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Tree' }))
+
+    expect(await screen.findByText('2. c5')).toBeVisible()
+    expect(screen.getByText('2. c5').closest('.view-chain-tree-label')).toHaveTextContent('2. c5 *40')
+    expect(screen.getByText('2. e6').closest('.view-chain-tree-label')).toHaveTextContent(
+      '2. e6 *80 3. Nc3',
+    )
+    expect(screen.getByText('*40')).toHaveClass('view-chain-tree-games')
+    expect(screen.getByText('*80')).toHaveClass('view-chain-tree-games')
+    expect(screen.getByText('*40')).toHaveClass('move-san-unplayed')
+    expect(screen.getByText('*80')).toHaveClass('move-san-unplayed')
+    expect(screen.getByText('2. c5').closest('.view-chain-tree-incomplete')).toHaveClass(
+      'move-san-unplayed',
+    )
+    expect(screen.getByText('2. e6').closest('.view-chain-tree-label')).not.toHaveClass(
+      'move-san-unplayed',
+    )
+    expect(screen.getByText('3. Nc3').closest('.view-chain-tree-move')).not.toHaveTextContent('*')
+    expect(screen.getByText('*80').closest('.view-chain-tree-opponent')).toHaveTextContent('2. e6 *80')
+    expect(screen.getByText('*40').closest('.view-chain-tree-opponent')).toHaveTextContent('2. c5 *40')
+    expect(screen.getByText('3. Nc3').closest('.view-chain-tree-opponent')).toBeNull()
+    expect(screen.getByRole('tree')).toHaveStyle({ '--chain-tree-first-move': '9ch' })
+    expect(screen.queryAllByText('+')).toHaveLength(0)
+  })
+
+  it('opens the tree when the view url asks for it', async () => {
+    const repertoire = createRepertoire({
+      name: "Queen's Gambit",
+      color: 'white',
+      startSans: ['d4', 'd5', 'c4'],
+    })
+    await persistDeck(repertoire, [['e6', 'Nc3']])
+    window.history.replaceState({}, '', `/view/${repertoire.id}?view=tree`)
+
+    renderUi(
+      <ViewScreen
+        repertoire={repertoire}
+        cards={{}}
+        onEdit={vi.fn()}
+        onTrain={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByRole('tree')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Tree' })).toBeChecked()
+    expect(screen.queryByTestId('board')).not.toBeInTheDocument()
   })
 })

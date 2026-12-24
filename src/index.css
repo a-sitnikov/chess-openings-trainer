@@ -171,6 +171,49 @@ main.mantine-AppShell-main:has(.layout.edit-layout) {
   width: 100%;
 }
 
+.view-chain-tree {
+  font-family: 'Noto Chess', 'Noto Sans', sans-serif;
+}
+
+.view-chain-tree-label {
+  display: inline-grid;
+  grid-template-columns: 1.1em var(--chain-tree-first-move, 4ch) auto;
+  column-gap: 0.35em;
+  align-items: baseline;
+}
+
+.view-chain-tree-editable {
+  cursor: pointer;
+}
+
+.view-chain-tree-opponent {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+
+.view-chain-tree-root {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+}
+
+.view-chain-tree-expand {
+  display: inline-block;
+  width: 1.1em;
+  text-align: center;
+}
+
+.view-chain-tree-move {
+  white-space: nowrap;
+}
+
+.view-chain-tree-games {
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+}
+
 .view-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

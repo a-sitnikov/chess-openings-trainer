@@ -401,6 +401,18 @@ describe('EditScreen', () => {
     expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled()
   })
 
+  it('opens a prefix line after that move', async () => {
+    const repertoire = whiteRepertoire()
+    await persistDeck(repertoire, [['e6', 'Nc3', 'Nf6']])
+
+    await renderEdit(repertoire, { initialSans: ['e6', 'Nc3'] })
+
+    expect(editLine().getByText('Nc3')).toHaveClass('move-san')
+    expect(editLine().getByText('Nf6')).toHaveClass('move-san-unplayed')
+    expect(screen.getByRole('button', { name: 'Forward' })).toBeEnabled()
+    expect(screen.getByTestId('edit-last-move')).toHaveTextContent(JSON.stringify(['b1', 'c3']))
+  })
+
   it('goes one move back on the chain opened from View', async () => {
     const user = userEvent.setup()
     const repertoire = whiteRepertoire()

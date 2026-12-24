@@ -24,13 +24,19 @@ export function navTitle(): string {
   return APP_NAME
 }
 
-export function pagePath(screen: PageScreen, id?: string, sans: string[] = []): string {
+export function pagePath(
+  screen: PageScreen,
+  id?: string,
+  sans: string[] = [],
+  viewMode: 'cards' | 'tree' = 'cards',
+): string {
   if (screen === 'list') return '/'
   if (screen === 'create') return '/create'
   if (screen === 'settings') return '/settings'
   if (screen === 'import') return '/import'
   if (!id) return '/'
   const path = `/${screen}/${id}`
+  if (screen === 'view') return viewMode === 'tree' ? `${path}?view=tree` : path
   if ((screen !== 'edit' && screen !== 'train') || sans.length === 0) return path
   return `${path}?line=${encodeURIComponent(sans.map(encodeLineSan).join('-'))}`
 }
@@ -62,4 +68,11 @@ export function parseLine(search: string): string[] {
   const line = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('line')
   if (!line) return []
   return line.split('-').filter(Boolean).map(normalizeSanCase)
+}
+
+export function parseViewMode(search: string): 'cards' | 'tree' {
+  return new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get('view') ===
+    'tree'
+    ? 'tree'
+    : 'cards'
 }
