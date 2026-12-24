@@ -314,6 +314,7 @@ describe('ViewScreen', () => {
     expect(paired?.querySelector('.view-chain-tree-move')).toHaveTextContent('2. e6')
     expect(paired?.querySelectorAll('.view-chain-tree-move')[1]).toHaveTextContent('3. Nc3')
     expect(screen.getByRole('tree')).toHaveStyle({ '--chain-tree-first-move': '6ch' })
+    expect(screen.getByRole('tree')).toHaveStyle({ '--chain-tree-second-move': '6ch' })
 
     await user.click(
       screen.getByText('2. e6').closest('.view-chain-tree-label')!.querySelector(
@@ -484,6 +485,7 @@ describe('ViewScreen', () => {
     expect(screen.getByText('*40').closest('.view-chain-tree-opponent')).toHaveTextContent('2. c5 *40')
     expect(screen.getByText('3. Nc3').closest('.view-chain-tree-opponent')).toBeNull()
     expect(screen.getByRole('tree')).toHaveStyle({ '--chain-tree-first-move': '9ch' })
+    expect(screen.getByRole('tree')).toHaveStyle({ '--chain-tree-second-move': '6ch' })
     expect(screen.queryAllByText('+')).toHaveLength(0)
   })
 

@@ -28,11 +28,12 @@ interface IProps {
 
 export function ChainTree({ repertoire, chains, onEdit }: IProps) {
   const mostPlayedByFen = useOpponentMostPlayed(opponentMoveFens(repertoire, chains))
-  const { data, firstMoveChars, nodesByValue, levels } = useMemo(() => {
+  const { data, firstMoveChars, secondMoveChars, nodesByValue, levels } = useMemo(() => {
     const root = buildChainTree(repertoire, chains, mostPlayedByFen)
     return {
       data: [toTreeData(root)],
       firstMoveChars: Math.max(maxFirstMoveChars(root), 1),
+      secondMoveChars: Math.max(maxSecondMoveChars(root), 1),
       nodesByValue: indexChainTree(root),
       levels: chainTreeLevels(repertoire.startSans, root),
     }
@@ -116,6 +117,7 @@ export function ChainTree({ repertoire, chains, onEdit }: IProps) {
         style={
           {
             '--chain-tree-first-move': `${firstMoveChars}ch`,
+            '--chain-tree-second-move': `${secondMoveChars}ch`,
           } as CSSProperties
         }
       />
@@ -157,6 +159,14 @@ function maxFirstMoveChars(node: ChainTreeNode, root = true): number {
     : `${node.moves[0] ?? ''}${node.opponentGames != null ? ` *${node.opponentGames}` : ''}`.length
   return node.children.reduce(
     (max, child) => Math.max(max, maxFirstMoveChars(child, false)),
+    current,
+  )
+}
+
+function maxSecondMoveChars(node: ChainTreeNode): number {
+  const current = node.moves[1]?.length ?? 0
+  return node.children.reduce(
+    (max, child) => Math.max(max, maxSecondMoveChars(child)),
     current,
   )
 }
