@@ -139,7 +139,11 @@ export function pickDueChain(
   cards: Record<string, SrsCard>,
   now: number,
 ): Chain | null {
-  const next = dueQueue(cardsFor(chains, cards, now), now, chains.length)[0]
+  const queue = dueQueue(cardsFor(chains, cards, now), now, chains.length)
+  const first = queue[0]
+  if (!first) return null
+  const tied = queue.filter((card) => sameDuePriority(card, first))
+  const next = tied[Math.floor(Math.random() * tied.length)]
   if (!next) return null
   return chains.find((chain) => chain.sans === next.key) ?? null
 }
@@ -157,8 +161,8 @@ export function pickEditChain(
   cards: Record<string, SrsCard>,
   now: number,
 ): Chain | null {
-  const due = pickDueChain(chains, cards, now)
-  if (due) return due
+  const due = dueQueue(cardsFor(chains, cards, now), now, chains.length)[0]
+  if (due) return chains.find((chain) => chain.sans === due.key) ?? null
   if (chains.length === 0) return null
   return [...chains].sort((left, right) => {
     const leftCard = cards[left.sans]
@@ -177,6 +181,13 @@ function cardsFor(
   now: number,
 ): SrsCard[] {
   return chains.map((chain) => cards[chain.sans] ?? createCard(chain.sans, now))
+}
+
+function sameDuePriority(left: SrsCard, right: SrsCard): boolean {
+  const leftNew = left.reps === 0 && left.rank === 0
+  const rightNew = right.reps === 0 && right.rank === 0
+  if (leftNew || rightNew) return leftNew && rightNew
+  return left.dueAt === right.dueAt && left.rank === right.rank
 }
 
 function sameSans(left: string[], right: string[]): boolean {

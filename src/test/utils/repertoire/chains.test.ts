@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Chess } from 'chess.js'
 import {
   chainFromInitial,
@@ -10,6 +10,7 @@ import {
   currentChainMove,
   nextChainMoves,
   pickChainForLine,
+  pickDueChain,
   pickEditChain,
   saveAction,
 } from 'src/utils/repertoire/chains'
@@ -24,6 +25,10 @@ function fenAfter(sans: string[]): string {
 const startSans = ['d4', 'd5', 'c4']
 const lineSans = ['e6', 'Nc3', 'Nf6']
 const whiteSide = { color: 'white' as const, startSans }
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('chains', () => {
   it('stores the last position after the chain moves', () => {
@@ -117,6 +122,52 @@ describe('chains', () => {
     const chain = createChain('rep-1', startSans, ['e6', 'Nc3'])
 
     expect(chainFromInitial([chain], ['c6'])).toBeNull()
+  })
+
+  it('picks randomly among equally due new chains', () => {
+    const first = createChain('rep-1', startSans, ['e6', 'Nc3'])
+    const second = createChain('rep-1', startSans, ['c6', 'Nc3'])
+    const now = 1_000
+    const cards = {
+      [first.sans]: createCard(first.sans, now),
+      [second.sans]: createCard(second.sans, now),
+    }
+    const random = vi.spyOn(Math, 'random')
+
+    random.mockReturnValueOnce(0)
+    expect(pickDueChain([first, second], cards, now)?.sans).toBe(first.sans)
+
+    random.mockReturnValueOnce(0.99)
+    expect(pickDueChain([first, second], cards, now)?.sans).toBe(second.sans)
+  })
+
+  it('picks randomly among review chains with the same due date and rank', () => {
+    const first = createChain('rep-1', startSans, ['e6', 'Nc3'])
+    const second = createChain('rep-1', startSans, ['c6', 'Nc3'])
+    const now = 1_000
+    const cards = {
+      [first.sans]: { ...createCard(first.sans, now), dueAt: now, reps: 1, rank: 1 },
+      [second.sans]: { ...createCard(second.sans, now), dueAt: now, reps: 1, rank: 1 },
+    }
+    const random = vi.spyOn(Math, 'random')
+
+    random.mockReturnValueOnce(0)
+    expect(pickDueChain([first, second], cards, now)?.sans).toBe(first.sans)
+
+    random.mockReturnValueOnce(0.99)
+    expect(pickDueChain([first, second], cards, now)?.sans).toBe(second.sans)
+  })
+
+  it('still prefers the more overdue review chain', () => {
+    const later = createChain('rep-1', startSans, ['e6', 'Nc3'])
+    const sooner = createChain('rep-1', startSans, ['c6', 'Nc3'])
+    const now = 1_000
+    const cards = {
+      [later.sans]: { ...createCard(later.sans, now), dueAt: now - 100, reps: 1, rank: 1 },
+      [sooner.sans]: { ...createCard(sooner.sans, now), dueAt: now - 500, reps: 1, rank: 1 },
+    }
+
+    expect(pickDueChain([later, sooner], cards, now)?.sans).toBe(sooner.sans)
   })
 
   it('opens the due chain for Edit', () => {
