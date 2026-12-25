@@ -68,7 +68,15 @@ describe('ListScreen', () => {
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Color' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Start moves')).not.toBeInTheDocument()
-    expect(screen.getByText("Queen's Gambit, white")).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.classList.contains('list-repertoire-title') === true &&
+          element.textContent === "Queen's Gambit, white",
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText("Queen's Gambit")).toHaveClass('list-repertoire-name')
+    expect(screen.getByText(', white')).toHaveClass('list-repertoire-color')
     expect(screen.getByText('total 0 · due 0 · new 0')).toBeInTheDocument()
     expect(screen.getByText('d4', { selector: '.move-san' })).toBeInTheDocument()
     expect(screen.getByText('d5', { selector: '.move-san' })).toBeInTheDocument()
@@ -115,7 +123,11 @@ describe('ListScreen', () => {
     )
 
     const create = screen.getByRole('link', { name: 'Create' })
-    const card = screen.getByText("Queen's Gambit, white")
+    const card = screen.getByText(
+      (_, element) =>
+        element?.classList.contains('list-repertoire-title') === true &&
+        element.textContent === "Queen's Gambit, white",
+    )
     expect(create.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 

@@ -25,9 +25,10 @@ export function RepertoireCard({
   return (
     <Card withBorder padding="md">
       <Group justify="space-between" align="center" wrap="wrap" className="list-card">
-        <div>
-          <Text fw={700}>
-            {repertoire.name}, {repertoire.color}
+        <div className="list-card-info">
+          <Text fw={700} className="list-repertoire-title">
+            <span className="list-repertoire-name">{repertoire.name}</span>
+            <span className="list-repertoire-color">, {repertoire.color}</span>
           </Text>
           <SansLine className="sans-line-sm" sans={repertoire.startSans} />
           <Text c="dimmed" size="sm">

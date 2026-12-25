@@ -153,7 +153,13 @@ describe('App page titles', () => {
     })
     expect(document.title).toBe('Chess Openings Trainer')
     expect(screen.getByRole('link', { name: 'Create' })).toBeInTheDocument()
-    expect(screen.queryByText("Queen's Gambit, white")).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(
+        (_, element) =>
+          element?.classList.contains('list-repertoire-title') === true &&
+          element.textContent === "Queen's Gambit, white",
+      ),
+    ).not.toBeInTheDocument()
     expect(await listRepertoires()).toEqual([])
   })
 
@@ -277,8 +283,20 @@ describe('App page titles', () => {
     expect(await screen.findByRole('button', { name: 'Slav Defense' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Chess Openings Trainer' }))
-    expect(await screen.findByText('Slav Defense, white')).toBeInTheDocument()
-    expect(screen.queryByText("Queen's Gambit, white")).not.toBeInTheDocument()
+    expect(
+      await screen.findByText(
+        (_, element) =>
+          element?.classList.contains('list-repertoire-title') === true &&
+          element.textContent === 'Slav Defense, white',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText(
+        (_, element) =>
+          element?.classList.contains('list-repertoire-title') === true &&
+          element.textContent === "Queen's Gambit, white",
+      ),
+    ).not.toBeInTheDocument()
     expect((await listRepertoires())[0]?.name).toBe('Slav Defense')
   })
 
@@ -327,7 +345,13 @@ describe('App page titles', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/')
     })
-    expect(screen.getByText("Queen's Gambit, white")).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.classList.contains('list-repertoire-title') === true &&
+          element.textContent === "Queen's Gambit, white",
+      ),
+    ).toBeInTheDocument()
   })
 
   it('returns to settings from the import Cancel button', async () => {

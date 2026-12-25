@@ -91,6 +91,7 @@ describe('CreateScreen', () => {
     await user.click(screen.getByRole('button', { name: 'play c4' }))
 
     expect(await screen.findByRole('button', { name: "Queen's Gambit" })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: "Queen's Gambit" })).toHaveClass('create-opening-name')
     expect(screen.queryByRole('button', { name: "Queen's Gambit, white" })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: "Queen's Gambit" }))

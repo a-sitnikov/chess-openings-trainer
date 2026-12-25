@@ -118,6 +118,36 @@
   min-width: 7.5rem;
 }
 
+.list-card {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.list-card-info {
+  min-width: 0;
+  flex: 1;
+  max-width: 100%;
+}
+
+.list-repertoire-title {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.list-repertoire-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.list-repertoire-color {
+  flex-shrink: 0;
+}
+
 .list-empty {
   min-height: calc(100dvh - 60px - 2 * var(--mantine-spacing-md));
 }
@@ -416,10 +446,37 @@ html:has(.view-page) {
 .side-panel {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .side-panel-body {
   flex: 1;
+  min-width: 0;
+}
+
+.create-opening-name-row {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.create-opening-name {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.create-opening-name .mantine-Button-inner,
+.create-opening-name .mantine-Button-label {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.create-opening-name-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .panel-actions {

@@ -89,9 +89,14 @@ export function CreatePanel({
       </form>
       <SansLine multiline sans={sans} />
       {openingName ? (
-        <Group justify="flex-start">
-          <Button variant="default" color="gray" onClick={pickNameHandle}>
-            {openingName}
+        <Group justify="flex-start" wrap="nowrap" w="100%" className="create-opening-name-row">
+          <Button
+            className="create-opening-name"
+            variant="default"
+            color="gray"
+            onClick={pickNameHandle}
+          >
+            <span className="create-opening-name-label">{openingName}</span>
           </Button>
         </Group>
       ) : null}
