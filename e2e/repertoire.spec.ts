@@ -1,4 +1,5 @@
-import { expect, test, type Page } from './fixtures'
+import { expect, type Page } from '@playwright/test'
+import { test } from './fixtures'
 import { playBoardMove } from './board'
 
 async function createDefaultRepertoire(page: Page) {

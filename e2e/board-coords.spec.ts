@@ -1,4 +1,5 @@
-import { expect, test, type Page } from './fixtures'
+import { expect, type Page } from '@playwright/test'
+import { test } from './fixtures'
 
 const LIGHT_SQUARE = 'rgb(240, 217, 181)'
 const DARK_SQUARE = 'rgb(181, 136, 99)'

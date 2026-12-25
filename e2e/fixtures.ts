@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test'
+import { test as base } from '@playwright/test'
 import { seedFastEngine } from './engine'
 
 export const test = base.extend<{ engineReady: void }>({
@@ -10,5 +10,3 @@ export const test = base.extend<{ engineReady: void }>({
     { auto: true },
   ],
 })
-
-export { expect }

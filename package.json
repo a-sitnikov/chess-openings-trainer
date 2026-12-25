@@ -1,7 +1,7 @@
 {
   "name": "openings-trainer",
   "private": true,
-  "version": "2026-12-24",
+  "version": "2026-12-25",
   "license": "GPL-3.0-or-later",
   "packageManager": "pnpm@12.6.0",
   "type": "module",
