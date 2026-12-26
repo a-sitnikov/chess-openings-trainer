@@ -37,3 +37,11 @@ test('uses the lichess brown square colors', async ({ page }) => {
   expect(colors.light).toBe(LIGHT_SQUARE)
   expect(colors.dark).toBe(DARK_SQUARE)
 })
+
+test('disables the mobile tap highlight on the board', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/create')
+  const board = page.locator('.board-wrap:not(.mini) cg-board')
+  await expect(board).toBeVisible()
+  await expect(board).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)')
+})
